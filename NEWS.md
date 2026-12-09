@@ -1,5 +1,6 @@
 # GenomicBreaks 0.26.0
 
+ * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need
    the `Seqinfo` package, where the `Seqinfo` class moved in Bioconductor

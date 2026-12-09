@@ -26,6 +26,11 @@ test_that("permutationVectorToGBreaks() rejects invalid input", {
   expect_error(permutationVectorToGBreaks(1:3, width = 100))
 })
 
+test_that("permutationVectorToGBreaks() accepts named vectors", {
+  v <- c(a = 1, b = -3, c = 2)
+  expect_equal(permutationVector(permutationVectorToGBreaks(v)), unname(v))
+})
+
 test_that("simulateRearrangements() returns a sorted object and its events", {
   set.seed(2)
   gb <- simulateRearrangements(n = 12, nEvents = 4, nTargetSeqs = 2, nQuerySeqs = 3)
