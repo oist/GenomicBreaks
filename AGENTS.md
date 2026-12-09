@@ -51,7 +51,7 @@ Oxford / pair-of-chromosome figures.
 | `R/` | R source, one topic per file (see `Collate:` in `DESCRIPTION`). |
 | `src/` | Rcpp C++ MAF reader (`readMaf.cpp`) + `RcppExports.cpp`; partly from LAST (GPLv3+). |
 | `data/` | Lazy-loaded example datasets (`example*` objects). |
-| `data-raw/` | Scripts that regenerate `data/` and some `inst/extdata/` files. |
+| `data-raw/` | Scripts that regenerate `data/`, some `inst/extdata/` files, and `R/tripleInversionArrangements.R` (`StructuralVariantArrangements.R`, which enumerates the arrangements of structural variants). |
 | `inst/extdata/` | Small fixture files (GFF3, MAF, train) used by examples, and `simulatedRearrangements.rds` (200 simulated genome pairs stored as permutation vectors; see `?simulateRearrangements`). |
 | `inst/CITATION` | Published-paper citation. |
 | `inst/scripts/monkey_screen/` | Python code of the screen that selected the monkey indices (`?monkey_indices`). A record: nothing in the package runs it. Described in `vignettes/MonkeyIndices.Rmd`, which reads the two `MonkeyIndices_*.tsv` tables kept next to it. |

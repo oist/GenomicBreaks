@@ -1,0 +1,215 @@
+# Generates R/tripleInversionArrangements.R, the arrangements flagged by
+# flagTripleInversions().  Run from the root of the repository with
+#
+#   Rscript data-raw/StructuralVariantArrangements.R
+#
+# Windows of k central ranges between two flanks X and Y that did not move
+# relative to each other are framed signed permutations: X is 1, the central
+# ranges are 2 to k + 1 in target order, and Y is k + 2.  A window is written
+# in query order (lower case or negative: minus strand).  Distances are
+# computed by breadth-first search from the colinear state and from its full
+# reversal (the same genome read on the other strand), with two move sets:
+#   - inversions of any segment;
+#   - the same, plus transpositions of a segment of any length, inverted or
+#     not, each counting as one event, like an inversion.
+# The searches stop at the distances needed here (3 and 2).
+#
+# Arrangements are kept when they:
+#   1. have all k + 1 junctions broken (coalesced input);
+#   2. need exactly 3 inversions;
+#   3. can not be explained by 2 events when transpositions are allowed;
+#   4. do not split into independent rearrangements (no prefix or suffix of
+#      the central ranges that is a set of consecutive ranges of the target);
+#   5. have their three inversions linked by partial overlaps in every
+#      minimal scenario: at least 2 of the 3 pairs of inversions cross
+#      (neither disjoint nor nested), compared by the positions they act on.
+# Three inversions break at most 6 junctions, so k ranges from 3 to 5.  No
+# window of 3 central ranges is kept.
+
+key <- function(p) paste(p, collapse = ",")
+
+invertSegment <- function(p, i, j) {
+  p[i:j] <- -rev(p[i:j])
+  p
+}
+
+# All the windows one event away from p.  `lo` and `hi` bound the positions
+# that inversions can act on.
+neighbours <- function(p, transpositions = FALSE, lo = 1, hi = length(p)) {
+  n <- length(p)
+  out <- list()
+  for (i in lo:hi) for (j in i:hi) out[[length(out) + 1]] <- invertSegment(p, i, j)
+  if (transpositions) {
+    for (i in seq_len(n)) for (L in seq_len(n - i + 1)) {
+      idx  <- i:(i + L - 1)
+      seg  <- p[idx]
+      rest <- p[-idx]
+      for (s in list(seg, -rev(seg))) for (k in 0:length(rest)) {
+        if (k == i - 1 && identical(s, seg)) next
+        out[[length(out) + 1]] <- append(rest, s, after = k)
+      }
+    }
+  }
+  out
+}
+
+# Distances from the colinear state, up to `radius`, in an environment keyed
+# by key().  With fixedFlanks = TRUE, the flanks can not move and only the
+# identity is colinear: this is the standard setting of the Hannenhalli and
+# Pevzner theory, used here to check the results.
+distanceBall <- function(n, radius, transpositions = FALSE, fixedFlanks = FALSE) {
+  ident <- seq_len(n)
+  goals <- if (fixedFlanks) list(ident) else list(ident, -rev(ident))
+  lo <- if (fixedFlanks) 2 else 1
+  hi <- if (fixedFlanks) n - 1 else n
+  dist <- new.env(hash = TRUE, size = 1e6L)
+  for (g in goals) dist[[key(g)]] <- 0L
+  frontier <- goals
+  for (d in seq_len(radius)) {
+    nextFrontier <- list()
+    for (p in frontier) for (m in neighbours(p, transpositions, lo, hi)) {
+      km <- key(m)
+      if (is.null(dist[[km]])) {
+        dist[[km]] <- d
+        nextFrontier[[length(nextFrontier) + 1]] <- m
+      }
+    }
+    frontier <- nextFrontier
+  }
+  dist
+}
+
+getDistance <- function(dist, p) {
+  d <- dist[[key(p)]]
+  if (is.null(d)) NA_integer_ else d
+}
+
+permutations <- function(x) {
+  if (length(x) <= 1) return(list(x))
+  unlist(lapply(seq_along(x), \(i) lapply(permutations(x[-i]), \(q) c(x[i], q))),
+         recursive = FALSE)
+}
+
+# All windows of k central ranges, flanks on the plus strand
+allWindows <- function(k) {
+  core <- permutations(seq_len(k) + 1)
+  signs <- as.matrix(expand.grid(rep(list(c(1L, -1L)), k)))
+  unlist(lapply(core, \(q) lapply(seq_len(nrow(signs)), \(s) c(1L, as.integer(q * signs[s, ]), k + 2L))),
+         recursive = FALSE)
+}
+
+breakpoints <- function(p) sum(diff(p) != 1)
+
+decomposable <- function(p) {
+  k <- length(p) - 2
+  central <- abs(p[-c(1, length(p))])
+  for (m in seq_len(k - 1)) {
+    if (identical(sort(central[seq_len(m)]), seq_len(m) + 1L)) return(TRUE)
+    if (identical(sort(central[-seq_len(m)]), seq_len(k - m) + m + 1L)) return(TRUE)
+  }
+  FALSE
+}
+
+crossing <- function(a, b) {
+  disjoint <- a[2] < b[1] || b[2] < a[1]
+  nested   <- (a[1] <= b[1] && b[2] <= a[2]) || (b[1] <= a[1] && a[2] <= b[2])
+  !(disjoint || nested)
+}
+
+# Smallest number of crossing pairs among the minimal inversion scenarios
+minCrossing <- function(p, dist) {
+  n <- length(p)
+  explore <- function(p, chosen) {
+    d <- getDistance(dist, p)
+    if (d == 0) {
+      pairs <- utils::combn(length(chosen), 2, simplify = FALSE)
+      return(sum(vapply(pairs, \(ij) crossing(chosen[[ij[1]]], chosen[[ij[2]]]), logical(1))))
+    }
+    best <- Inf
+    for (i in seq_len(n)) for (j in i:n) {
+      m <- invertSegment(p, i, j)
+      if (identical(getDistance(dist, m), d - 1L))
+        best <- min(best, explore(m, c(chosen, list(c(i, j)))))
+    }
+    best
+  }
+  explore(p, list())
+}
+
+# Permutation vector of a window written in query order (see
+# permutationVector()): for each range in target order, its signed rank in
+# query order.
+toPermutationVector <- function(p) {
+  v <- integer(length(p))
+  v[abs(p)] <- sign(p) * seq_along(p)
+  v
+}
+
+# Swapping the genomes gives the inverse permutation
+inversePermutation <- function(p) toPermutationVector(p)
+
+# Name in the notation of the help pages: same as arrangementName() in
+# R/flagArrangements.R, applied to the permutation vector.
+windowName <- function(p) {
+  k <- length(p) - 2
+  rangeNames <- c("X", LETTERS[seq_len(k)], "Y")
+  paste(ifelse(p > 0, rangeNames[abs(p)], tolower(rangeNames[abs(p)])), collapse = " ")
+}
+
+# Check: number of framed signed permutations of n elements at reversal
+# distance 1, 2 and 3, against the closed formulas presented by Ernst et al.
+# (2023, "Enumerating signed permutations by reversal distance").
+for (n in 3:5) {
+  std <- distanceBall(n + 2, 3, fixedFlanks = TRUE)
+  d <- vapply(allWindows(n), \(p) getDistance(std, p), integer(1))
+  expected <- c(n * (n + 1) / 2,
+                n * (n - 1) * (n + 1)^2 / 6,
+                n^2 * (n - 1) * (n + 1) * (n + 2) * (7 * n - 11) / 144)
+  stopifnot(identical(as.numeric(tabulate(d[!is.na(d) & d > 0], 3)), expected))
+}
+
+selected <- list()
+for (k in 3:5) {
+  n <- k + 2
+  inv <- distanceBall(n, 3)
+  tra <- distanceBall(n, 2, transpositions = TRUE)
+  std <- distanceBall(n, 3, fixedFlanks = TRUE)
+  windows <- Filter(\(p) breakpoints(p) == k + 1, allWindows(k))
+  dinv <- vapply(windows, \(p) getDistance(inv, p), integer(1))
+  # Check: same distances as in the standard setting
+  stopifnot(identical(dinv, vapply(windows, \(p) getDistance(std, p), integer(1))))
+  triple <- windows[!is.na(dinv) & dinv == 3]
+  keep <- Filter(\(p) is.na(getDistance(tra, p)) && !decomposable(p) && minCrossing(p, inv) >= 2,
+                 triple)
+  message(sprintf("k = %d: %d coalesced windows, %d need 3 inversions, %d kept",
+                  k, length(windows), length(triple), length(keep)))
+  # Checks against the first enumeration (Python prototype)
+  stopifnot(length(windows) == c(25, 208, 2121)[k - 2],
+            length(triple)  == c(21,  55,   35)[k - 2],
+            length(keep)    == c( 0,   8,   18)[k - 2])
+  selected <- c(selected, keep)
+}
+
+# Check: the set does not change when the genomes are swapped
+keys <- vapply(selected, key, "")
+stopifnot(all(vapply(selected, \(p) key(inversePermutation(p)) %in% keys, logical(1))))
+
+entries <- vapply(selected, \(p) {
+  v <- toPermutationVector(p)
+  sprintf('  "%s" = c(%s)', windowName(p), paste0(v, "L", collapse = ", "))
+}, "")
+k <- lengths(selected) - 2
+out <- c(
+  "# Generated by data-raw/StructuralVariantArrangements.R: do not edit by hand.",
+  "#",
+  "# Arrangements of triple overlapping inversions (see flagTripleInversions()),",
+  "# as permutation vectors read with the flanks on the plus strand (see",
+  "# R/flagArrangements.R), named in query order.",
+  "",
+  "tripleInversionArrangements <- list(",
+  "  # 4 central ranges: 5 breakpoints, reuse rate 1.2",
+  paste0(entries[k == 4], ","),
+  "  # 5 central ranges: 6 breakpoints, reuse rate 1 (no reuse)",
+  paste0(entries[k == 5], c(rep(",", sum(k == 5) - 1), "")),
+  ")")
+writeLines(out, "R/tripleInversionArrangements.R")
