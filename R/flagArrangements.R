@@ -6,17 +6,24 @@
 # the i-th range of the window, negative when that range is on the minus
 # strand.  Arrangements are written with the flanks on the plus strand; the
 # same arrangement read on the other strand of the _query_ genome is given by
-# otherStrandArrangement().
+# otherStrandArrangement().  Each arrangement has a name, such as
+# "X b c A Y" (see arrangementName()).
 #
-# The matcher generalises the look-ahead coding pattern, first written for
-# flagDoubleInversions(), to windows of any length: for each range `i`, it
-# collects the `qnext` and `strand` values of the ranges `i` to `i + w - 1`,
-# and compares them with the values implied by the arrangement, which are
-# `precede(IPos(abs(v))) - seq_along(v)` and the signs of `v`.  The `qnext`
-# value of the last range in _query_ order is `NA` and is not tested.  All the
-# ranges of a window must be on one _target_ sequence; the _query_ adjacencies
-# already imply one _query_ sequence.  Ranges on the `*` strand never match,
-# as arrangements only have plus and minus strands.
+# The matcher names the arrangement of every window, then looks the names up
+# in a table of arrangements.  It generalises the look-ahead coding pattern,
+# first written for flagDoubleInversions(): `qnext` is the offset of the range
+# that a range immediately precedes on the _query_ genome, so it does not
+# depend on where the window is in the object.  A window has a name when its
+# ranges form one block on the _query_ genome: in _query_ order, each range is
+# immediately followed by the next one, according to `qnext`.
+# All the ranges of a window must be on one _target_ sequence (the chain
+# already implies one _query_ sequence), and on the plus or minus strand.
+# One look-ahead table serves all window widths, so that all the tables of
+# structural variants can be matched in one pass.
+#
+# The code uses DataFrame and List structures, which are easier to audit.
+# Faster versions that use matrices or numeric codes are recorded in
+# AGENTS.md, in case speed becomes a concern.
 
 # The same arrangement, read on the other strand of the query genome.
 
@@ -34,19 +41,23 @@ arrangementName <- function(v) {
   paste(ifelse(v[o] > 0, rangeNames[o], tolower(rangeNames[o])), collapse = " ")
 }
 
-# Look-ahead values for windows of `w` ranges: a DataFrame with one row per
-# range `i`, whose List columns hold the values of the ranges `i` to
+# Look-ahead values for windows of up to `w` ranges: a DataFrame with one row
+# per range `i`, whose List columns hold the values of the ranges `i` to
 # `i + w - 1` (NA past the end of the object):
 #  - qnext:  offset of the range that it immediately precedes on the query
 #            (IntegerList);
 #  - qgap:   number of bases between it and that range on the query
 #            (IntegerList);
+#  - qrank:  its rank on the query, ranges being ordered by sequence and
+#            position as precedeZW() sees them (zero-width ranges as points),
+#            so that a range always ranks before the range that it precedes
+#            (IntegerList);
 #  - tgap:   number of bases between it and the next range on the target, NA
 #            for the last range of a sequence (IntegerList);
-#  - strand: its strand (FactorList).
-# The logical column sameSeq is TRUE when ranges `i` and `i + w - 1` are on
-# the same target sequence; as the object is sorted, all ranges between them
-# are too.  The strand of the query ranges is ignored: the orientation of an
+#  - strand: its strand (FactorList);
+#  - tseq:   its target sequence (FactorList).
+# The values of a window of fewer ranges are the first values of each row
+# (heads()).  The strand of the query ranges is ignored: the orientation of an
 # alignment is the strand of its target range.
 
 arrangementLookAhead <- function(gb, w) {
@@ -59,62 +70,83 @@ arrangementLookAhead <- function(gb, w) {
   qgap0  <- rep(NA_integer_, n)
   hasNext <- !is.na(nxt)
   qgap0[hasNext] <- distance(gb$query[hasNext], gb$query[nxt[hasNext]], ignore.strand = TRUE)
+  qrank0 <- rank(unstrand(zeroWidthAsPoints(gb$query)), ties.method = "first")
   tgap0  <- dist2next(granges(gb), ignore.strand = TRUE)$dist
   tgap0[is.infinite(tgap0)] <- NA  # Last range of a sequence
-  tseq0  <- decode(seqnames(gb))
-  lastInWindow <- seq_len(n) + w - 1
-  lastInWindow[lastInWindow > n] <- NA
-  DataFrame(qnext   = windows(qnext0),
-            qgap    = windows(qgap0),
-            tgap    = windows(as.integer(tgap0)),
-            strand  = windows(decode(strand(gb))),
-            sameSeq = tseq0 == tseq0[lastInWindow])
+  DataFrame(qnext  = windows(qnext0),
+            qgap   = windows(qgap0),
+            qrank  = windows(as.integer(qrank0)),
+            tgap   = windows(as.integer(tgap0)),
+            strand = windows(decode(strand(gb))),
+            tseq   = windows(decode(seqnames(gb))))
 }
 
-# For each arrangement of a list, a logical vector: does the window that
-# starts at each range match the arrangement?  Ranges more than `tol` bases
-# apart on either genome are not considered adjacent.  The List columns are
-# unlisted once, and the values of all windows are compared at once.  As all
-# windows have `w` values, the result of each window is then summarised as a
-# column of a matrix with `w` rows: this gives the same result as
-# all(relist(ok, la$qnext)) without its cost per call (2 ms, too much for the
-# many small objects of simulations).
+# For each row of a look-ahead table of at least `w` ranges, the name of the
+# arrangement of the window of `w` ranges that starts at this row (see
+# arrangementName()), or NA when the window is not one block on the query
+# genome, has a range on the `*` strand, is not on one target sequence (which
+# includes windows that run past the end of the object), or has a gap wider
+# than `tol` bases on either genome.  A query gap wider than `tol` is not a
+# link between two ranges.
 
-matchArrangements <- function(la, arrangements, tol = Inf) {
-  n <- nrow(la)
-  values <- lapply(as.list(la), unlist, use.names = FALSE)
-  each   <- function(x) rep(x, n)
-  lapply(arrangements, \(v) {
-    w <- length(v)
-    stopifnot(length(values$qnext) == w * n)
-    expected <- precede(IPos(abs(v))) - seq_along(v)
-    strands  <- factor(ifelse(v > 0, "+", "-"), levels = levels(values$strand))
-    ok <- values$strand == each(strands) &
-      # The last range in query order has no next range to check
-      (each(is.na(expected)) |
-         (values$qnext == each(expected) & values$qgap <= tol)) &
-      # The last range in target order has no gap to check
-      (each(seq_len(w) == w) | values$tgap <= tol)
-    values$sameSeq %in% TRUE & colSums(matrix(ok %in% TRUE, nrow = w)) == w
-  })
+nameWindows <- function(la, w, tol = Inf) {
+  qnext  <- heads(la$qnext,  w)
+  qgap   <- heads(la$qgap,   w)
+  strand <- heads(la$strand, w)
+  # Position of each range in its window (1 to w, in target order), and of its
+  # successor on the query, which may be outside the window
+  pos  <- relist(sequence(lengths(qnext)), qnext)
+  succ <- pos + qnext
+  # The positions of the ranges of the window, in query order
+  ord <- order(heads(la$qrank, w))
+  # The window is one block on the query when, in query order, each range is
+  # immediately followed by the next one, at most tol bases away.
+  followed <- heads(succ[ord], w - 1L) == tails(ord, w - 1L) &
+              heads(qgap[ord], w - 1L) <= tol
+  valid <- all(followed) %in% TRUE &
+    all(strand %in% c("+", "-")) &
+    lengths(unique(heads(la$tseq, w))) == 1L &
+    all(heads(la$tgap, w - 1L) <= tol) %in% TRUE
+  name <- rep(NA_character_, nrow(la))
+  if (!any(valid)) return(name)
+  # Letter of each range: X, A, B... Y in target order, in lower case on the
+  # minus strand (computed on the unlisted values, as ifelse() does not work
+  # on Lists).
+  rangeNames <- c("X", LETTERS[seq_len(w - 2L)], "Y")
+  letter <- rangeNames[unlist(pos[valid], use.names = FALSE)]
+  minus  <- unlist(strand[valid], use.names = FALSE) == "-"
+  letter <- relist(ifelse(minus, tolower(letter), letter), pos[valid])
+  # The letters in query order
+  name[valid] <- unstrsplit(letter[ord[valid]], " ")
+  name
+}
+
+# Names of the arrangements of all windows of the given widths: a DataFrame
+# with one row per range and one character column per width (`w3`, `w4`...),
+# holding the name of the arrangement of the window that starts at this range,
+# or NA (see nameWindows()).
+
+windowArrangements <- function(gb, widths, tol = Inf) {
+  stopifnot(all(widths >= 2))
+  la <- arrangementLookAhead(gb, max(widths))
+  names <- lapply(widths, \(w) nameWindows(la, w, tol))
+  names(names) <- paste0("w", widths)
+  DataFrame(names)
 }
 
 # For each range, the name of the arrangement of a list (in either reading)
-# that matches the window starting at this range, or NA.  When several
-# arrangements match, the first one in the list is reported.
+# that matches the window starting at this range, or NA.  When windows of
+# several widths match, the shortest one is reported.
 
 flagArrangements <- function(gb, arrangements, tol = Inf) {
-  matched <- rep(NA_character_, length(gb))
-  for (w in sort(unique(lengths(arrangements)))) {
-    if (length(gb) < w) next
-    readings <- unlist(lapply(arrangements[lengths(arrangements) == w],
-                              \(v) list(v, otherStrandArrangement(v))),
-                       recursive = FALSE)
-    found <- matchArrangements(arrangementLookAhead(gb, w), readings, tol)
-    for (k in seq_along(readings)) {
-      new <- is.na(matched) & found[[k]]
-      matched[new] <- arrangementName(readings[[k]])
-    }
+  readings <- c(arrangements, lapply(arrangements, otherStrandArrangement))
+  known    <- vapply(readings, arrangementName, "")
+  matched  <- rep(NA_character_, length(gb))
+  if (length(gb) == 0) return(matched)
+  windows  <- windowArrangements(gb, sort(unique(lengths(arrangements))), tol)
+  for (name in as.list(windows)) {  # Shorter windows first
+    found <- is.na(matched) & name %in% known
+    matched[found] <- name[found]
   }
   matched
 }

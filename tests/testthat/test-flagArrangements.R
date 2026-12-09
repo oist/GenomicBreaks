@@ -1,5 +1,6 @@
 # The generic arrangement matcher and the flag functions built on it, checked
-# against bruteArrangements(), a direct implementation of the definition.
+# against bruteWindowNames() and bruteArrangements(), a direct implementation
+# of the definition.
 
 # The arrangements of the flag functions, written out independently of the
 # tables of the package.
@@ -23,12 +24,32 @@ test_that("the look-ahead values are a DataFrame of windows", {
   expect_s4_class(la$qgap,   "IntegerList")
   expect_s4_class(la$tgap,   "IntegerList")
   expect_s4_class(la$strand, "FactorList")
+  expect_s4_class(la$tseq,   "FactorList")
   expect_equal(la$qnext[[1]], c(2L, 3L, 1L, -2L, NA))
   expect_equal(la$qnext[[2]], c(3L, 1L, -2L, NA, NA))  # Padded past the end
   expect_equal(as.character(la$strand[[1]]), c("+", "+", "-", "-", "+"))
   expect_equal(la$qgap[[1]], c(9L, 9L, 9L, 9L, NA))
+  expect_equal(la$qrank[[1]], c(1L, 4L, 2L, 3L, 5L))    # X B C A Y on the query
   expect_equal(la$tgap[[1]], c(9L, 9L, 9L, 9L, NA))     # NA: last of the sequence
-  expect_equal(la$sameSeq, c(TRUE, NA, NA, NA, NA))
+  expect_equal(as.character(la$tseq[[2]]), c(rep("chrA", 4), NA))
+})
+
+test_that("windows of several widths are named in one pass", {
+  # An inversion (X a Y, on range 1) followed by a double inversion (X b c A Y,
+  # on range 3); windows that are not one block on the query have no name.
+  gb <- permutationVectorToGBreaks(c(1, -2, 3, 6, -4, -5, 7))
+  names <- windowArrangements(gb, 3:5)
+  expect_s4_class(names, "DataFrame")
+  expect_equal(colnames(names), c("w3", "w4", "w5"))
+  expect_equal(names$w3, c("X a Y", NA, NA, "a y X", NA, NA, NA))
+  expect_equal(names$w4, c(NA, NA, "X b y A", "a b X Y", NA, NA, NA))
+  expect_equal(names$w5, c(NA, "x A c y B", "X b c A Y", NA, NA, NA, NA))
+  # The names are those of the permutation vectors of the windows
+  expect_equal(names$w5[2], arrangementName(c(-1, 2, 5, -3, -4)))
+  # Ranges on the * strand, and gaps wider than tol, break windows
+  expect_true(all(is.na(windowArrangements(unstrand(gb), 3:5)$w3)))
+  expect_true(all(is.na(windowArrangements(gb, 3, tol = 9)$w3)))
+  expect_equal(windowArrangements(gb, 3, tol = 10)$w3, names$w3)
 })
 
 test_that("the matcher finds the bundled double inversions", {
@@ -61,11 +82,27 @@ combined <- combineObjects(c(
   list(all4, jitterGaps(all4), randomQueryStrands(all4), all5, tpl, jitterGaps(tpl),
        randomQueryStrands(tpl))))
 
+# Names of all windows of 3 to 7 ranges, with tol = Inf and tol = 15
+widths <- 3:7
+bruteNames <- lapply(c(all = Inf, tol15 = 15), \(tol)
+  setNames(lapply(widths, \(w) bruteWindowNames(combined, w, tol)), paste0("w", widths)))
+
+test_that("the names of all windows follow the definition", {
+  for (tol in names(bruteNames)) {
+    names <- windowArrangements(combined, widths, tol = c(all = Inf, tol15 = 15)[[tol]])
+    for (w in names(names)) expect_equal(names[[w]], bruteNames[[tol]][[w]])
+  }
+  # Each width has hundreds of named windows, some of which tol removes
+  named <- sapply(bruteNames, \(x) sapply(x, \(y) sum(!is.na(y))))
+  expect_true(all(named > 500))
+  expect_true(all(named[, "tol15"] < named[, "all"]))
+})
+
 tables <- list(inv = invArrangements, twi = twiArrangements, Dbl = dblArrangements,
                Tpl = tripleInversionArrangements)
 # Expected names of the matched arrangements, with tol = Inf and tol = 15
-expected <- lapply(tables, \(arr) list(all   = bruteArrangements(combined, arr),
-                                       tol15 = bruteArrangements(combined, arr, tol = 15)))
+expected <- lapply(tables, \(arr) list(all   = bruteArrangements(bruteNames$all,   arr),
+                                       tol15 = bruteArrangements(bruteNames$tol15, arr)))
 
 test_that("the matcher follows the definition of the arrangements", {
   for (t in names(tables)) {

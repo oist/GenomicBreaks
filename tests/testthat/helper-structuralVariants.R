@@ -41,40 +41,54 @@ bruteTranslocations <- function(gb) {
   list(tra = tra, trs = trs)
 }
 
-# Brute-force implementation of the definition of flagArrangements(), for a
+# Brute-force implementation of the definition of windowArrangements(), for a
 # sorted object whose query ranges do not overlap.  The window of w ranges
-# starting at range i matches the permutation vector v (see
-# permutationVector()) when its ranges are consecutive on one target
-# sequence, have the strands of v, and are consecutive on one query sequence
-# in the order of abs(v), with no other range between them, all gaps being at
-# most tol on both genomes.  Each arrangement is also read on the other strand
-# of the query.  Returns the name of the first matching arrangement on the
-# first range of the window, or NA.
-bruteArrangements <- function(gb, arrangements, tol = Inf) {
-  n  <- length(gb)
+# starting at range i has a name when its ranges are consecutive on one target
+# sequence, are on the plus or minus strand, and are consecutive on one query
+# sequence, with no other range between them, all gaps being at most tol on
+# both genomes.  Its name is that of its permutation vector (see
+# permutationVector()): the query ranks of its ranges, signed by strand.  This
+# uses the order of the query ranges, not precede() or the look-ahead values.
+bruteWindowNames <- function(gb, w, tol = Inf) {
+  n   <- length(gb)
+  out <- rep(NA_character_, n)
+  if (n < w) return(out)
   ts <- as.character(seqnames(gb))
   st <- as.character(strand(gb))
   q  <- gb$query
   qs <- as.character(seqnames(q))
+  byQuery <- order(qs, start(q), end(q))
   qrank <- integer(n)
-  qrank[order(qs, start(q), end(q))] <- seq_len(n)
-  readings <- unlist(lapply(arrangements, \(v) list(v, otherStrandArrangement(v))),
-                     recursive = FALSE)
-  keys <- vapply(readings, paste, "", collapse = " ")
-  out  <- rep(NA_character_, n)
-  for (w in sort(unique(lengths(readings)))) for (i in seq_len(max(0, n - w + 1))) {
-    if (!is.na(out[i])) next   # Shorter windows first
+  qrank[byQuery] <- seq_len(n)
+  # Gaps to the next range on the target, and to the range of next rank on
+  # the query (NA between sequences)
+  tgap <- c(distance(granges(gb)[-n], granges(gb)[-1], ignore.strand = TRUE), NA)
+  qgapAfterRank <- c(distance(q[byQuery[-n]], q[byQuery[-1]], ignore.strand = TRUE), NA)
+  for (i in seq_len(n - w + 1)) {
     idx <- i + seq_len(w) - 1
+    r   <- qrank[idx]
     if (any(ts[idx] != ts[i]) || any(qs[idx] != qs[i]) || any(st[idx] == "*")) next
     # No other range between them on the query
-    if (max(qrank[idx]) - min(qrank[idx]) != w - 1) next
-    # The permutation vector of the window: query ranks, signed by strand
-    k <- match(paste(rank(qrank[idx]) * ifelse(st[idx] == "+", 1, -1), collapse = " "), keys)
-    if (is.na(k)) next
-    byQuery <- idx[order(qrank[idx])]
-    if (isTRUE(all(distance(granges(gb)[idx[-w]], granges(gb)[idx[-1]], ignore.strand = TRUE) <= tol)) &&
-        isTRUE(all(distance(q[byQuery[-w]], q[byQuery[-1]], ignore.strand = TRUE) <= tol)))
-      out[i] <- arrangementName(readings[[k]])
+    if (max(r) - min(r) != w - 1) next
+    if (!isTRUE(all(tgap[idx[-w]] <= tol)) ||
+        !isTRUE(all(qgapAfterRank[min(r) + seq_len(w - 1) - 1] <= tol))) next
+    out[i] <- arrangementName((r - min(r) + 1) * ifelse(st[idx] == "+", 1, -1))
+  }
+  out
+}
+
+# Brute-force implementation of the definition of flagArrangements(), from
+# window names computed by bruteWindowNames(): `names` is a list with one
+# vector of names per window width, in increasing order.  Returns the name of
+# the window that starts at each range when it is one of the arrangements, in
+# either reading (see otherStrandArrangement()), or NA.  Shorter windows first.
+bruteArrangements <- function(names, arrangements) {
+  readings <- c(arrangements, lapply(arrangements, otherStrandArrangement))
+  known <- vapply(readings, arrangementName, "")
+  out   <- rep(NA_character_, length(names[[1]]))
+  for (name in names) {
+    found <- is.na(out) & name %in% known
+    out[found] <- name[found]
   }
   out
 }

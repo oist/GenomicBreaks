@@ -100,11 +100,16 @@ GitHub Actions currently only builds/deploys the pkgdown site
   and functions such as `distance()`, rather than plain vectors copied out of
   the object.  This also holds for intermediate structures: a table with one
   row per range is a `DataFrame`, and per-range vectors are `List` columns
-  (`IntegerList`, `FactorList`...), as in `arrangementLookAhead()`.  For
-  speed, compute on the unlisted values of a `CompressedList` (`unlist()`
-  costs nothing) and unlist each column once: on small objects, each S4
-  call (`$` on a `DataFrame`, `relist()`, `all()` on a `List`) costs 0.2 to
-  2 ms, which adds up in simulations made of many small objects.
+  (`IntegerList`, `FactorList`...), as in `arrangementLookAhead()`.  Prefer
+  element-wise `List` operations, which are easier to audit (`heads()`,
+  `tails()`, `order()`, `which()`, `duplicated()`, `unique()`, `lengths()`,
+  `unstrsplit()`, and subsetting a `List` by a `List`), even though each
+  costs 1 to 10 ms on small objects (decision of 2026-12; faster versions
+  are recorded under "Generic matcher" below).  Pitfalls: `%in%` between two
+  `List`s loops over the elements in R (0.8 s for 3000 elements);
+  `x[lgl] <- value` with a `LogicalList` subscript recycles the values across
+  elements and gives wrong results; `ifelse()` does not work on `List`s
+  (work on the unlisted values, then `relist()`).
 - **Recursive dispatch** (preferred style): a method for an object that
   contains other objects unwraps it, calls the same generic on each part,
   which dispatches again to the method of that part's class, and puts the
@@ -150,16 +155,10 @@ GitHub Actions currently only builds/deploys the pkgdown site
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
 - **Look-ahead coding pattern** (written once in `arrangementLookAhead()` and
-  `matchArrangements()`, `R/flagArrangements.R`; `flagTranslocations()` still
+  `nameWindows()`, `R/flagArrangements.R`; `flagTranslocations()` still
   writes it out by hand, as below; in the matcher, the values of ranges `i` to
   `i + w - 1` are the row `i` of a `DataFrame` of `List` columns, built with
-  `extractList(x, IRanges(seq_len(n), width = w))`; `matchArrangements()`
-  summarises each window with `colSums()` on a matrix of `w` rows, which is
-  valid because all windows have the same width.  Decision (2026-12), for
-  now: keep it for speed on small objects.  Alternatives:
-  `all(relist(ok, la$qnext))`, about 2 ms per call and per reading; or
-  `rowsum()` on `togroup()` of the partitioning, which also works for windows
-  of unequal widths, not measured):
+  `extractList(x, IRanges(seq_len(n), width = w))`):
   - `qnext0 <- precedeZW(gb$query) - seq_along(gb$query)` is the offset, in
     _target_ order, of the range that range `i` immediately precedes on the
     _query_; `qnextK <- c(tail(qnext0, -K), NA, ...)` is the same for range
@@ -175,22 +174,40 @@ GitHub Actions currently only builds/deploys the pkgdown site
 - **Generic matcher** (internal, `R/flagArrangements.R`): a pattern can also
   be given as an _arrangement_, the permutation vector of a window read with
   its flanks on the plus strand (for instance `c(1, 4, -2, -3, 5)` for
-  `X b c A Y`).  `flagArrangements(gb, arrangements, tol)` applies the
-  look-ahead pattern above to windows of any length, in both readings of
-  each arrangement, and returns the name of the matching arrangement for each
-  range.  `flagInversions()`, `flagTwinInversions()`, `flagDoubleInversions()`
-  and `flagTripleInversions()` are wrappers around it, each with its table
+  `X b c A Y`).  `windowArrangements(gb, widths, tol)` names the arrangement
+  of every window of the given widths in one pass (a `DataFrame` with one
+  column per width, `NA` when the window is not one block on the _query_):
+  in _query_ order (`qrank`), each range of a named window is immediately
+  followed by the next one (`qnext`).  The name is the code of the window:
+  `flagArrangements(gb, arrangements, tol)` looks the names up among those of
+  the arrangements, in both readings, shorter windows first.
+  `flagInversions()`, `flagTwinInversions()`, `flagDoubleInversions()` and
+  `flagTripleInversions()` are wrappers around it, each with its table
   (`inversionArrangements`, `twinInversionArrangements` and
   `doubleInversionArrangements`, written by hand next to the functions;
   `tripleInversionArrangements`, generated); with `details = TRUE` they add a
-  `<flag>Arrangement` column.  The tests compare them with
-  `bruteArrangements()` (test helper), which implements the definition
-  without the look-ahead columns, on one object combining examples,
-  simulations and all signed arrangements of 4 and 5 ranges
-  (`combineObjects()`, `concatenateArrangements()`).  Use the matcher for new
-  patterns.  `flagTranslocations()` does not fit: a moved segment can have
-  any length and move over any distance, so it is not a window of fixed
-  length.
+  `<flag>Arrangement` column.  The tests compare the names of all windows
+  with `bruteWindowNames()` (test helper), which implements the definition
+  with sorted _query_ ranks instead of `precede()`, on one object combining
+  examples, simulations and all signed arrangements of 4 and 5 ranges
+  (`combineObjects()`, `concatenateArrangements()`).  Each call costs about
+  0.1 s on small objects: test many cases in one object rather than one call
+  per case.  Use the matcher for new patterns.  `flagTranslocations()` does
+  not fit: a moved segment can have any length and move over any distance, so
+  it is not a window of fixed length.
+  Faster versions, if speed becomes a concern (measured 2026-12, four tables
+  on 30,376 ranges and on one object of 6 ranges): the current `List` version
+  takes 0.7 s and 0.35 s in one call, and 0.11 to 0.17 s per table on the
+  small object.  Commit 8bfaaec matched one table at a time, comparing the
+  unlisted look-ahead values with each arrangement and summarising each
+  window with `colSums()` on a matrix of `w` rows: 0.9 to 1.1 s and 0.16 s
+  for the four tables, 0.04 to 0.05 s per table on the small object.  A
+  prototype (not committed) computed the same names on matrices (one
+  look-ahead of the largest width, `rowSums()` checks, following `qnext` with
+  matrix indexing): 0.19 s and 0.04 s.  Another one encoded each window as a
+  number (per position: successor position times 3 plus a strand code, in
+  base `3 * (w + 1)`) and matched it with `match()`: 0.16 s and 0.05 s,
+  exact as doubles up to `w = 10`.
 
 ### Plan (agreed 2026-10-23)
 
@@ -205,13 +222,14 @@ GitHub Actions currently only builds/deploys the pkgdown site
    number of events `d` and breakpoint reuse rate `2d/b` (Pevzner and Tesler
    2003).  Each arrangement then gets exactly one label.
    In progress (2026-12): the inversion functions use one matcher (see
-   "Generic matcher" above).  Still to do: the tables of inversions, twin
-   and double inversions are written by hand, not taken from the
-   enumeration; `flagAll()` still calls the functions one by one with
-   `stopifnot()` checks, instead of matching one table ordered by number of
-   events, so that each window gets the most parsimonious label; and the
-   `show*`, `filter*` and `remove*` helpers could become generic, since the
-   window length is known from the arrangement.
+   "Generic matcher" above), which names all windows of several widths in
+   one pass, so that one call can match all the tables.  Still to do: the
+   tables of inversions, twin and double inversions are written by hand, not
+   taken from the enumeration; `flagAll()` still calls the functions one by
+   one with `stopifnot()` checks, instead of matching one table ordered by
+   number of events, so that each window gets the most parsimonious label;
+   and the `show*`, `filter*` and `remove*` helpers could become generic,
+   since the window length is known from the arrangement.
 3. Parsimony: **a translocation counts as one event**, like an inversion.  An
    arrangement explained by fewer events with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation
