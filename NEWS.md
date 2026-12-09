@@ -6,12 +6,12 @@
    `data-raw/StructuralVariantArrangements.R` under the rule that a
    transposition counts as one event, like an inversion.  It is not used by
    `flagAll()`.
- * **Breaking change:** `flagDoubleInversions()` takes a `tol` argument, like
-   `flagInversions()`, placed before `details`.  With `details = TRUE`, it adds
-   a `DblArrangement` column naming the arrangement found, instead of
-   returning its intermediate columns.  It now uses the matcher of
-   `flagTripleInversions()`, which gives the same flags in about half the
-   time.
+ * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
+   take a `tol` argument, like `flagInversions()`, placed before `details`.
+   With `details = TRUE`, they add a column naming the arrangement found
+   (`DblArrangement`, `twiArrangement`), instead of returning their
+   intermediate columns.  They now use the matcher of `flagTripleInversions()`,
+   which gives the same flags in about half the time.
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need

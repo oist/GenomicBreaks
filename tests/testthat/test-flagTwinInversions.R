@@ -7,6 +7,21 @@ test_that("twin inversions are flagged on their first range", {
                c(TRUE, FALSE, FALSE, FALSE))
 })
 
+test_that("details = TRUE names the arrangement found on the first range", {
+  expect_equal(flagTwinInversions(exampleTwinInversions, details = TRUE)$twiArrangement,
+               c("X a b Y", NA, NA, NA))
+  expect_equal(flagTwinInversions(twinRev, details = TRUE)$twiArrangement,
+               c("y B A x", NA, NA, NA))
+  expect_null(flagTwinInversions(exampleTwinInversions)$twiArrangement)
+})
+
+test_that("tol limits the gaps on both genomes", {
+  # The gaps between the ranges of the example are 9 bases wide.
+  expect_equal(as.vector(flagTwinInversions(exampleTwinInversions, tol = 9)$twi),
+               c(TRUE, FALSE, FALSE, FALSE))
+  expect_false(any(flagTwinInversions(exampleTwinInversions, tol = 8)$twi))
+})
+
 test_that("the counter-example is not flagged", {
   expect_false(any(flagTwinInversions(exampleNotTwinInversions)$twi))
 })

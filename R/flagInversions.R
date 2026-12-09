@@ -182,7 +182,9 @@ doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
 #' Flag ranges that start a quadruplet that would be colinear if the two central
 #' pairs were aligned to the opposite strand.  This implies breakpoint reuse.
 #' The four ranges must be on the same _target_ sequence, and their strand must
-#' be known (not `*`).
+#' be known (not `*`).  With the four _target_ ranges named `X A B Y`, the
+#' _query_ genome reads `X a b Y`, or `y B A x` on its other strand, matched in
+#' the same way as the arrangements of [`flagTripleInversions()`].
 #'
 #' Here is a trivial example of a twin inversion.
 #'
@@ -197,9 +199,14 @@ doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
 #' ```
 #'
 #' @param gb A `GBreaks()` object.
-#' @param details Returns more metadata columns if `TRUE`.
+#' @param tol Ranges separated by more than `tol` unaligned bases on either
+#'        genome are not considered adjacent.
+#' @param details If `TRUE`, adds a `twiArrangement` column holding the name
+#'        of the arrangement found (`X a b Y` or `y B A x`) on the flagged
+#'        ranges, and `NA` elsewhere.
 #'
-#' @return Returns the `GBreaks` object with an extra `twi` metadata column.
+#' @return Returns the `GBreaks` object with an extra `twi` metadata column,
+#' and a `twiArrangement` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Inversion functions
@@ -209,71 +216,29 @@ doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
 #' flagTwinInversions(exampleTwinInversions)
 #' plotApairOfChrs(exampleTwinInversions)
 #'
-#' flagTwinInversions(exampleTwinInversions |> reverse() |> sort(ignore.strand = TRUE))
+#' flagTwinInversions(exampleTwinInversions |> reverse() |> sort(ignore.strand = TRUE),
+#'                    details = TRUE)
 #' plotApairOfChrs(exampleTwinInversions |> reverse())
+#'
+#' # The widest gap between the ranges of this example is 9 bases.
+#' flagTwinInversions(exampleTwinInversions, tol = 8)
 #'
 #' @importFrom GenomicRanges precede
 #' @export
 
-flagTwinInversions <- function(gb, details = FALSE) {
-  if(length(gb) == 0) {
-    gb$twi <- Rle(logical(0))
-    return(gb)
-  }
-  if(length(gb) < 4) {
-    gb$twi <- Rle(FALSE)
-    return(gb)
-  }
-  if (isFALSE(isSorted(gb))) stop ("Can not run on non-sorted objects.")
-
-  gb.bak <- gb # Backup the object
-
-  # Look ahead for the three next alignments
-  gb$qnext0  <- precedeZW(gb$query) - seq_along(gb$query)
-  gb$qnext1  <- c(tail(gb$qnext0, -1), NA)
-  gb$qnext2  <- c(tail(gb$qnext0, -2), NA, NA)
-  gb$qnext3  <- c(tail(gb$qnext0, -3), NA, NA, NA)
-
-  gb$strand0 <- strand(gb)
-  gb$strand1 <- c(tail(strand(gb), -1), factor("*"))
-  gb$strand2 <- c(tail(strand(gb), -2), factor("*"), factor("*"))
-  gb$strand3 <- c(tail(strand(gb), -3), factor("*"), factor("*"), factor("*"))
-
-  # All ranges must be on the same target sequence.  As the object is sorted,
-  # it is enough to compare the first and the last one.
-  gb$tseq0   <- seqnames(gb)
-  gb$tseq3   <- c(tail(seqnames(gb), -3), factor(NA), factor(NA), factor(NA))
-
-  # Pattern 1: AbcD
-  gb$pat_AbcD <-
-    ( gb$tseq3   == gb$tseq0 &
-      gb$qnext0  ==  1  &
-      gb$qnext1  ==  1  &
-      gb$qnext2  ==  1  &
-      gb$strand0 == "+" &
-      gb$strand1 == "-" &
-      gb$strand2 == "-" &
-      gb$strand3 == "+"   ) |> sapply(isTRUE) # Turn NAs into FALSE
-
-  # Pattern 2: dCBa
-  gb$pat_dCBa <-
-    ( gb$tseq3   == gb$tseq0 &
-      gb$qnext1  == -1  &
-      gb$qnext2  == -1  &
-      gb$qnext3  == -1  &
-      gb$strand0 == "-" &
-      gb$strand1 == "+" &
-      gb$strand2 == "+" &
-      gb$strand3 == "-"   ) |> sapply(isTRUE) # Turn NAs into FALSE
-
-  gb$twi <- gb$pat_AbcD | gb$pat_dCBa
-
-  if (isTRUE(details)) return(gb)
-
-  gb.bak$twi <- gb$twi
-
-  gb.bak
+flagTwinInversions <- function(gb, tol = Inf, details = FALSE) {
+  if (length(gb) >= 4 && isFALSE(isSorted(gb)))
+    stop ("Can not run on non-sorted objects.")
+  matched <- flagArrangements(gb, twinInversionArrangements, tol = tol)
+  gb$twi <- Rle(!is.na(matched))
+  if (isTRUE(details)) gb$twiArrangement <- matched
+  gb
 }
+
+# The arrangement flagged by flagTwinInversions(), as a permutation vector
+# (see flagArrangements.R).  It is also read on the other strand of the query
+# (y B A x).
+twinInversionArrangements <- list("X a b Y" = c(1L, -2L, -3L, 4L))
 
 #' Show inversions and their flanking blocks.
 #'
