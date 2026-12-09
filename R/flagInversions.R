@@ -107,12 +107,18 @@ flagInversions <- function (gb, tol = Inf) {
 #' the opposite strand, the same central triplet requires three inversions.
 #' The flag is set on range `X`, as [`flagInversions()`] sets its flag on the
 #' left flank of an inversion.  The five ranges must be on the same _target_
-#' sequence, and their strand must be known (not `*`).
+#' sequence, and their strand must be known (not `*`).  The arrangements are
+#' matched in the same way as the ones of [`flagTripleInversions()`].
 #'
 #' @param gb A [`GBreaks()`] object.
-#' @param details Returns more metadata columns if `TRUE`.
+#' @param tol Ranges separated by more than `tol` unaligned bases on either
+#'        genome are not considered adjacent.
+#' @param details If `TRUE`, adds a `DblArrangement` column holding the name
+#'        of the arrangement found (one of the four above) on the flagged
+#'        ranges, and `NA` elsewhere.
 #'
-#' @return Returns the `GBreaks` object with an extra `Dbl` metadata column.
+#' @return Returns the `GBreaks` object with an extra `Dbl` metadata column,
+#' and a `DblArrangement` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Inversion functions
@@ -142,7 +148,10 @@ flagInversions <- function (gb, tol = Inf) {
 #' plotApairOfChrs(z2)
 #' plotApairOfChrs(exampleDoubleInversion1)
 #'
-#' flagDoubleInversions(exampleDoubleInversion1 )
+#' flagDoubleInversions(exampleDoubleInversion1)
+#' flagDoubleInversions(exampleDoubleInversion4, details = TRUE)
+#' # The widest gap between the ranges of this example is 9 bases.
+#' flagDoubleInversions(exampleDoubleInversion1, tol = 8)
 #'
 #' exampleDoubleInversion1Rev <- reverse(exampleDoubleInversion1) |> sort(ignore.strand = TRUE)
 #' exampleDoubleInversion1Rev[2:4] |> plotApairOfChrs()
@@ -153,106 +162,20 @@ flagInversions <- function (gb, tol = Inf) {
 #'
 #' @export
 
-flagDoubleInversions <- function(gb, details = FALSE) {
-  if(length(gb) == 0) {
-    gb$Dbl <- Rle(logical(0))
-    return(gb)
-  }
-  if(length(gb) < 5) {
-    gb$Dbl <- Rle(FALSE, length(gb))
-    return(gb)
-  }
-  if (isFALSE(isSorted(gb))) stop ("Can not run on non-sorted objects.")
-
-  gb.bak <- gb # Backup the object
-
-  # Look ahead for the four next alignments
-  gb$qnext0  <- precedeZW(gb$query) - seq_along(gb$query)
-  gb$qnext1  <- c(tail(gb$qnext0, -1), NA)
-  gb$qnext2  <- c(tail(gb$qnext0, -2), NA, NA)
-  gb$qnext3  <- c(tail(gb$qnext0, -3), NA, NA, NA)
-  gb$qnext4  <- c(tail(gb$qnext0, -4), NA, NA, NA, NA)
-
-  gb$strand0 <- strand(gb)
-  gb$strand1 <- c(tail(strand(gb), -1), factor("*"))
-  gb$strand2 <- c(tail(strand(gb), -2), factor("*"), factor("*"))
-  gb$strand3 <- c(tail(strand(gb), -3), factor("*"), factor("*"), factor("*"))
-  gb$strand4 <- c(tail(strand(gb), -4), factor("*"), factor("*"), factor("*"), factor("*"))
-
-  # All ranges must be on the same target sequence.  As the object is sorted,
-  # it is enough to compare the first and the last one.
-  gb$tseq0   <- seqnames(gb)
-  gb$tseq4   <- c(tail(seqnames(gb), -4), factor(NA), factor(NA), factor(NA), factor(NA))
-
-  # In the target order X A B C Y, the expected values of qnext0 to qnext4 are
-  # precede(IPos(rank of each range in the query order)) - 1:5.
-  # Each pattern tests the four values that are not NA, that is the four
-  # adjacencies chaining the five ranges in the query order.
-
-  # Pattern 1: X b c A Y
-  # precede(IPos(c(1,4,2,3,5))) - 1:5  ->  2, 3, 1, -2, NA
-  gb$pat_bcA <-
-    ( gb$tseq4   == gb$tseq0 &
-      gb$qnext0  ==  2  &
-      gb$qnext1  ==  3  &
-      gb$qnext2  ==  1  &
-      gb$qnext3  == -2  &
-      gb$strand0 == "+" &
-      gb$strand1 == "+" &
-      gb$strand2 == "-" &
-      gb$strand3 == "-" &
-      gb$strand4 == "+"   ) |> sapply(isTRUE) # Turn NAs into FALSE
-
-  # Pattern 2: X C a b Y
-  # precede(IPos(c(1,3,4,2,5))) - 1:5  ->  3, 1, 2, -2, NA
-  gb$pat_Cab <-
-    ( gb$tseq4   == gb$tseq0 &
-      gb$qnext0  ==  3  &
-      gb$qnext1  ==  1  &
-      gb$qnext2  ==  2  &
-      gb$qnext3  == -2  &
-      gb$strand0 == "+" &
-      gb$strand1 == "-" &
-      gb$strand2 == "-" &
-      gb$strand3 == "+" &
-      gb$strand4 == "+"   ) |> sapply(isTRUE)
-
-  # Pattern 3: y B A c x
-  # precede(IPos(c(5,3,2,4,1))) - 1:5  ->  NA, 2, -1, -3, -2
-  gb$pat_BAc <-
-    ( gb$tseq4   == gb$tseq0 &
-      gb$qnext1  ==  2  &
-      gb$qnext2  == -1  &
-      gb$qnext3  == -3  &
-      gb$qnext4  == -2  &
-      gb$strand0 == "-" &
-      gb$strand1 == "+" &
-      gb$strand2 == "+" &
-      gb$strand3 == "-" &
-      gb$strand4 == "-"   ) |> sapply(isTRUE)
-
-  # Pattern 4: y a C B x
-  # precede(IPos(c(5,2,4,3,1))) - 1:5  ->  NA, 2, -2, -1, -3
-  gb$pat_aCB <-
-    ( gb$tseq4   == gb$tseq0 &
-      gb$qnext1  ==  2  &
-      gb$qnext2  == -2  &
-      gb$qnext3  == -1  &
-      gb$qnext4  == -3  &
-      gb$strand0 == "-" &
-      gb$strand1 == "-" &
-      gb$strand2 == "+" &
-      gb$strand3 == "+" &
-      gb$strand4 == "-"   ) |> sapply(isTRUE)
-
-  gb$Dbl <- gb$pat_bcA | gb$pat_Cab |  gb$pat_BAc | gb$pat_aCB
-
-  if (isTRUE(details)) return(gb)
-
-  gb.bak$Dbl <- gb$Dbl
-
-  gb.bak
+flagDoubleInversions <- function(gb, tol = Inf, details = FALSE) {
+  if (length(gb) >= 5 && isFALSE(isSorted(gb)))
+    stop ("Can not run on non-sorted objects.")
+  matched <- flagArrangements(gb, doubleInversionArrangements, tol = tol)
+  gb$Dbl <- Rle(!is.na(matched))
+  if (isTRUE(details)) gb$DblArrangement <- matched
+  gb
 }
+
+# The arrangements flagged by flagDoubleInversions(), as permutation vectors
+# (see flagArrangements.R).  Each is also read on the other strand of the
+# query (y B A c x and y a C B x).
+doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
+                                    "X C a b Y" = c(1L, -3L, -4L,  2L, 5L))
 
 #' Flag twin inversions
 #'
