@@ -60,7 +60,7 @@ member of the pair, ordered by the sequence on the _target_ genome.
 
 ```{r colinearRegions_flags}
 flagColinearAlignments(exampleColinear)
-flagColinearAlignments(reverse(exampleColinear))
+flagColinearAlignments(reverse(exampleColinear) |> sort(ignore.strand = TRUE))
 
 # Note the tolerance window: the ranges are separated by 100 unaligned bases
 flagColinearAlignments(exampleColinear, tol = 100)

@@ -20,6 +20,10 @@
 #'   genome, and that `X A Y` would be colinear if `A` were on the same strand
 #'   as `X` and `Y`.  The `trs` flag is set on `X`.
 #'
+#' Adjacency on the _query_ genome is tested with [`GenomicRanges::precede()`]
+#' (`V` immediately precedes `U` on the minus strand), ignoring the strand of the
+#' _query_ ranges.
+#'
 #' `A` can be on either strand, and on any _target_ sequence.  When one of the
 #' two genomes has no context for `A`, for instance when it is alone on its
 #' sequence, only one of the two flags is set.  When both are set, they
@@ -56,16 +60,21 @@
 #'        considered adjacent: `U`, `A` and `V` on the _target_ genome and `U`
 #'        and `V` on the _query_ genome for payload regions; `X` and `Y` on the
 #'        _target_ genome and `X`, `A` and `Y` on the _query_ genome for sites.
+#' @param details If `TRUE`, adds two columns, `traPayload` and `trsPayload`,
+#'        holding the index of the moved range `A` on the ranges that carry the
+#'        `tra` and `trs` flags, and `NA` elsewhere.  A payload region and a
+#'        site that designate the same moved range have the same index.
 #'
 #' @return Returns the `GBreaks` object with two extra metadata columns, `tra`
-#' and `trs`, flagging the payload regions and the sites.
+#' and `trs`, flagging the payload regions and the sites, and two more if
+#' `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Translocation functions
 #' @family Structural variants
 #'
 #' @examples
-#' flagTranslocations(exampleTranslocation)
+#' flagTranslocations(exampleTranslocation, details = TRUE)
 #' # The ranges U and V are separated by 100 bases on the query genome.
 #' flagTranslocations(exampleTranslocation, tol = 100)
 #' flagTranslocations(exampleTranslocation, tol = 99)
@@ -76,9 +85,10 @@
 #' # target genome, and only the site is flagged.
 #' flagTranslocations(swap(exampleTranslocation, sort = TRUE))
 #'
-#' # A move along one sequence is seen at both places.
+#' # A move along one sequence is seen at both places, which designate the
+#' # same moved range.
 #' gb <- permutationVectorToGBreaks(c(1, 3, 4, 2, 5))
-#' flagTranslocations(gb)
+#' flagTranslocations(gb, details = TRUE)
 #'
 #' flagTranslocations(exampleDeletion)
 #' flagTranslocations(exampleInsertion)
@@ -91,74 +101,81 @@
 #' @importFrom GenomicRanges precede follow
 #' @export
 
-flagTranslocations <- function (gb, tol = Inf) {
-  if(length(gb) < 2) {
-    gb$tra <- gb$trs <- Rle(FALSE, length(gb))
+flagTranslocations <- function (gb, tol = Inf, details = FALSE) {
+  n <- length(gb)
+  if (n < 2) {
+    gb$tra <- gb$trs <- Rle(FALSE, n)
+    if (isTRUE(details)) gb$traPayload <- gb$trsPayload <- rep(NA_integer_, n)
     return(gb)
   }
   # Enforce sorting, to guarantee colinearity on the _target_ ranges
   if (isFALSE(isSorted(gb))) stop ("Can not run on non-sorted objects.")
-  gb.bak <- gb # save the original object
+  i <- seq_len(n)
+  shift <- function(x, k, fill = NA) c(tail(x, -k), rep(fill, min(k, n)))
 
-  # Offset of the range that each range immediately precedes (qnext0) or
-  # follows (qprev0) on the query genome.  Unstranded ranges are tested in both
-  # directions (experimental).
-  gb$qnext0  <- precedeZW(gb$query) - seq_along(gb$query)
-  gb$qprev0  <- followZW( gb$query) - seq_along(gb$query)
-  plus  <- decode(strand(gb)) %in% c("+", "*")
-  minus <- decode(strand(gb)) %in% c("-", "*")
-
-  gb$strand0 <- strand(gb)
-  gb$strand1 <- c(tail(strand(gb), -1), factor("*"))
-  gb$strand2 <- c(tail(strand(gb), -2), factor("*"), factor("*"))
-
-  gb$tseq0   <- seqnames(gb)
-  gb$tseq1   <- c(tail(seqnames(gb), -1), factor(NA))
-  gb$tseq2   <- c(tail(seqnames(gb), -2), factor(NA), factor(NA))
+  # Offset of the range that each range immediately precedes on the query
+  # genome (qnext0), and the same for the next two ranges (qnext1, qnext2).
+  # The strand of the query ranges is ignored.
+  qnext0 <- precedeZW(gb$query, ignore.strand = TRUE) - i
+  qnext1 <- shift(qnext0, 1)
+  qnext2 <- shift(qnext0, 2)
+  # Unstranded ranges are tested in both directions (experimental).
+  strand0 <- as.character(decode(strand(gb)))
+  plus    <- strand0 %in% c("+", "*")
+  minus   <- strand0 %in% c("-", "*")
+  strand1 <- shift(strand0, 1)
+  strand2 <- shift(strand0, 2)
+  tseq0   <- as.character(decode(seqnames(gb)))
+  tseq1   <- shift(tseq0, 1)
+  tseq2   <- shift(tseq0, 2)
 
   # Distances between ranges that must be adjacent (see dist2next()): on the
   # target genome, from range i to i + 1 (tdist0) and from i + 1 to i + 2
   # (tdist1); on the query genome, from range i to range i + 2 (qdist02).
-  gb$tdist0  <- dist2next(granges(gb), ignore.strand = TRUE)$dist
-  gb$tdist1  <- c(tail(gb$tdist0, -1), Inf)
-  gb$qdist02 <- dist2next(granges(gb$query), step = 2)$dist
+  tdist0  <- dist2next(granges(gb), ignore.strand = TRUE)$dist
+  tdist1  <- shift(tdist0, 1, fill = Inf)
+  qdist02 <- dist2next(granges(gb$query), step = 2, ignore.strand = TRUE)$dist
 
-  # Payload region U A V: U and V are adjacent on the query, that is
-  # precede(IPos(c(1, 3, 2))) - 1:3 -> 2, NA, -1 on the plus strand.
-  gb$tra <-
-    ( gb$tseq2   == gb$tseq0   &
-      gb$strand2 == gb$strand0 &
-      ( (plus  & gb$qnext0 == 2) |
-        (minus & gb$qprev0 == 2) ) &
-      gb$tdist0  <= tol &
-      gb$tdist1  <= tol &
-      gb$qdist02 <= tol ) |> sapply(isTRUE) # Turn NAs into FALSE
+  # Payload region U A V: U and V adjacent on the query, that is
+  # precede(IPos(c(1, 3, 2))) - 1:3 -> 2, NA, -1 on the plus strand: U
+  # precedes V (qnext0 == 2); on the minus strand, V precedes U (qnext2 == -2).
+  tra <- ( tseq2   == tseq0   &
+           strand2 == strand0 &
+           ( (plus  & qnext0 ==  2) |
+             (minus & qnext2 == -2) ) &
+           tdist0  <= tol &
+           tdist1  <= tol &
+           qdist02 <= tol ) %in% TRUE
 
-  # Site X Y: X precedes the payload A on the query, and A precedes Y, that
-  # is precede(IPos(c(1, 3))) - 1:2 -> k, NA with A at position 1 + k, and
-  # precede(A) - (1 + k) == 1 - k.  The qnext value of A is looked up through
-  # the offset k of X.  Mirror image with follow() on the minus strand.
-  gb$qnextPay <- gb$qnext0[seq_along(gb) + gb$qnext0]
-  gb$qprevPay <- gb$qprev0[seq_along(gb) + gb$qprev0]
-  gb$sitePlus  <- (plus  & gb$qnext0 != 1 & gb$qnext0 + gb$qnextPay == 1) |> sapply(isTRUE)
-  gb$siteMinus <- (minus & gb$qprev0 != 1 & gb$qprev0 + gb$qprevPay == 1) |> sapply(isTRUE)
+  # Site X Y: on the plus strand, X precedes the payload A on the query, and
+  # A precedes Y: precede(IPos(c(1, 3))) - 1:2 -> k, NA with A at i + k, and
+  # the qnext value of A is (i + 1) - (i + k) = 1 - k.  On the minus strand,
+  # Y precedes A and A precedes X: A is at i + 1 + m where m is the qnext
+  # value of Y, and the qnext value of A is i - (i + 1 + m) = -1 - m.
+  payPlus   <- i + qnext0
+  payMinus  <- i + 1 + qnext1
+  sitePlus  <- (plus  & qnext0 !=  1 & qnext0 + qnext0[payPlus]  ==  1) %in% TRUE
+  siteMinus <- (minus & qnext1 != -1 & qnext1 + qnext0[payMinus] == -1) %in% TRUE
+  pay <- ifelse(sitePlus, payPlus, ifelse(siteMinus, payMinus, NA))
   # Distances on the query genome from X to A and from A to Y.
-  pay   <- seq_along(gb) + ifelse(gb$sitePlus, gb$qnext0, gb$qprev0)
-  payOK <- ifelse(is.na(pay), seq_along(gb), pay)    # Index without NAs
-  next1 <- pmin(seq_along(gb) + 1, length(gb))
-  gb$qdistXA <- ifelse(is.na(pay), NA, distance(gb$query,        gb$query[payOK]))
-  gb$qdistAY <- ifelse(is.na(pay), NA, distance(gb$query[payOK], gb$query[next1]))
-  gb$trs <-
-    ( gb$tseq1   == gb$tseq0   &
-      gb$strand1 == gb$strand0 &
-      ( gb$sitePlus | gb$siteMinus ) &
-      gb$tdist0  <= tol &
-      gb$qdistXA <= tol &
-      gb$qdistAY <= tol ) |> sapply(isTRUE)
+  payOK <- ifelse(is.na(pay), i, pay)    # Index without NAs
+  next1 <- pmin(i + 1, n)
+  qdistXA <- ifelse(is.na(pay), NA, distance(gb$query,        gb$query[payOK], ignore.strand = TRUE))
+  qdistAY <- ifelse(is.na(pay), NA, distance(gb$query[payOK], gb$query[next1], ignore.strand = TRUE))
+  trs <- ( tseq1   == tseq0   &
+           strand1 == strand0 &
+           ( sitePlus | siteMinus ) &
+           tdist0  <= tol &
+           qdistXA <= tol &
+           qdistAY <= tol ) %in% TRUE
 
-  gb.bak$tra <- Rle(gb$tra)
-  gb.bak$trs <- Rle(gb$trs)
-  gb.bak
+  gb$tra <- Rle(tra)
+  gb$trs <- Rle(trs)
+  if (isTRUE(details)) {
+    gb$traPayload <- ifelse(tra, i + 1L, NA_integer_)
+    gb$trsPayload <- ifelse(trs, as.integer(pay), NA_integer_)
+  }
+  gb
 }
 
 # Positions of the ranges moved by the translocations flagged in `gb`: the
@@ -169,13 +186,13 @@ flagTranslocations <- function (gb, tol = Inf) {
 translocationPayloads <- function(gb) {
   traPos  <- which(gb$tra) + 1
   trsPos  <- which(gb$trs)
-  nxt <- precedeZW(gb$query)
-  prv <- followZW( gb$query)
+  nxt <- precedeZW(gb$query, ignore.strand = TRUE)
   st  <- decode(strand(gb))
-  # Is the site read with precede() (X A Y), or with follow() (Y A X) ?
-  # Unstranded ranges can be read either way.
-  viaNext <- vapply(trsPos, \(X) st[X] != "-" && isTRUE(nxt[nxt[X]] == X + 1), logical(1))
-  sitePay <- ifelse(viaNext, nxt[trsPos], prv[trsPos])
+  # Is the site read on the plus strand (X A Y: X precedes A, which precedes
+  # Y), or on the minus strand (Y A X: Y precedes A) ?  Unstranded ranges can
+  # be read either way.
+  viaPlus <- vapply(trsPos, \(X) st[X] != "-" && isTRUE(nxt[nxt[X]] == X + 1), logical(1))
+  sitePay <- ifelse(viaPlus, nxt[trsPos], nxt[trsPos + 1])
   sort(unique(c(traPos, sitePay)))
 }
 

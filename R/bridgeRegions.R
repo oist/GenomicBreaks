@@ -43,6 +43,7 @@
 
 bridgeRegions <- function(gb) {
   # Collect colinear regions and discard the rest
+  gb <- sort(gb, ignore.strand = TRUE)
   colinearRegions <- filterColinearRegions(flagColinearAlignments(gb), rename = FALSE)
   if (length(colinearRegions) == 0) return (colinearRegions)
   # Turn the runs of [(TRUE)n, FALSE]n into indices identifying each colinear region

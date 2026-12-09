@@ -13,14 +13,9 @@
 #' @param gb [`GBreaks`] object of the pairwise alignment.
 #' @param tol Unaligned regions larger than this _tolerance_ threshold will
 #'        interrupt colinearity.
-#' @param minwidth Remove the intervals whose width smaller than this value.
 #' @param details If `TRUE`, adds a `colinearArrangement` column holding the
 #'        name of the window of two ranges (`X Y` or `y x`) on the flagged
 #'        ranges, and `NA` elsewhere.
-#'
-#' @note Pay attention that if the `mindwidth` option is passed, some intervals
-#' are discarded from the returned object.  This parameter might be removed in
-#' the future if too confusing or useless.
 #'
 #' @section Unstranded ranges (experimental):
 #' A range on the `*` strand is read on each strand in turn, and a pair is
@@ -69,23 +64,14 @@
 #' @importFrom stats na.omit
 #' @include dist2next.R
 
-flagColinearAlignments <- function(gb, tol = Inf, minwidth = 0, details = FALSE) {
-  # Drop blocks that are narrower than `minwidth`
-  gb <- gb[width(gb) >= minwidth]
-  gb <- gb[width(gb$query) >= minwidth]
-
-  # Handle empty objects
-  if(length(gb) == 0) {
+flagColinearAlignments <- function(gb, tol = Inf, details = FALSE) {
+  if (length(gb) >= 2 && isFALSE(isSorted(gb)))
+    stop ("Can not run on non-sorted objects.")
+  if (length(gb) == 0) {
     gb$colinear <- logical(0)
     if (isTRUE(details)) gb$colinearArrangement <- character(0)
     return(gb)
   }
-
-  # Sort the ranges following the target genome.  The argument
-  # ignore.strand = TRUE is set so that alignments on the opposite strand can
-  # interrupt colinearity.
-  gb <- sort(gb, ignore.strand = TRUE)
-
   # Colinear pairs: the window that they form reads "X Y" or "y x" (see
   # flagPairs.R and flagArrangements.R).
   pairs <- classifyPairs(gb, tol)

@@ -147,11 +147,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
 - **The strand of _query_ ranges carries no information**: the orientation of
   an alignment is the strand of its _target_ range, and `swap()` sets the
   _query_ strand to `*`.  Adjacency tests on the _query_ must therefore use
-  `ignore.strand = TRUE`.  The matcher and the functions built on it
-  (`flagPairs()`, `flagColinearAlignments()`, `coalesce_contigs()`), and
-  `GOC()` do; known issue: `flagTranslocations()` does not, and flags nothing
-  when the _query_ ranges have a strand (checked 2026-12 on
-  `exampleTranslocation`).
+  `ignore.strand = TRUE`.  All flag functions do (since 2026-12), as do
+  `coalesce_contigs()` and `GOC()`.
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
@@ -323,16 +320,17 @@ Problems:
    widths that start on the same range cannot be recorded together (hence
    the `stopifnot()` checks of `flagAll()`), and the flags depend on the row
    order (see the known issues below).
-4. Different arguments: `flagColinearAlignments()` sorts its input and drops
-   the ranges narrower than `minwidth`; the other functions stop on unsorted
-   input and keep all ranges.  `flagPairs()` and `flagTranslocations()` have
-   no `details` argument.
+4. Different arguments (fixed by step A below): `flagColinearAlignments()`
+   sorted its input and dropped the ranges narrower than `minwidth`; the
+   other functions stop on unsorted input and keep all ranges.
+   `flagPairs()`, `flagTranslocations()` and `flagAll()` had no `details`
+   argument.
 5. `show*`, `filter*`, `remove*` and `flip*` helpers exist for some patterns
    only, with different arguments, and each one finds the window from the
    offset of its flag.
 6. All adjacency tests use `precede()`, except `flagTranslocations()`, which
-   uses `follow()` on the minus strand and does not ignore the _query_
-   strand.
+   used `follow()` on the minus strand and did not ignore the _query_ strand
+   (fixed by step A).
 
 Proposal, in steps that can be adopted one by one:
 
@@ -340,7 +338,9 @@ A. Same arguments everywhere: `(gb, tol = Inf, details = FALSE)`; stop on
    unsorted input; never drop or reorder ranges (`minwidth` leaves
    `flagColinearAlignments()` and stays in `coalesce_contigs()`).
    `flagTranslocations()` uses `precede()` only and ignores the _query_
-   strand.
+   strand.  Done (2026-12, agreed): `details` gives the window name
+   (`pairsArrangement`, `flagArrangement`) or the index of the moved range
+   (`traPayload`, `trsPayload`); `bridgeRegions()` sorts its input itself.
 B. One vocabulary and one type for per-range flags: lower-case logical
    columns `col`, `inv`, `twi`, `dbl`, `tpl`, `tra`, `trs` (plain logical
    vectors subset directly; `Rle` needs `decode()`, as in `flagAll()`), and
@@ -399,9 +399,12 @@ implementation of its definition on the stored simulations):
     the payload is the next range.
   - the **site** `X Y`: two consecutive _target_ ranges between which `A` is
     found on the _query_ (`X A Y`).  `trs` flag, on `X`.  The pattern uses
-    one indirect lookup: the payload is `i + qnext0[i]` (`i + qprev0[i]` on
-    the minus strand), and the test is `qnext0[i] != 1 &
-    qnext0[i] + qnext0[i + qnext0[i]] == 1`.
+    one indirect lookup: on the plus strand, the payload is `i + qnext0[i]`
+    and the test is `qnext0[i] != 1 & qnext0[i] + qnext0[i + qnext0[i]] == 1`;
+    on the minus strand (`Y A X` on the _query_), the payload is
+    `i + 1 + qnext0[i + 1]` and the test is `qnext0[i + 1] != -1 &
+    qnext0[i + 1] + qnext0[payload] == -1`.  Only `precede()` is used (since
+    2026-12; `follow()` was used on the minus strand before).
   When both are seen, they point to the same payload; either can be missing,
   for instance when `A` is alone on its sequence in one genome.  Events can
   be built by pairing the two flags through their payload.
@@ -443,8 +446,9 @@ can change without a breaking change.  State (decided 2026-10-24):
   data could require the moved range not to be adjacent to the flanks on the
   other genome.  `flagAll()` gives colinearity precedence over `Tra` where
   the two coincide: on `*` ranges, and when _query_ ranges overlap (on the
-  minus strand, colinearity uses `precede()` of the second range and payload
-  regions `follow()` of the first, which then point to different ranges).
+  minus strand, two overlapping ranges can both immediately precede the same
+  range, making it colinear with one and the start of a payload region with
+  the other).
 - `flagPairs()`: pairs that involve `*` are `Col`, `Scr`, or `NA` when
   undetermined; the factor levels must not change.
 - `permutationVector()` stops with an error on `*` ranges, which also stops

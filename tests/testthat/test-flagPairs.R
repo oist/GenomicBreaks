@@ -47,3 +47,8 @@ test_that("short objects have all the levels", {
   expect_identical(flagPairs(exampleInversion[0])$pairs, factor(character(0), levels = lv))
   expect_identical(flagPairs(exampleInversion[1])$pairs, factor("Bnd", levels = lv))
 })
+
+test_that("details = TRUE names the windows of two ranges", {
+  expect_equal(flagPairs(exampleInversion, details = TRUE)$pairsArrangement, c("X y", "x Y", NA))
+  expect_null(flagPairs(exampleInversion)$pairsArrangement)
+})

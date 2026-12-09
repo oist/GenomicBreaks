@@ -71,6 +71,10 @@ classifyPairs <- function(gb, tol = Inf) {
 #' @param gb A `GBreaks()` object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered next to each other.
+#' @param details If `TRUE`, adds a `pairsArrangement` column holding the
+#'        name of the window of two ranges (for instance `X Y`), or `NA` when
+#'        the two ranges are not next to each other or when the class is
+#'        undetermined.
 #'
 #' @section Unstranded ranges (experimental):
 #' A pair that involves a range on the `*` strand is flagged `Col` when its
@@ -79,7 +83,8 @@ classifyPairs <- function(gb, tol = Inf) {
 #' adjacent but their class depends on the unknown strand (`Inv` or `Flp`).
 #' This behaviour may change in future versions.
 #'
-#' @return Returns the `GBreaks` object with an extra `pairs` metadata column.
+#' @return Returns the `GBreaks` object with an extra `pairs` metadata column,
+#' and a `pairsArrangement` column if `details` is `TRUE`.
 #' This `pairs` column is a factor of all flags, so that `table(gb$pairs)`
 #' always returns a vector of the same length, reporting `0` when necessary.
 #' This allows to easily aggregate results from multiple objects.
@@ -100,13 +105,16 @@ classifyPairs <- function(gb, tol = Inf) {
 #' @importFrom GenomicRanges precede follow
 #' @export
 
-flagPairs <- function (gb, tol = Inf) {
-  if (length(gb) == 0) {
-    gb$pairs <- factor(character(0), levels = c("Col", "Inv", "Flp", "Scr", "Bnd"))
-    return(gb)
-  }
+flagPairs <- function (gb, tol = Inf, details = FALSE) {
   if (length(gb) >= 2 && isFALSE(isSorted(gb)))
     stop ("Can not run on non-sorted objects.")
-  gb$pairs <- classifyPairs(gb, tol)$pairs
+  if (length(gb) == 0) {
+    gb$pairs <- factor(character(0), levels = c("Col", "Inv", "Flp", "Scr", "Bnd"))
+    if (isTRUE(details)) gb$pairsArrangement <- character(0)
+    return(gb)
+  }
+  pairs <- classifyPairs(gb, tol)
+  gb$pairs <- pairs$pairs
+  if (isTRUE(details)) gb$pairsArrangement <- pairs$name
   gb
 }

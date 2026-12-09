@@ -4,16 +4,22 @@
 \alias{flagPairs}
 \title{Flag successive entries of a \code{GBreaks} object}
 \usage{
-flagPairs(gb, tol = Inf)
+flagPairs(gb, tol = Inf, details = FALSE)
 }
 \arguments{
 \item{gb}{A \code{GBreaks()} object.}
 
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered next to each other.}
+
+\item{details}{If \code{TRUE}, adds a \code{pairsArrangement} column holding the
+name of the window of two ranges (for instance \verb{X Y}), or \code{NA} when
+the two ranges are not next to each other or when the class is
+undetermined.}
 }
 \value{
-Returns the \code{GBreaks} object with an extra \code{pairs} metadata column.
+Returns the \code{GBreaks} object with an extra \code{pairs} metadata column,
+and a \code{pairsArrangement} column if \code{details} is \code{TRUE}.
 This \code{pairs} column is a factor of all flags, so that \code{table(gb$pairs)}
 always returns a vector of the same length, reporting \code{0} when necessary.
 This allows to easily aggregate results from multiple objects.

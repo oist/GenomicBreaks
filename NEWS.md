@@ -31,6 +31,19 @@
    `tdist` and `qdist`.  `flagPairs()` takes a `tol` argument, gives the same
    classes except when _query_ ranges overlap, and returns all five factor
    levels for objects of one range.
+ * **Breaking change:** all flag functions take the arguments
+   `(gb, tol = Inf, details = FALSE)` and stop on unsorted objects.
+   `flagColinearAlignments()` loses its `minwidth` argument, and no longer
+   sorts its input nor drops ranges.  With `details = TRUE`, `flagPairs()`
+   adds the name of each window of two ranges (`pairsArrangement`),
+   `flagTranslocations()` the index of the moved range (`traPayload`,
+   `trsPayload`), so that a payload region and its site can be paired, and
+   `flagAll()` the name of the arrangement found (`flagArrangement`).
+   `flagAll()` passes `tol` to the flag functions.
+ * `flagTranslocations()` ignores the strand of the _query_ ranges, and tests
+   adjacency on the minus strand with `precede()` instead of `follow()`, like
+   the other flag functions.  The flags are the same, except when _query_
+   ranges have a strand or overlap.
  * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
    returns only the columns of its own computation.
  * `flagAll()` gives colinearity the precedence over translocations whenever

@@ -4,13 +4,21 @@
 \alias{flagAll}
 \title{Compute all flags}
 \usage{
-flagAll(gb)
+flagAll(gb, tol = Inf, details = FALSE)
 }
 \arguments{
 \item{gb}{A \code{GBreaks} object.}
+
+\item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
+genome are not considered adjacent (passed to each flag function).}
+
+\item{details}{If \code{TRUE}, adds a \code{flagArrangement} column holding the name
+of the arrangement found on the flagged ranges (for instance \verb{X a Y}
+for \code{Inv}), and \code{NA} on the other ranges and on translocations.}
 }
 \value{
-Returns the \code{GBreaks} object with an extra \code{flag} metadata column.
+Returns the \code{GBreaks} object with an extra \code{flag} metadata column,
+and a \code{flagArrangement} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flag ranges that are at the beginning of a colinear duplet, or an inversion
@@ -27,6 +35,7 @@ versions.
 
 \examples{
 flagAll(exampleInversion)
+flagAll(exampleDoubleInversion1, details = TRUE)
 
 }
 \seealso{

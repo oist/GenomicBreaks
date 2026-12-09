@@ -4,7 +4,7 @@
 \alias{flagTranslocations}
 \title{Flag translocations}
 \usage{
-flagTranslocations(gb, tol = Inf)
+flagTranslocations(gb, tol = Inf, details = FALSE)
 }
 \arguments{
 \item{gb}{A \code{GBreaks()} object.}
@@ -13,10 +13,16 @@ flagTranslocations(gb, tol = Inf)
 considered adjacent: \code{U}, \code{A} and \code{V} on the \emph{target} genome and \code{U}
 and \code{V} on the \emph{query} genome for payload regions; \code{X} and \code{Y} on the
 \emph{target} genome and \code{X}, \code{A} and \code{Y} on the \emph{query} genome for sites.}
+
+\item{details}{If \code{TRUE}, adds two columns, \code{traPayload} and \code{trsPayload},
+holding the index of the moved range \code{A} on the ranges that carry the
+\code{tra} and \code{trs} flags, and \code{NA} elsewhere.  A payload region and a
+site that designate the same moved range have the same index.}
 }
 \value{
 Returns the \code{GBreaks} object with two extra metadata columns, \code{tra}
-and \code{trs}, flagging the payload regions and the sites.
+and \code{trs}, flagging the payload regions and the sites, and two more if
+\code{details} is \code{TRUE}.
 }
 \description{
 Flag the two places where a range that moved between the two genomes is
@@ -39,6 +45,10 @@ on the same strand, such that \code{A} is found between them on the \emph{query}
 genome, and that \verb{X A Y} would be colinear if \code{A} were on the same strand
 as \code{X} and \code{Y}.  The \code{trs} flag is set on \code{X}.
 }
+
+Adjacency on the \emph{query} genome is tested with \code{\link[GenomicRanges:precede]{GenomicRanges::precede()}}
+(\code{V} immediately precedes \code{U} on the minus strand), ignoring the strand of the
+\emph{query} ranges.
 
 \code{A} can be on either strand, and on any \emph{target} sequence.  When one of the
 two genomes has no context for \code{A}, for instance when it is alone on its
@@ -74,7 +84,7 @@ This behaviour may change in future versions.
 }
 
 \examples{
-flagTranslocations(exampleTranslocation)
+flagTranslocations(exampleTranslocation, details = TRUE)
 # The ranges U and V are separated by 100 bases on the query genome.
 flagTranslocations(exampleTranslocation, tol = 100)
 flagTranslocations(exampleTranslocation, tol = 99)
@@ -85,9 +95,10 @@ plotApairOfChrs(exampleTranslocation)
 # target genome, and only the site is flagged.
 flagTranslocations(swap(exampleTranslocation, sort = TRUE))
 
-# A move along one sequence is seen at both places.
+# A move along one sequence is seen at both places, which designate the
+# same moved range.
 gb <- permutationVectorToGBreaks(c(1, 3, 4, 2, 5))
-flagTranslocations(gb)
+flagTranslocations(gb, details = TRUE)
 
 flagTranslocations(exampleDeletion)
 flagTranslocations(exampleInsertion)

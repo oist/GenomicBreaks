@@ -138,3 +138,25 @@ test_that("detect = FALSE reuses the flags", {
   expect_length(filterTranslocations(exampleTranslocation, detect = FALSE), 0)
   expect_length(removeTranslocations(flagged, detect = FALSE), 3)
 })
+
+test_that("the strand of the query ranges is ignored", {
+  set.seed(1)
+  gb <- combineObjects(loadSimulations(60))
+  a <- flagTranslocations(gb)
+  b <- flagTranslocations(randomQueryStrands(gb))
+  expect_identical(a$tra, b$tra)
+  expect_identical(a$trs, b$trs)
+  expect_gt(sum(a$tra) + sum(a$trs), 10)
+})
+
+test_that("details = TRUE gives the index of the moved range", {
+  # Range 4 (query rank 2) moved: payload region 3 4 5 and site 1 2.
+  gb <- flagTranslocations(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)), details = TRUE)
+  expect_equal(gb$traPayload, c(NA, NA, 4L, NA, NA))
+  expect_equal(gb$trsPayload, c(4L, NA, NA, NA, NA))
+  # The same on the other strand of the query genome
+  gb <- flagTranslocations(reverse(gb, query = TRUE) |> sort(ignore.strand = TRUE), details = TRUE)
+  expect_equal(gb$traPayload, c(NA, NA, 4L, NA, NA))
+  expect_equal(gb$trsPayload, c(4L, NA, NA, NA, NA))
+  expect_null(flagTranslocations(exampleTranslocation)$traPayload)
+})

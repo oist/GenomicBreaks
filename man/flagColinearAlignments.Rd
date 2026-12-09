@@ -4,15 +4,13 @@
 \alias{flagColinearAlignments}
 \title{Flag colinear alignments}
 \usage{
-flagColinearAlignments(gb, tol = Inf, minwidth = 0, details = FALSE)
+flagColinearAlignments(gb, tol = Inf, details = FALSE)
 }
 \arguments{
 \item{gb}{\code{\link{GBreaks}} object of the pairwise alignment.}
 
 \item{tol}{Unaligned regions larger than this \emph{tolerance} threshold will
 interrupt colinearity.}
-
-\item{minwidth}{Remove the intervals whose width smaller than this value.}
 
 \item{details}{If \code{TRUE}, adds a \code{colinearArrangement} column holding the
 name of the window of two ranges (\verb{X Y} or \verb{y x}) on the flagged
@@ -34,10 +32,6 @@ as \code{Col}.  The strand of the \emph{query} ranges is ignored.
 \note{
 The flags are only valid as long as the Genomic Breaks object is not
 modified by removing alignments or sorting them in a different order.
-
-Pay attention that if the \code{mindwidth} option is passed, some intervals
-are discarded from the returned object.  This parameter might be removed in
-the future if too confusing or useless.
 }
 \section{Unstranded ranges (experimental)}{
 
