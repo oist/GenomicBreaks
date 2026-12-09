@@ -133,6 +133,13 @@ GitHub Actions currently only builds/deploys the pkgdown site
   example the left flank of an inversion triplet).  The `filter*`, `remove*`,
   `show*` and `flip*` helpers find the other ranges by their offset from the
   flag.  This has confused users and may change later; keep it for now.
+- **The strand of _query_ ranges carries no information**: the orientation of
+  an alignment is the strand of its _target_ range, and `swap()` sets the
+  _query_ strand to `*`.  Adjacency tests on the _query_ must therefore use
+  `ignore.strand = TRUE`.  The matcher and `flagPairs()` do; known issue:
+  `flagColinearAlignments()` and `flagTranslocations()` do not, and flag
+  nothing when the _query_ ranges have a strand (checked 2026-12 on
+  `exampleColinear3` and `exampleTranslocation`).
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.

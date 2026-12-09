@@ -43,16 +43,18 @@ arrangementName <- function(v) {
 #  - strand: its strand.
 # sameSeq is TRUE when ranges `i` and `i + w - 1` are on the same target
 # sequence; as the object is sorted, all ranges between them are too.
+# The strand of the query ranges is ignored: the orientation of an alignment
+# is the strand of its target range.
 
 arrangementLookAhead <- function(gb, w) {
   n <- length(gb)
   shift <- function(x, K) if (K == 0) x else c(tail(x, -K), rep(NA, min(K, n)))
   lookAhead <- function(x) do.call(cbind, lapply(seq_len(w) - 1, \(K) shift(x, K)))
-  qnext0 <- precedeZW(gb$query) - seq_along(gb)
+  qnext0 <- precedeZW(gb$query, ignore.strand = TRUE) - seq_along(gb)
   nxt    <- seq_along(gb) + qnext0
   qgap0  <- rep(NA_real_, n)
   hasNext <- !is.na(nxt)
-  qgap0[hasNext] <- distance(gb$query[hasNext], gb$query[nxt[hasNext]])
+  qgap0[hasNext] <- distance(gb$query[hasNext], gb$query[nxt[hasNext]], ignore.strand = TRUE)
   tgap0  <- dist2next(granges(gb), ignore.strand = TRUE)$dist
   tseq0  <- as.character(seqnames(gb))
   list(w       = w,

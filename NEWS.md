@@ -14,6 +14,9 @@
    which gives the same flags in about half the time.
  * `flagInversions()` takes a `details` argument, like the other flag
    functions, and also uses the matcher of `flagTripleInversions()`.
+ * `flagDoubleInversions()` and `flagTwinInversions()` ignore the strand of
+   the _query_ ranges, as `flagInversions()` did: they did not flag objects
+   whose _query_ ranges had a strand.
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need

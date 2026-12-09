@@ -41,7 +41,8 @@ combined <- combineObjects(c(
   sims, lapply(sims[1:20], unstrand),
   lapply(sims[1:10], \(gb) withBridges(adjacent(gb))),
   lapply(sims[1:10], \(gb) withStrandedBridges(adjacent(gb))),
-  list(all4, jitterGaps(all4), all5, tpl, jitterGaps(tpl))))
+  list(all4, jitterGaps(all4), randomQueryStrands(all4), all5, tpl, jitterGaps(tpl),
+       randomQueryStrands(tpl))))
 
 tables <- list(inv = invArrangements, twi = twiArrangements, Dbl = dblArrangements,
                Tpl = tripleInversionArrangements)
@@ -70,14 +71,16 @@ test_that("the flag functions follow the definition of the arrangements", {
 
 test_that("the comparisons are not made only of FALSE values", {
   count <- function(t, tol = "all") sum(!is.na(expected[[t]][[tol]]))
-  # The signed arrangements of 4 (counted with and without jittered gaps) and
-  # of 5 contain 20 and 160 inversions, 5 and 22 twin inversions, and 2 and 8
-  # double inversions; the double inversion examples add 4.
-  expect_gte(count("inv"), 2 * 20 + 160)
-  expect_gte(count("twi"), 2 * 5 + 22)
-  expect_gte(count("Dbl"), 2 * 2 + 8 + 4)
-  # Each arrangement in both readings, with and without jittered gaps
-  expect_gte(count("Tpl"), 4 * 26)
+  # The signed arrangements of 4 (counted as they are, with jittered gaps and
+  # with stranded query ranges) and of 5 contain 20 and 160 inversions, 5 and
+  # 22 twin inversions, and 2 and 8 double inversions; the double inversion
+  # examples add 4.
+  expect_gte(count("inv"), 3 * 20 + 160)
+  expect_gte(count("twi"), 3 * 5 + 22)
+  expect_gte(count("Dbl"), 3 * 2 + 8 + 4)
+  # Each arrangement in both readings, as they are, with jittered gaps and
+  # with stranded query ranges
+  expect_gte(count("Tpl"), 3 * 2 * 26)
   expect_gt(count("inv", "tol15"), 0)
   expect_lt(count("inv", "tol15"), count("inv"))
   expect_gt(count("twi", "tol15"), 0)

@@ -94,10 +94,20 @@ combineObjects <- function(objects) {
   pieces <- lapply(seq_along(objects), \(k) {
     gb <- objects[[k]]
     GBreaks(target = GRanges(paste0("o", k, "_", seqnames(gb)), ranges(gb), strand = strand(gb)),
-            query  = GRanges(paste0("o", k, "_", seqnames(gb$query)), ranges(gb$query)))
+            query  = GRanges(paste0("o", k, "_", seqnames(gb$query)), ranges(gb$query),
+                             strand = strand(gb$query)))
   })
   # The pieces share no sequence, which is the point: do not warn about it.
   suppressWarnings(do.call(c, pieces))
+}
+
+# Give random strands to the query ranges, which the flag functions ignore:
+# the orientation of an alignment is the strand of its target range.
+randomQueryStrands <- function(gb) {
+  q <- gb$query
+  strand(q) <- sample(c("+", "-"), length(q), replace = TRUE)
+  gb$query <- q
+  gb
 }
 
 # All signed permutation vectors of length n.
