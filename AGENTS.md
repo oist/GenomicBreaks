@@ -150,7 +150,11 @@ GitHub Actions currently only builds/deploys the pkgdown site
   `ignore.strand = TRUE`.  The matcher and `flagPairs()` do; known issue:
   `flagColinearAlignments()` and `flagTranslocations()` do not, and flag
   nothing when the _query_ ranges have a strand (checked 2026-12 on
-  `exampleColinear3` and `exampleTranslocation`).
+  `exampleColinear3` and `exampleTranslocation`).  With random _query_
+  strands, `flagColinearAlignments()` flags wrong pairs, and
+  `coalesce_contigs()` then stops with an error, as its _target_ and _query_
+  merges give different numbers of ranges (checked 2026-12 on
+  `randomQueryStrands(concatenateArrangements(allSignedArrangements(4)))`).
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
@@ -230,6 +234,18 @@ GitHub Actions currently only builds/deploys the pkgdown site
    number of events, so that each window gets the most parsimonious label;
    and the `show*`, `filter*` and `remove*` helpers could become generic,
    since the window length is known from the arrangement.
+   `coalesce_contigs()` could also use the matcher: colinear pairs are the
+   windows of 2 ranges named `X Y` or `y x` (or, in unstranded objects, that
+   are one block on the _query_ in either order), and each run of colinear
+   ranges becomes `range()` of its ranges on each genome (split by run), which
+   replaces the extension and `reduce()` steps, the order restoration and the
+   strand guess.  A prototype (2026-12, not committed) gave identical outputs
+   on 93 stranded and 62 unstranded test objects (examples, simulations,
+   bridged simulations, all signed arrangements of 4, with `tol = Inf` and
+   `tol = 15`), did not fail with stranded _query_ ranges, and was 1.8 times
+   faster.  Not yet decided: whether `flagColinearAlignments()` should follow
+   (it also flags a `+` range followed on the _query_ by a `-` range, and its
+   `details` columns are used by `GOC()`).
 3. Parsimony: **a translocation counts as one event**, like an inversion.  An
    arrangement explained by fewer events with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation
