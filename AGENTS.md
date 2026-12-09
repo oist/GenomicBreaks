@@ -153,7 +153,13 @@ GitHub Actions currently only builds/deploys the pkgdown site
   `matchArrangements()`, `R/flagArrangements.R`; `flagTranslocations()` still
   writes it out by hand, as below; in the matcher, the values of ranges `i` to
   `i + w - 1` are the row `i` of a `DataFrame` of `List` columns, built with
-  `extractList(x, IRanges(seq_len(n), width = w))`):
+  `extractList(x, IRanges(seq_len(n), width = w))`; `matchArrangements()`
+  summarises each window with `colSums()` on a matrix of `w` rows, which is
+  valid because all windows have the same width.  Decision (2026-12), for
+  now: keep it for speed on small objects.  Alternatives:
+  `all(relist(ok, la$qnext))`, about 2 ms per call and per reading; or
+  `rowsum()` on `togroup()` of the partitioning, which also works for windows
+  of unequal widths, not measured):
   - `qnext0 <- precedeZW(gb$query) - seq_along(gb$query)` is the offset, in
     _target_ order, of the range that range `i` immediately precedes on the
     _query_; `qnextK <- c(tail(qnext0, -K), NA, ...)` is the same for range
