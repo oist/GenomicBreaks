@@ -26,12 +26,19 @@ collection of intervals in a \emph{target} genome paired with intervals in a
 \emph{query} genome.  It reduces the number of pairs by coalescing pairs that are
 within close proximity on the same strand (user determined).
 }
+\details{
+Two consecutive ranges are \emph{colinear} when they are consecutive on
+the \emph{query} genome too, in the same orientation: the window that they form
+reads \verb{X Y}, or \verb{y x} on the minus strand, in the notation of
+\code{\link[=flagTripleInversions]{flagTripleInversions()}}.  Gaps wider than \code{tol} on either genome
+interrupt colinearity, and the strand of the \emph{query} ranges is ignored.
+Each run of colinear ranges becomes one range on each genome, from the
+start of its first range to the end of its last one.  The examples use
+\code{\link[=flagColinearAlignments]{flagColinearAlignments()}} to show the adjacency tests.
+}
 \note{
 Fragmented alignments arising from incorrect basecalls, misassembly or
 misalignments can cause us to infer artificial breakpoints
-
-Internally, \code{coalesce_contigs} uses \code{\link[=flagColinearAlignments]{flagColinearAlignments()}}  See the
-examples for details.
 }
 \section{Unstranded ranges (experimental)}{
 

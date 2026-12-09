@@ -17,6 +17,15 @@
  * `flagDoubleInversions()` and `flagTwinInversions()` ignore the strand of
    the _query_ ranges, as `flagInversions()` did: they did not flag objects
    whose _query_ ranges had a strand.
+ * `coalesce_contigs()` finds colinear ranges with the matcher of
+   `flagTripleInversions()` (windows of two ranges that read `X Y` or `y x`),
+   and merges each run of colinear ranges with `range()` on both genomes.  The
+   results are the same, except where it failed: it ignores the strand of the
+   _query_ ranges, with which it stopped with an error or did not merge
+   colinear ranges, and it keeps apart ranges that overlap without being
+   colinear, with which it stopped with an error (overlapping _target_ ranges)
+   or gave them the same merged _query_ range (overlapping _query_ ranges).
+   It is 1.6 to 2 times faster.
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need

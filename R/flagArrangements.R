@@ -81,18 +81,16 @@ arrangementLookAhead <- function(gb, w) {
             tseq   = windows(decode(seqnames(gb))))
 }
 
-# For each row of a look-ahead table of at least `w` ranges, the name of the
-# arrangement of the window of `w` ranges that starts at this row (see
-# arrangementName()), or NA when the window is not one block on the query
-# genome, has a range on the `*` strand, is not on one target sequence (which
-# includes windows that run past the end of the object), or has a gap wider
-# than `tol` bases on either genome.  A query gap wider than `tol` is not a
-# link between two ranges.
+# For each row of a look-ahead table of at least `w` ranges: is the window of
+# `w` ranges that starts at this row one block on the query genome, on one
+# target sequence (which excludes the windows that run past the end of the
+# object), with no gap wider than `tol` bases on either genome?  A query gap
+# wider than `tol` is not a link between two ranges.  Strands are not
+# considered.
 
-nameWindows <- function(la, w, tol = Inf) {
-  qnext  <- heads(la$qnext,  w)
-  qgap   <- heads(la$qgap,   w)
-  strand <- heads(la$strand, w)
+oneBlockWindows <- function(la, w, tol = Inf) {
+  qnext <- heads(la$qnext, w)
+  qgap  <- heads(la$qgap,  w)
   # Position of each range in its window (1 to w, in target order), and of its
   # successor on the query, which may be outside the window
   pos  <- relist(sequence(lengths(qnext)), qnext)
@@ -103,21 +101,35 @@ nameWindows <- function(la, w, tol = Inf) {
   # immediately followed by the next one, at most tol bases away.
   followed <- heads(succ[ord], w - 1L) == tails(ord, w - 1L) &
               heads(qgap[ord], w - 1L) <= tol
-  valid <- all(followed) %in% TRUE &
-    all(strand %in% c("+", "-")) &
+  all(followed) %in% TRUE &
     lengths(unique(heads(la$tseq, w))) == 1L &
     all(heads(la$tgap, w - 1L) <= tol) %in% TRUE
-  name <- rep(NA_character_, nrow(la))
+}
+
+# For each row of a look-ahead table of at least `w` ranges, the name of the
+# arrangement of the window of `w` ranges that starts at this row (see
+# arrangementName()), or NA when the window is not one block on the query
+# genome (see oneBlockWindows()) or has a range on the `*` strand.
+
+nameWindows <- function(la, w, tol = Inf) {
+  strand <- heads(la$strand, w)
+  valid  <- oneBlockWindows(la, w, tol) & all(strand %in% c("+", "-"))
+  name   <- rep(NA_character_, nrow(la))
   if (!any(valid)) return(name)
+  strand <- strand[valid]
+  # Position of each range in its window (1 to w, in target order), and the
+  # positions in query order
+  pos <- relist(sequence(lengths(strand)), strand)
+  ord <- order(heads(la$qrank[valid], w))
   # Letter of each range: X, A, B... Y in target order, in lower case on the
   # minus strand (computed on the unlisted values, as ifelse() does not work
   # on Lists).
   rangeNames <- c("X", LETTERS[seq_len(w - 2L)], "Y")
-  letter <- rangeNames[unlist(pos[valid], use.names = FALSE)]
-  minus  <- unlist(strand[valid], use.names = FALSE) == "-"
-  letter <- relist(ifelse(minus, tolower(letter), letter), pos[valid])
+  letter <- rangeNames[unlist(pos, use.names = FALSE)]
+  minus  <- unlist(strand, use.names = FALSE) == "-"
+  letter <- relist(ifelse(minus, tolower(letter), letter), pos)
   # The letters in query order
-  name[valid] <- unstrsplit(letter[ord[valid]], " ")
+  name[valid] <- unstrsplit(letter[ord], " ")
   name
 }
 

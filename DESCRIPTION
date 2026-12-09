@@ -77,7 +77,6 @@ Collate:
     'bridgeRegions.R'
     'chain_contigs.R'
     'cleanGaps.R'
-    'zipWithNext.R'
     'coalesce_contigs.R'
     'correlation_index.R'
     'exampleSubstitutionMatrix.R'
@@ -128,4 +127,5 @@ Collate:
     'tau_index.R'
     'tripleInversionArrangements.R'
     'wholeGenomeClassification.R'
+    'zipWithNext.R'
 Config/roxygen2/version: 8.1.1

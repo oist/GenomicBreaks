@@ -151,10 +151,10 @@ GitHub Actions currently only builds/deploys the pkgdown site
   `flagColinearAlignments()` and `flagTranslocations()` do not, and flag
   nothing when the _query_ ranges have a strand (checked 2026-12 on
   `exampleColinear3` and `exampleTranslocation`).  With random _query_
-  strands, `flagColinearAlignments()` flags wrong pairs, and
-  `coalesce_contigs()` then stops with an error, as its _target_ and _query_
-  merges give different numbers of ranges (checked 2026-12 on
+  strands, `flagColinearAlignments()` flags wrong pairs (checked 2026-12 on
   `randomQueryStrands(concatenateArrangements(allSignedArrangements(4)))`).
+  `coalesce_contigs()`, which then stopped with an error, no longer uses it
+  (2026-12).
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
@@ -194,7 +194,9 @@ GitHub Actions currently only builds/deploys the pkgdown site
   with `bruteWindowNames()` (test helper), which implements the definition
   with sorted _query_ ranks instead of `precede()`, on one object combining
   examples, simulations and all signed arrangements of 4 and 5 ranges
-  (`combineObjects()`, `concatenateArrangements()`).  Each call costs about
+  (`combineObjects()`, `concatenateArrangements()`).  `oneBlockWindows()` is
+  the block test without strands; `coalesce_contigs()` uses windows of 2
+  ranges (tested with `bruteCoalesce()`).  Each call costs about
   0.1 s on small objects: test many cases in one object rather than one call
   per case.  Use the matcher for new patterns.  `flagTranslocations()` does
   not fit: a moved segment can have any length and move over any distance, so
@@ -234,18 +236,19 @@ GitHub Actions currently only builds/deploys the pkgdown site
    number of events, so that each window gets the most parsimonious label;
    and the `show*`, `filter*` and `remove*` helpers could become generic,
    since the window length is known from the arrangement.
-   `coalesce_contigs()` could also use the matcher: colinear pairs are the
-   windows of 2 ranges named `X Y` or `y x` (or, in unstranded objects, that
-   are one block on the _query_ in either order), and each run of colinear
-   ranges becomes `range()` of its ranges on each genome (split by run), which
-   replaces the extension and `reduce()` steps, the order restoration and the
-   strand guess.  A prototype (2026-12, not committed) gave identical outputs
-   on 93 stranded and 62 unstranded test objects (examples, simulations,
-   bridged simulations, all signed arrangements of 4, with `tol = Inf` and
-   `tol = 15`), did not fail with stranded _query_ ranges, and was 1.8 times
-   faster.  Not yet decided: whether `flagColinearAlignments()` should follow
-   (it also flags a `+` range followed on the _query_ by a `-` range, and its
-   `details` columns are used by `GOC()`).
+   Done (2026-12): `coalesce_contigs()` uses the matcher: colinear pairs are
+   the windows of 2 ranges named `X Y` or `y x` (or, in unstranded objects,
+   that are one block on the _query_ in either order), and each run of
+   colinear ranges becomes `range()` of its ranges on each genome, split by
+   run.  This replaced the extension and `reduce()` steps, which merged the
+   two genomes separately and then paired the results by position, the order
+   restoration and the strand guess.  The outputs were identical on 201 test
+   objects (stranded, unstranded and with mapped regions, with `tol` and
+   `minwidth`), except where the old code failed (stranded _query_ ranges,
+   ranges that overlap without being colinear).  Still to decide: whether
+   `flagColinearAlignments()` should follow (it also flags a `+` range
+   followed on the _query_ by a `-` range, and its `details` columns are
+   used by `GOC()`).
 3. Parsimony: **a translocation counts as one event**, like an inversion.  An
    arrangement explained by fewer events with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation

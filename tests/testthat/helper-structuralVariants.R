@@ -49,12 +49,13 @@ bruteTranslocations <- function(gb) {
 # both genomes.  Its name is that of its permutation vector (see
 # permutationVector()): the query ranks of its ranges, signed by strand.  This
 # uses the order of the query ranges, not precede() or the look-ahead values.
-bruteWindowNames <- function(gb, w, tol = Inf) {
+# With ignore.strand = TRUE, all ranges are read as if on the plus strand.
+bruteWindowNames <- function(gb, w, tol = Inf, ignore.strand = FALSE) {
   n   <- length(gb)
   out <- rep(NA_character_, n)
   if (n < w) return(out)
   ts <- as.character(seqnames(gb))
-  st <- as.character(strand(gb))
+  st <- if (ignore.strand) rep("+", n) else as.character(strand(gb))
   q  <- gb$query
   qs <- as.character(seqnames(q))
   byQuery <- order(qs, start(q), end(q))
@@ -91,6 +92,31 @@ bruteArrangements <- function(names, arrangements) {
     out[found] <- name[found]
   }
   out
+}
+
+# Brute-force implementation of the definition of coalesce_contigs(), for an
+# object where all ranges are stranded, or all are on the `*` strand.  Two
+# consecutive ranges are colinear when their window reads "X Y" or "y x" (see
+# bruteWindowNames()), or, when all ranges are on the `*` strand, "X Y" or
+# "Y X".  Each run of colinear ranges becomes one range on each genome, from
+# the smallest start to the largest end of its ranges.
+bruteCoalesce <- function(gb, tol = Inf) {
+  gb <- sort(gb, ignore.strand = TRUE)
+  unstranded <- all(as.character(strand(gb)) == "*")
+  pairs <- bruteWindowNames(gb, 2, tol, ignore.strand = unstranded)
+  colinear <- pairs %in% (if (unstranded) c("X Y", "Y X") else c("X Y", "y x"))
+  run   <- cumsum(c(TRUE, !head(colinear, -1)))
+  first <- !duplicated(run)
+  q <- gb$query
+  target <- GRanges(seqnames(gb)[first],
+                    IRanges(as.vector(tapply(start(gb), run, min)), as.vector(tapply(end(gb), run, max))),
+                    strand = strand(gb)[first], seqinfo = seqinfo(gb))
+  query  <- GRanges(seqnames(q)[first],
+                    IRanges(as.vector(tapply(start(q), run, min)), as.vector(tapply(end(q), run, max))),
+                    seqinfo = seqinfo(q))
+  out <- GBreaks(target = target, query = query)
+  score(out) <- width(out)
+  sort(out, ignore.strand = TRUE)
 }
 
 # One object in which the arrangements follow each other along both genomes:
