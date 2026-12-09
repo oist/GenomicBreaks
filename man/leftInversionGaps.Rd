@@ -42,6 +42,7 @@ Other Inversion functions:
 \code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=flagTwinInversions]{flagTwinInversions()}},
 \code{\link[=flipInversions]{flipInversions()}},
 \code{\link[=removeDoubleInversions]{removeDoubleInversions()}},

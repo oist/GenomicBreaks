@@ -35,6 +35,7 @@ Other Flagging functions:
 \code{\link[=flagLongShort]{flagLongShort()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=flagTranslocations]{flagTranslocations()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=flagTwinInversions]{flagTwinInversions()}}
 }
 \concept{Flagging functions}

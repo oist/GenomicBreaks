@@ -105,6 +105,7 @@ Other Flagging functions:
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagLongShort]{flagLongShort()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=flagTwinInversions]{flagTwinInversions()}}
 
 Other Translocation functions:
@@ -117,6 +118,7 @@ Other Structural variants:
 \code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=flagTwinInversions]{flagTwinInversions()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
 }

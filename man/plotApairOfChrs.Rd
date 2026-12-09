@@ -72,6 +72,7 @@ Other Structural variants:
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=flagTranslocations]{flagTranslocations()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=flagTwinInversions]{flagTwinInversions()}}
 }
 \author{

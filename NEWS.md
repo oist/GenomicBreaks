@@ -1,5 +1,11 @@
 # GenomicBreaks 0.26.0
 
+ * New `flagTripleInversions()` function, which flags windows of 4 or 5
+   central ranges rearranged by three overlapping inversions: 26 arrangements,
+   each in two readings, enumerated by
+   `data-raw/StructuralVariantArrangements.R` under the rule that a
+   transposition counts as one event, like an inversion.  It is not used by
+   `flagAll()`.
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need

@@ -48,7 +48,8 @@ Other Flagging functions:
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagLongShort]{flagLongShort()}},
 \code{\link[=flagPairs]{flagPairs()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}}
+\code{\link[=flagTranslocations]{flagTranslocations()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}}
 
 Other Inversion functions:
 \code{\link[=filterDoubleInversions]{filterDoubleInversions()}},
@@ -56,6 +57,7 @@ Other Inversion functions:
 \code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=flipInversions]{flipInversions()}},
 \code{\link[=leftInversionGaps]{leftInversionGaps()}},
 \code{\link[=removeDoubleInversions]{removeDoubleInversions()}},
@@ -68,6 +70,7 @@ Other Structural variants:
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=flagTranslocations]{flagTranslocations()}},
+\code{\link[=flagTripleInversions]{flagTripleInversions()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
 }
 \concept{Flagging functions}

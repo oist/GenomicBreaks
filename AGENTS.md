@@ -186,6 +186,22 @@ GitHub Actions currently only builds/deploys the pkgdown site
    and `B A` three, and these three are flagged only as translocations.
    Triple inversions are to be revisited once translocations are included in
    the enumeration.
+   Done (2026-12): `data-raw/StructuralVariantArrangements.R` enumerates
+   windows of 3 to 5 central ranges with transpositions of a segment of any
+   length (inverted or not) as one event, and `flagTripleInversions()` flags
+   the 26 arrangements that need three inversions, have no two-event
+   explanation, do not split into independent rearrangements, and whose
+   inversions are linked by partial overlaps (at least 2 crossing pairs) in
+   every minimal scenario: 8 with 4 central ranges, 18 with 5, none with 3
+   (each of those needing three inversions is also one inversion plus one
+   transposition, except `a b c`, three separate inversions).  The script
+   checks itself against published counts (Ernst et al. 2023 formulas for
+   the reversal distance; the breakpoint-graph cycles also match the signed
+   Hultman numbers, OEIS A189507).  Open choices: with a transposition
+   weighing two (as a block interchange in the double-cut-and-join model),
+   windows of 3 and 4 central ranges would tie; and the minimal scenarios
+   are not required to keep common intervals together (20 of the 26
+   arrangements contain one), unlike "perfect sorting" (Bérard et al. 2007).
 5. Deferred: a function returning, for each inversion, both breakpoint
    regions on both genomes, computed from the coordinates of the triplet.
    `leftInversionGaps()` only returns the left one on the _target_ genome.
@@ -274,6 +290,8 @@ can change without a breaking change.  State (decided 2026-10-24):
 
 - Double inversions: there is no `showDoubleInversions()`.
 - Twin inversions: there are no `show*`, `filter*` or `remove*` functions.
+- Triple inversions: there are no `show*`, `filter*` or `remove*` functions
+  either; they can find the window length from `details = TRUE`.
 - `filterColinearRegions()` has no `detect` argument.
 - The `detect` argument is documented as "reuse the flag or fail if it is
   absent", but the helpers return an empty object instead of failing; for
