@@ -149,6 +149,15 @@ GitHub Actions currently only builds/deploys the pkgdown site
     not tested.  Write this line as a comment above each pattern.
   - All ranges of a pattern must be on one _target_ sequence; the _query_
     adjacencies already imply one _query_ sequence.
+- **Generic matcher** (internal, `R/flagArrangements.R`): a pattern can also
+  be given as an _arrangement_, the permutation vector of a window read with
+  its flanks on the plus strand (for instance `c(1, 4, -2, -3, 5)` for
+  `X b c A Y`).  `flagArrangements(gb, arrangements, tol)` applies the
+  look-ahead pattern above to windows of any length, in both readings of
+  each arrangement, and returns the name of the matching arrangement for each
+  range.  With the two double-inversion arrangements it gives the same flags
+  as `flagDoubleInversions()` (tested).  Prefer it for new patterns, in
+  particular generated ones.
 
 ### Plan (agreed 2026-10-23)
 

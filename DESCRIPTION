@@ -82,6 +82,7 @@ Collate:
     'correlation_index.R'
     'exampleSubstitutionMatrix.R'
     'feature_coverage.R'
+    'flagArrangements.R'
     'flagInversions.R'
     'flagColinearAlignments.R'
     'flagAll.R'
