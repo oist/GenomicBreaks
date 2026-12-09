@@ -297,6 +297,85 @@ GitHub Actions currently only builds/deploys the pkgdown site
 6. The `show*`, `filter*` and `remove*` helpers must work well and
    consistently for all structural variants (see the known issues below).
 
+### Proposal: rationalising the flags (2026-12, not yet agreed)
+
+Breaking changes to the flags are acceptable (few applications use them
+directly, and they can be upgraded).  State after the work of 2026-12:
+
+| Function | Column | Type | Set on |
+|---|---|---|---|
+| `flagPairs()` | `pairs` | factor: `Col`, `Inv`, `Flp`, `Scr`, `Bnd` | every range, for the pair that it starts |
+| `flagColinearAlignments()` | `colinear` | logical | first range of a `Col` pair |
+| `flagInversions()` | `inv` | logical | `X` of `X a Y` |
+| `flagTwinInversions()` | `twi` | `Rle` | left flank |
+| `flagDoubleInversions()` | `Dbl` | `Rle` | left flank |
+| `flagTripleInversions()` | `Tpl` | `Rle` | left flank |
+| `flagTranslocations()` | `tra`, `trs` | `Rle` | `U` of `U A V`, `X` of `X Y` |
+| `flagAll()` | `flag` | character: `Col`, `Inv`, `Tra`, `Dbl`, `Twi` | as above |
+
+Problems:
+
+1. Three vocabularies: the column names, the labels of `flagAll()`, and the
+   classes of `flagPairs()`, where `Inv` means a pair of ranges on opposite
+   strands rather than an inversion triplet.
+2. Four types: logical, `Rle`, factor and character.
+3. One column per pattern, set on its first range: windows of different
+   widths that start on the same range cannot be recorded together (hence
+   the `stopifnot()` checks of `flagAll()`), and the flags depend on the row
+   order (see the known issues below).
+4. Different arguments: `flagColinearAlignments()` sorts its input and drops
+   the ranges narrower than `minwidth`; the other functions stop on unsorted
+   input and keep all ranges.  `flagPairs()` and `flagTranslocations()` have
+   no `details` argument.
+5. `show*`, `filter*`, `remove*` and `flip*` helpers exist for some patterns
+   only, with different arguments, and each one finds the window from the
+   offset of its flag.
+6. All adjacency tests use `precede()`, except `flagTranslocations()`, which
+   uses `follow()` on the minus strand and does not ignore the _query_
+   strand.
+
+Proposal, in steps that can be adopted one by one:
+
+A. Same arguments everywhere: `(gb, tol = Inf, details = FALSE)`; stop on
+   unsorted input; never drop or reorder ranges (`minwidth` leaves
+   `flagColinearAlignments()` and stays in `coalesce_contigs()`).
+   `flagTranslocations()` uses `precede()` only and ignores the _query_
+   strand.
+B. One vocabulary and one type for per-range flags: lower-case logical
+   columns `col`, `inv`, `twi`, `dbl`, `tpl`, `tra`, `trs` (plain logical
+   vectors subset directly; `Rle` needs `decode()`, as in `flagAll()`), and
+   the same labels in title case (`Col`, `Inv`...) for `flagAll()`.
+   `flagPairs()` keeps its classes, which are aggregated across objects, or
+   renames its `Inv` (for instance `Opp`) to remove the clash.
+C. Events as data: one function (name to decide, for instance
+   `findArrangements(gb, tol)`) returns one row per detected window, as a
+   `GRanges` on the _target_ genome (from the start of the first range to
+   the end of the last one) with metadata columns `query` (the same span on
+   the _query_ genome), `first` and `width` (the window in `gb`), `name`
+   (`X b c A Y`), `type` (`Col`, `Inv`, `Twi`, `Dbl`, `Tpl`, `Tra`, `Trs`)
+   and `events` (0 to 3).  It is built on `windowArrangements()` and matches
+   all tables in one pass.  Coordinates make the events independent of the
+   row order of `gb`: they can be overlapped with a transformed object, and
+   swapped by exchanging the two spans.  Overlapping windows are resolved by
+   `events` (parsimony) instead of `stopifnot()`.  The per-range flags become
+   views of this table, and one set of generic helpers subsets `gb` by
+   `first` and `width`.  Translocations give rows of type `Tra` (payload
+   region) and `Trs` (site) with a `payload` column, so that pairing them is
+   a join.
+D. Position of the per-range flags: keep the left flank, or flag the
+   rearranged central ranges (`A` in `X a Y`), which users expect and which
+   does not depend on the flanks being coalesced.  With C, both views can
+   be offered.
+E. One rule for `*` ranges, stated once: a `*` range is read on each strand
+   in turn; patterns that need a difference of strand (inversions) never
+   involve `*` ranges; colinearity holds when one reading is colinear;
+   ambiguous cases are `NA`, as in `flagPairs()`.
+F. `flagAll()` rebuilt on C: one call, one factor column with the most
+   parsimonious label of each range, including `Tpl` and `Flp`.
+
+Suggested order: A, then C with the column views of B, then F.  D is a
+decision to make before writing the views of C.
+
 ### Known issues
 
 **Flags are relative to the _target_ side, and fragile.**  A flag is a
