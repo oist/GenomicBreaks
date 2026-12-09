@@ -11,7 +11,7 @@
    With `details = TRUE`, they add a column naming the arrangement found
    (`DblArrangement`, `twiArrangement`), instead of returning their
    intermediate columns.  They now use the matcher of `flagTripleInversions()`,
-   which gives the same flags in about half the time.
+   which gives the same flags in less than half the time.
  * `flagInversions()` takes a `details` argument, like the other flag
    functions, and also uses the matcher of `flagTripleInversions()`.
  * `flagDoubleInversions()` and `flagTwinInversions()` ignore the strand of
