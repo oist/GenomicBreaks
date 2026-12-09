@@ -136,7 +136,9 @@ GitHub Actions currently only builds/deploys the pkgdown site
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
-- **Look-ahead coding pattern** (see `flagDoubleInversions()`):
+- **Look-ahead coding pattern** (written once in `arrangementLookAhead()` and
+  `matchArrangement()`, `R/flagArrangements.R`; `flagTranslocations()` still
+  writes it out):
   - `qnext0 <- precedeZW(gb$query) - seq_along(gb$query)` is the offset, in
     _target_ order, of the range that range `i` immediately precedes on the
     _query_; `qnextK <- c(tail(qnext0, -K), NA, ...)` is the same for range
@@ -155,9 +157,19 @@ GitHub Actions currently only builds/deploys the pkgdown site
   `X b c A Y`).  `flagArrangements(gb, arrangements, tol)` applies the
   look-ahead pattern above to windows of any length, in both readings of
   each arrangement, and returns the name of the matching arrangement for each
-  range.  With the two double-inversion arrangements it gives the same flags
-  as `flagDoubleInversions()` (tested).  Prefer it for new patterns, in
-  particular generated ones.
+  range.  `flagInversions()`, `flagTwinInversions()`, `flagDoubleInversions()`
+  and `flagTripleInversions()` are wrappers around it, each with its table
+  (`inversionArrangements`, `twinInversionArrangements` and
+  `doubleInversionArrangements`, written by hand next to the functions;
+  `tripleInversionArrangements`, generated); with `details = TRUE` they add a
+  `<flag>Arrangement` column.  The tests compare them with
+  `bruteArrangements()` (test helper), which implements the definition
+  without the look-ahead columns, on one object combining examples,
+  simulations and all signed arrangements of 4 and 5 ranges
+  (`combineObjects()`, `concatenateArrangements()`).  Use the matcher for new
+  patterns.  `flagTranslocations()` does not fit: a moved segment can have
+  any length and move over any distance, so it is not a window of fixed
+  length.
 
 ### Plan (agreed 2026-10-23)
 
@@ -171,6 +183,14 @@ GitHub Actions currently only builds/deploys the pkgdown site
    for each its `qnextK`/`strandK` pattern, number of breakpoints `b`, minimal
    number of events `d` and breakpoint reuse rate `2d/b` (Pevzner and Tesler
    2003).  Each arrangement then gets exactly one label.
+   In progress (2026-12): the inversion functions use one matcher (see
+   "Generic matcher" above).  Still to do: the tables of inversions, twin
+   and double inversions are written by hand, not taken from the
+   enumeration; `flagAll()` still calls the functions one by one with
+   `stopifnot()` checks, instead of matching one table ordered by number of
+   events, so that each window gets the most parsimonious label; and the
+   `show*`, `filter*` and `remove*` helpers could become generic, since the
+   window length is known from the arrangement.
 3. Parsimony: **a translocation counts as one event**, like an inversion.  An
    arrangement explained by fewer events with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation

@@ -12,6 +12,8 @@
    (`DblArrangement`, `twiArrangement`), instead of returning their
    intermediate columns.  They now use the matcher of `flagTripleInversions()`,
    which gives the same flags in about half the time.
+ * `flagInversions()` takes a `details` argument, like the other flag
+   functions, and also uses the matcher of `flagTripleInversions()`.
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need

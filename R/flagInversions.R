@@ -6,6 +6,10 @@
 #' Inversions can not be determined without orientation: triplets that contain
 #' a range on the `*` strand are never flagged.
 #'
+#' With the three _target_ ranges named `X A Y`, the _query_ genome reads
+#' `X a Y`, or `y A x` on its other strand, matched in the same way as the
+#' arrangements of [`flagTripleInversions()`].
+#'
 #' Here is a trivial example of an inversion.
 #'
 #' ```
@@ -21,8 +25,12 @@
 #' @param gb A `GBreaks()` object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered adjacent.
+#' @param details If `TRUE`, adds an `invArrangement` column holding the name
+#'        of the arrangement found (`X a Y` or `y A x`) on the flagged ranges,
+#'        and `NA` elsewhere.
 #'
-#' @return Returns the `GBreaks` object with an extra `inv` metadata column.
+#' @return Returns the `GBreaks` object with an extra `inv` metadata column,
+#' and an `invArrangement` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Inversion functions
@@ -35,56 +43,27 @@
 #' flagInversions(exampleInversion, tol = 18)
 #' plotApairOfChrs(exampleInversion)
 #'
-#' flagInversions(exampleInversion |> reverse() |> sort(ignore.strand = TRUE))
+#' flagInversions(exampleInversion |> reverse() |> sort(ignore.strand = TRUE),
+#'                details = TRUE)
 #' plotApairOfChrs(exampleInversion |> reverse())
 #'
 #' @include dist2next.R
 #' @importFrom GenomicRanges precede follow
 #' @export
 
-flagInversions <- function (gb, tol = Inf) {
-  if(length(gb) == 0) {
-    gb$inv <- Rle(logical(0))
-    return(gb)
-  }
-  if(length(gb) == 1) {
-    gb$inv <- Rle(FALSE)
-    return(gb)
-  }
-  if (isFALSE(isSorted(gb))) stop ("Can not run on non-sorted objects.")
-  gb.bak <- gb # save the original object
-  gb <- dist2next(gb, ignore.strand = TRUE)
-  gb$tdist2 <- c(gb$tdist[-1], Inf)
-  gb$qdist2 <- c(gb$qdist[-1], Inf)
-  # Check that the next and next-next are colinear, ignoring strand
-  gb$oneNext <- precedeZW(gb$query, ignore.strand = TRUE) - seq_along(gb) == 1
-  gb$twoNext <- c(gb$oneNext[-1], NA)
-  gb$colPlus <- strand(gb) %in% c("+", "*") &  gb$oneNext & gb$twoNext
-  # Check that the next and next-next are anti-colinear, ignoring strand
-  gb$onePrev <- followZW( gb$query, ignore.strand = TRUE) - seq_along(gb) == 1
-  gb$twoPrev <- c(gb$onePrev[-1], NA)
-  gb$colMin  <- strand(gb) %in%     "-"     &  gb$onePrev & gb$twoPrev
-  # Is the current strand the same as the next ?
-  gb$nextDiffStrand     <- strand(gb) != c(strand(tail(gb, -1)), factor(    "*"    ))
-  # Is the current strand the same as the next-next ?
-  gb$nextNextSameStrand <- strand(gb) == c(strand(tail(gb, -2)), factor(c("*", "*")))
-  # Are the three ranges oriented ?  Without orientation, an inversion can not
-  # be told apart from colinearity.
-  oriented <- decode(strand(gb)) != "*"
-  gb$allOriented <- oriented & c(oriented[-1], FALSE) & c(oriented[-(1:2)], FALSE, FALSE)
-  gb.bak$inv <-
-           (gb$colPlus | gb$colMin)  &
-            gb$allOriented           &
-            gb$nextDiffStrand        &
-            gb$nextNextSameStrand    &
-            gb$tdist  <= tol    &   # The last ranges have infinite distances,
-            gb$tdist2 <= tol    &   # which pass these tests when tol = Inf,
-            gb$qdist  <= tol    &   # but the adjacency tests above exclude
-            gb$qdist2 <= tol        # them.
-  if (any(is.na(gb.bak$inv)))
-    gb.bak[is.na(gb.bak$inv)]$inv <- FALSE
-  gb.bak
+flagInversions <- function (gb, tol = Inf, details = FALSE) {
+  if (length(gb) >= 2 && isFALSE(isSorted(gb)))
+    stop ("Can not run on non-sorted objects.")
+  matched <- flagArrangements(gb, inversionArrangements, tol = tol)
+  gb$inv <- !is.na(matched)
+  if (isTRUE(details)) gb$invArrangement <- matched
+  gb
 }
+
+# The arrangement flagged by flagInversions(), as a permutation vector (see
+# flagArrangements.R).  It is also read on the other strand of the query
+# (y A x).
+inversionArrangements <- list("X a Y" = c(1L, -2L, 3L))
 
 #' Flag double inversions
 #'

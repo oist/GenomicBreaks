@@ -4,16 +4,21 @@
 \alias{flagInversions}
 \title{Flag inversions}
 \usage{
-flagInversions(gb, tol = Inf)
+flagInversions(gb, tol = Inf, details = FALSE)
 }
 \arguments{
 \item{gb}{A \code{GBreaks()} object.}
 
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered adjacent.}
+
+\item{details}{If \code{TRUE}, adds an \code{invArrangement} column holding the name
+of the arrangement found (\verb{X a Y} or \verb{y A x}) on the flagged ranges,
+and \code{NA} elsewhere.}
 }
 \value{
-Returns the \code{GBreaks} object with an extra \code{inv} metadata column.
+Returns the \code{GBreaks} object with an extra \code{inv} metadata column,
+and an \code{invArrangement} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flag ranges that start a triplet that would be colinear if the central pair
@@ -22,6 +27,10 @@ were aligned to the opposite strand.
 \details{
 Inversions can not be determined without orientation: triplets that contain
 a range on the \code{*} strand are never flagged.
+
+With the three \emph{target} ranges named \verb{X A Y}, the \emph{query} genome reads
+\verb{X a Y}, or \verb{y A x} on its other strand, matched in the same way as the
+arrangements of \code{\link[=flagTripleInversions]{flagTripleInversions()}}.
 
 Here is a trivial example of an inversion.
 
@@ -41,7 +50,8 @@ flagInversions(exampleInversion, tol = 19)
 flagInversions(exampleInversion, tol = 18)
 plotApairOfChrs(exampleInversion)
 
-flagInversions(exampleInversion |> reverse() |> sort(ignore.strand = TRUE))
+flagInversions(exampleInversion |> reverse() |> sort(ignore.strand = TRUE),
+               details = TRUE)
 plotApairOfChrs(exampleInversion |> reverse())
 
 }

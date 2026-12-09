@@ -5,6 +5,17 @@ test_that("inversions are flagged on their first range", {
   expect_equal(as.vector(flagInversions(invRev)$inv),           c(TRUE, FALSE, FALSE))
 })
 
+test_that("details = TRUE names the arrangement found on the first range", {
+  expect_equal(flagInversions(exampleInversion, details = TRUE)$invArrangement, c("X a Y", NA, NA))
+  expect_equal(flagInversions(invRev,           details = TRUE)$invArrangement, c("y A x", NA, NA))
+  expect_null(flagInversions(exampleInversion)$invArrangement)
+})
+
+test_that("short objects return a flag of the right length", {
+  for (n in 0:2)
+    expect_equal(flagInversions(exampleInversion[seq_len(n)])$inv, logical(n))
+})
+
 # Range 1 lies on the query between the first two ranges of a triplet that
 # would otherwise be an inversion, so the triplet is not adjacent on the query.
 rangeOneInside <- list(
