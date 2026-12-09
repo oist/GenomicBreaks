@@ -18,9 +18,11 @@ or a translocation triplet.
 }
 \section{Unstranded ranges (experimental)}{
 
-On ranges of the \code{*} strand, a range can be both colinear with the next
-one and the start of a payload region of \code{\link[=flagTranslocations]{flagTranslocations()}}; it is
-then flagged as colinear.  This behaviour may change in future versions.
+When adjacency on the \emph{query} genome is ambiguous, on ranges of the \code{*}
+strand or when \emph{query} ranges overlap, a range can be both colinear with
+the next one and the start of a payload region of \code{\link[=flagTranslocations]{flagTranslocations()}};
+it is then flagged as colinear.  This behaviour may change in future
+versions.
 }
 
 \examples{

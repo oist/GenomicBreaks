@@ -17,6 +17,25 @@
  * `flagDoubleInversions()` and `flagTwinInversions()` ignore the strand of
    the _query_ ranges, as `flagInversions()` did: they did not flag objects
    whose _query_ ranges had a strand.
+ * **Breaking change:** `flagColinearAlignments()` and `flagPairs()` classify
+   each pair of consecutive ranges by the name of the window that it forms:
+   `X Y` and `y x` are colinear (`Col`), `X y`, `x Y`, `y X` and `Y x` are
+   inversions (`Inv`), and `x y` and `Y X` are flips (`Flp`).  For
+   `flagColinearAlignments()`, this means that the strand of the _query_
+   ranges is ignored, that a pair with ranges on the `*` strand is colinear
+   when one reading of their strand makes it colinear, as in `flagPairs()`
+   (an unstranded range followed in reverse order by a range on the plus
+   strand, or in the same order by a range on the minus strand, is no longer
+   colinear), and that with `details = TRUE` it adds a `colinearArrangement`
+   column instead of `tfoll`, `qfoll`, `tprev`, `qprev`, `t_col`, `q_col`,
+   `tdist` and `qdist`.  `flagPairs()` takes a `tol` argument, gives the same
+   classes except when _query_ ranges overlap, and returns all five factor
+   levels for objects of one range.
+ * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
+   returns only the columns of its own computation.
+ * `flagAll()` gives colinearity the precedence over translocations whenever
+   both are found on a range (this can happen when _query_ ranges overlap),
+   instead of stopping with an error.
  * `coalesce_contigs()` finds colinear ranges with the matcher of
    `flagTripleInversions()` (windows of two ranges that read `X Y` or `y x`),
    and merges each run of colinear ranges with `range()` on both genomes.  The

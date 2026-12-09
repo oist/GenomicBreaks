@@ -147,14 +147,11 @@ GitHub Actions currently only builds/deploys the pkgdown site
 - **The strand of _query_ ranges carries no information**: the orientation of
   an alignment is the strand of its _target_ range, and `swap()` sets the
   _query_ strand to `*`.  Adjacency tests on the _query_ must therefore use
-  `ignore.strand = TRUE`.  The matcher and `flagPairs()` do; known issue:
-  `flagColinearAlignments()` and `flagTranslocations()` do not, and flag
-  nothing when the _query_ ranges have a strand (checked 2026-12 on
-  `exampleColinear3` and `exampleTranslocation`).  With random _query_
-  strands, `flagColinearAlignments()` flags wrong pairs (checked 2026-12 on
-  `randomQueryStrands(concatenateArrangements(allSignedArrangements(4)))`).
-  `coalesce_contigs()`, which then stopped with an error, no longer uses it
-  (2026-12).
+  `ignore.strand = TRUE`.  The matcher and the functions built on it
+  (`flagPairs()`, `flagColinearAlignments()`, `coalesce_contigs()`), and
+  `GOC()` do; known issue: `flagTranslocations()` does not, and flags nothing
+  when the _query_ ranges have a strand (checked 2026-12 on
+  `exampleTranslocation`).
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
@@ -196,7 +193,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
   examples, simulations and all signed arrangements of 4 and 5 ranges
   (`combineObjects()`, `concatenateArrangements()`).  `oneBlockWindows()` is
   the block test without strands; `coalesce_contigs()` uses windows of 2
-  ranges (tested with `bruteCoalesce()`).  Each call costs about
+  ranges (tested with `bruteCoalesce()`), and `classifyPairs()` classifies
+  them for `flagPairs()` and `flagColinearAlignments()`.  Each call costs about
   0.1 s on small objects: test many cases in one object rather than one call
   per case.  Use the matcher for new patterns.  `flagTranslocations()` does
   not fit: a moved segment can have any length and move over any distance, so
@@ -245,10 +243,23 @@ GitHub Actions currently only builds/deploys the pkgdown site
    restoration and the strand guess.  The outputs were identical on 201 test
    objects (stranded, unstranded and with mapped regions, with `tol` and
    `minwidth`), except where the old code failed (stranded _query_ ranges,
-   ranges that overlap without being colinear).  Still to decide: whether
-   `flagColinearAlignments()` should follow (it also flags a `+` range
-   followed on the _query_ by a `-` range, and its `details` columns are
-   used by `GOC()`).
+   ranges that overlap without being colinear).
+   Done (2026-12): `flagPairs()` and `flagColinearAlignments()` classify the
+   windows of 2 ranges by their names (`classifyPairs()`, `R/flagPairs.R`):
+   `Col` for `X Y` and `y x`, `Inv` for `X y`, `x Y`, `y X` and `Y x`, `Flp`
+   for `x y` and `Y X`, `Scr` when the two ranges are not one block on the
+   _query_, `Bnd` for the last range of a _target_ sequence; a `*` range is
+   read on each strand in turn (`Col` when one reading is, `NA` when the
+   readings disagree otherwise).  Contrary to what was written here before,
+   the old `flagColinearAlignments()` did not flag a `+` range followed on
+   the _query_ by a `-` range: `dist2next()` returns `NA` between ranges on
+   opposite strands.  Outputs (`flagPairs()`, `flagColinearAlignments()`,
+   `GOC()`, `bridgeRegions()`, `flagAll()`) were identical on 165 test
+   objects (stranded, unstranded, bridged); they differ with stranded _query_
+   ranges, on `*` pairs where only the strand of the first range was used,
+   and when _query_ ranges overlap, as the reverse order is now tested with
+   `precede()` of the second range instead of `follow()` of the first.
+   `GOC()` computes its own look-ahead values.
 3. Parsimony: **a translocation counts as one event**, like an inversion.  An
    arrangement explained by fewer events with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation
@@ -351,8 +362,10 @@ can change without a breaking change.  State (decided 2026-10-24):
   `U` too, because moving `A` over `Y U` is also moving `Y U` over `A`);
   this was accepted and documented.  A stricter criterion for unoriented
   data could require the moved range not to be adjacent to the flanks on the
-  other genome.  `flagAll()` gives colinearity precedence over `Tra` on `*`
-  ranges, where the two can coincide.
+  other genome.  `flagAll()` gives colinearity precedence over `Tra` where
+  the two coincide: on `*` ranges, and when _query_ ranges overlap (on the
+  minus strand, colinearity uses `precede()` of the second range and payload
+  regions `follow()` of the first, which then point to different ranges).
 - `flagPairs()`: pairs that involve `*` are `Col`, `Scr`, or `NA` when
   undetermined; the factor levels must not change.
 - `permutationVector()` stops with an error on `*` ranges, which also stops

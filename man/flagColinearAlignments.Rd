@@ -14,30 +14,22 @@ interrupt colinearity.}
 
 \item{minwidth}{Remove the intervals whose width smaller than this value.}
 
-\item{details}{Returns more metadata columns if \code{TRUE}.}
+\item{details}{If \code{TRUE}, adds a \code{colinearArrangement} column holding the
+name of the window of two ranges (\verb{X Y} or \verb{y x}) on the flagged
+ranges, and \code{NA} elsewhere.}
 }
 \value{
 Returns a modified \code{GBreaks} object with a new \code{colinear} metadata
-column indicating if an alignment is colinear with the next one.  If the
-\code{details} option is set to \code{TRUE}, it will also output the relative position
-of the following and previous alignments on the \emph{target} and \emph{query} genomes
-(\code{tfoll}, \code{tprev}, \code{qfoll}, \code{qprev}), a partial colinearity flag for each
-genome (\code{t_col} and \code{q_col}), and the distance to the next alignment on
-each genome (\code{tdist} and \code{qdist}).
+column indicating if an alignment is colinear with the next one, and a
+\code{colinearArrangement} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flags alignments that are colinear with the next one in sequence order.
-The flag is added to the first alignment.  Colinearity is defined by the fact
-that the next alignment on the \emph{target} genome is the same as the next
-alignment on the \emph{query} genome, with strand information being taken into
-account.
-}
-\details{
-Internally, \code{flagColinearAlignments()} uses the \code{\link[GenomicRanges:precede]{GenomicRanges::precede}}
-and \code{\link[GenomicRanges:follow]{GenomicRanges::follow}} functions functions to determine what is the
-\emph{next}.  For a given range, these functions return the index position of the
-range it precedes or follows, or \code{NA} as the first range follows nothing and
-the last range precedes nothing.  See the examples for details.
+The flag is added to the first alignment.  Two consecutive alignments are
+colinear when they are consecutive on the \emph{query} genome too, in the same
+orientation: the window of two ranges that they form reads \verb{X Y}, or \verb{y x}
+on the minus strand, in the notation of \code{\link[=flagPairs]{flagPairs()}}, which flags them
+as \code{Col}.  The strand of the \emph{query} ranges is ignored.
 }
 \note{
 The flags are only valid as long as the Genomic Breaks object is not
@@ -49,9 +41,11 @@ the future if too confusing or useless.
 }
 \section{Unstranded ranges (experimental)}{
 
-A range on the \code{*} strand is compatible with both strands: a pair of
-unstranded ranges is colinear when its ranges are adjacent in either
-direction.  This behaviour may change in future versions.
+A range on the \code{*} strand is read on each strand in turn, and a pair is
+colinear when one of the readings is: two unstranded ranges are colinear
+when they are adjacent in either direction, and an unstranded range and a
+range on the plus strand are colinear when they are adjacent in the same
+order on both genomes.  This behaviour may change in future versions.
 
 Ranges of width zero, such as the mapped regions returned by
 \code{\link[=bridgeRegions]{bridgeRegions()}} between adjacent alignments, are placed between the two
@@ -62,21 +56,9 @@ bases that surround them.
 flagColinearAlignments(exampleColinear3)
 flagColinearAlignments(exampleColinear3, details = TRUE)
 
-# Target range [1] precedes target range [2]
-precede(exampleColinear3)
-# Query range [1] precedes query range [2]
-precede(exampleColinear3$query)
-
 # Ranges on the minus strand
 gb2 <- exampleColinear3 |> reverse() |> sort(ignore.strand = TRUE)
-flagColinearAlignments(gb2)
-
-# Target range [1] follows target range [2]
-follow(gb2)
-# Or, ignoring strand, target range [1] precedes target range [2]
-precede(gb2, ignore.strand = TRUE)
-# Query range [1] follows query range [2]
-follow(gb2$query)
+flagColinearAlignments(gb2, details = TRUE)
 
 # Colinearity check on strandless objects
 gb3 <- exampleColinear3

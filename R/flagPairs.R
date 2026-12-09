@@ -1,27 +1,46 @@
-# Table of all combinations
-allPossiblePairClasses <- expand.grid(
-  Qnext = c("next", "prev", "other"),
-  Strnd = c("+", "-"),
-  Snext = c("+", "-")
-)
-allPossiblePairClasses$pair <- NA
-allPossiblePairClasses <- with(allPossiblePairClasses, {
-  # Colinearity
-  allPossiblePairClasses$pair[Qnext == "next" & Strnd == "+" & Snext == "+"] <- "Col"
-  allPossiblePairClasses$pair[Qnext == "prev" & Strnd == "-" & Snext == "-"] <- "Col"
-  # Inversion
-  allPossiblePairClasses$pair[Qnext == "next" & Strnd == "+" & Snext == "-"] <- "Inv"
-  allPossiblePairClasses$pair[Qnext == "next" & Strnd == "-" & Snext == "+"] <- "Inv"
-  allPossiblePairClasses$pair[Qnext == "prev" & Strnd == "+" & Snext == "-"] <- "Inv"
-  allPossiblePairClasses$pair[Qnext == "prev" & Strnd == "-" & Snext == "+"] <- "Inv"
-  # "Flipped", like A jumped in front of B
-  allPossiblePairClasses$pair[Qnext == "prev" & Strnd == "+" & Snext == "+"] <- "Flp"
-  allPossiblePairClasses$pair[Qnext == "next" & Strnd == "-" & Snext == "-"] <- "Flp"
-  # "Scrambled" when query ranges are not next to each other.
-  allPossiblePairClasses$pair[Qnext == "other"] <- "Scr"
-  allPossiblePairClasses$paste <- paste(Qnext, Strnd, Snext)
-  allPossiblePairClasses
-})
+# Class of a pair of consecutive ranges, from the name of the window of two
+# ranges that they form (see flagArrangements.R): the name lists the ranges,
+# called X and Y in target order, in query order, in upper case on the plus
+# strand and in lower case on the minus strand.
+allPossiblePairClasses <- data.frame(
+  name = c("X Y", "y x",   "X y", "x Y", "y X", "Y x",   "x y", "Y X"),
+  pair = c("Col", "Col",   "Inv", "Inv", "Inv", "Inv",   "Flp", "Flp"))
+
+# For each range, the class of the pair that it forms with the next range, and
+# the name of the window of these two ranges (NA when they are not one block
+# on the query genome).  Pairs that are not one block on the query genome are
+# scrambled (Scr), and the last range of each target sequence is a boundary
+# (Bnd).  A range on the `*` strand is read on each strand in turn
+# (experimental): the pair is colinear when one of the readings is, and its
+# class is NA when the readings give different classes otherwise.
+
+classifyPairs <- function(gb, tol = Inf) {
+  la <- arrangementLookAhead(gb, 2)
+  classOf <- allPossiblePairClasses$pair
+  names(classOf) <- allPossiblePairClasses$name
+  # Names of the pairs, with the ranges on the `*` strand read on strand s
+  nameAs <- function(s) {
+    strand <- unlist(la$strand, use.names = FALSE)
+    strand[strand %in% "*"] <- s
+    la$strand <- relist(strand, la$strand)
+    nameWindows(la, 2, tol)
+  }
+  plus  <- nameAs("+")
+  minus <- nameAs("-")
+  # The name of the pair: the same in both readings, or the colinear one
+  name <- rep(NA_character_, length(plus))
+  same <- plus %in% minus
+  name[same] <- plus[same]
+  colinearAsPlus  <- classOf[plus]  %in% "Col"
+  colinearAsMinus <- classOf[minus] %in% "Col"
+  name[colinearAsMinus] <- minus[colinearAsMinus]
+  name[colinearAsPlus]  <- plus[colinearAsPlus]
+  pairs <- unname(classOf[name])
+  pairs[is.na(plus)] <- "Scr"                     # Not one block on the query
+  pairs[lengths(unique(la$tseq)) != 1L] <- "Bnd"  # Last range of a target sequence
+  DataFrame(pairs = factor(pairs, levels = c("Col", "Inv", "Flp", "Scr", "Bnd")),
+            name  = name)
+}
 
 #' Flag successive entries of a `GBreaks` object
 #'
@@ -36,17 +55,22 @@ allPossiblePairClasses <- with(allPossiblePairClasses, {
 #' features of both genomes are oriented, as in the case of comparing
 #' chromosomal assemblies of related species.
 #'
-#' Depending on whether the _query_ ranges precede or follow each other, or
-#' are not next to each other, and depending on the strand of the alignments,
-#' a flag is issued on the current entry.  `Col` signals colinearity with the
-#' next entry, `Inv` an inversion on either entry, `Flp` signals that the order
-#' of the entries is as if one hand jumped over the other one.  When the _query_
-#' ranges are not next to each other, a `Scr` flag, for _scrambled_, is issued.
-#' Lastly, `Bnd` (for _boundary_) signals that there is no pair to analyse
-#' because the current entry is the last one for the current sequence level on
-#' the _target_ genome.
+#' The flag depends on the order of the two entries on the _query_ genome and
+#' on their strands, which the name of the window of two ranges that they form
+#' summarises: the ranges, called `X` and `Y` in _target_ order, are listed in
+#' _query_ order, in upper case on the plus strand and in lower case on the
+#' minus strand (as in [`flagTripleInversions()`]).  `Col` (`X Y` or `y x`)
+#' signals colinearity with the next entry, `Inv` (`X y`, `x Y`, `y X` or
+#' `Y x`) an inversion on either entry, and `Flp` (`x y` or `Y X`) that the
+#' order of the entries is as if one hand jumped over the other one.  When the
+#' _query_ ranges are not next to each other, a `Scr` flag, for _scrambled_, is
+#' issued.  Lastly, `Bnd` (for _boundary_) signals that there is no pair to
+#' analyse because the current entry is the last one for the current sequence
+#' level on the _target_ genome.  The strand of the _query_ ranges is ignored.
 #'
 #' @param gb A `GBreaks()` object.
+#' @param tol Ranges separated by more than `tol` unaligned bases on either
+#'        genome are not considered next to each other.
 #'
 #' @section Unstranded ranges (experimental):
 #' A pair that involves a range on the `*` strand is flagged `Col` when its
@@ -76,47 +100,13 @@ allPossiblePairClasses <- with(allPossiblePairClasses, {
 #' @importFrom GenomicRanges precede follow
 #' @export
 
-flagPairs <- function (gb) {
-  if(length(gb) == 0) {
-    gb$pairs <- factor(character(0))
+flagPairs <- function (gb, tol = Inf) {
+  if (length(gb) == 0) {
+    gb$pairs <- factor(character(0), levels = c("Col", "Inv", "Flp", "Scr", "Bnd"))
     return(gb)
   }
-  if(length(gb) == 1) {
-    gb$pairs <- factor("Bnd")
-    return(gb)
-  }
-  if (isFALSE(isSorted(gb))) stop ("Can not run on non-sorted objects.")
-  gb.bak <- gb # save the original object
-
-  # Compute various indicators
-  gb$Strnd <- as.character(strand(gb))
-  gb$Snext <- c(tail(as.character(strand(gb)), -1), NA)
-  gb$oneNext <- precedeZW(gb$query, ignore.strand = TRUE) - seq_along(gb) == 1
-  gb$onePrev <- followZW( gb$query, ignore.strand = TRUE) - seq_along(gb) == 1
-  gb$Qnext <- "other"
-  gb$Qnext[sapply(gb$oneNext, isTRUE)] <- "next"
-  gb$Qnext[sapply(gb$onePrev, isTRUE)] <- "prev"
-
-  # Match the combinations with the allPossiblePairClasses table
-  gb$paste <- paste(gb$Qnext, gb$Strnd, gb$Snext)
-  boundary <- is.na(precedeZW(gb, ignore.strand = TRUE))
-  gb$paste[boundary] <- NA   # Put NAs at boundaries
-  gb$paste <- factor(gb$paste, labels = allPossiblePairClasses$pair, levels = allPossiblePairClasses$paste)
-
-  # Transform the NAs into the "boundary" state
-  gb$paste <- as.character(gb$paste)
-  gb$paste[is.na(gb$paste)] <- "Bnd"
-
-  # Pairs involving unstranded ranges (experimental): colinear if adjacent in
-  # an order compatible with colinearity, scrambled if not adjacent, and
-  # undetermined (NA) otherwise.
-  unstranded <- !boundary & (gb$Strnd %in% "*" | gb$Snext %in% "*")
-  colinear <- (gb$Qnext == "next" & gb$Strnd %in% c("+", "*") & gb$Snext %in% c("+", "*")) |
-              (gb$Qnext == "prev" & gb$Strnd %in% c("-", "*") & gb$Snext %in% c("-", "*"))
-  gb$paste[unstranded] <- ifelse(gb$Qnext[unstranded] == "other", "Scr",
-                                 ifelse(colinear[unstranded], "Col", NA))
-
-  # Output as a factor
-  gb.bak$pairs <- factor(gb$paste, levels = c("Col", "Inv", "Flp", "Scr", "Bnd"))
-  gb.bak
+  if (length(gb) >= 2 && isFALSE(isSorted(gb)))
+    stop ("Can not run on non-sorted objects.")
+  gb$pairs <- classifyPairs(gb, tol)$pairs
+  gb
 }

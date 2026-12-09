@@ -4,10 +4,13 @@
 \alias{flagPairs}
 \title{Flag successive entries of a \code{GBreaks} object}
 \usage{
-flagPairs(gb)
+flagPairs(gb, tol = Inf)
 }
 \arguments{
 \item{gb}{A \code{GBreaks()} object.}
+
+\item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
+genome are not considered next to each other.}
 }
 \value{
 Returns the \code{GBreaks} object with an extra \code{pairs} metadata column.
@@ -28,15 +31,18 @@ and \verb{-/+} orientations because it will be arbitrary unless the sequence
 features of both genomes are oriented, as in the case of comparing
 chromosomal assemblies of related species.
 
-Depending on whether the \emph{query} ranges precede or follow each other, or
-are not next to each other, and depending on the strand of the alignments,
-a flag is issued on the current entry.  \code{Col} signals colinearity with the
-next entry, \code{Inv} an inversion on either entry, \code{Flp} signals that the order
-of the entries is as if one hand jumped over the other one.  When the \emph{query}
-ranges are not next to each other, a \code{Scr} flag, for \emph{scrambled}, is issued.
-Lastly, \code{Bnd} (for \emph{boundary}) signals that there is no pair to analyse
-because the current entry is the last one for the current sequence level on
-the \emph{target} genome.
+The flag depends on the order of the two entries on the \emph{query} genome and
+on their strands, which the name of the window of two ranges that they form
+summarises: the ranges, called \code{X} and \code{Y} in \emph{target} order, are listed in
+\emph{query} order, in upper case on the plus strand and in lower case on the
+minus strand (as in \code{\link[=flagTripleInversions]{flagTripleInversions()}}).  \code{Col} (\verb{X Y} or \verb{y x})
+signals colinearity with the next entry, \code{Inv} (\verb{X y}, \verb{x Y}, \verb{y X} or
+\verb{Y x}) an inversion on either entry, and \code{Flp} (\verb{x y} or \verb{Y X}) that the
+order of the entries is as if one hand jumped over the other one.  When the
+\emph{query} ranges are not next to each other, a \code{Scr} flag, for \emph{scrambled}, is
+issued.  Lastly, \code{Bnd} (for \emph{boundary}) signals that there is no pair to
+analyse because the current entry is the last one for the current sequence
+level on the \emph{target} genome.  The strand of the \emph{query} ranges is ignored.
 }
 \section{Unstranded ranges (experimental)}{
 

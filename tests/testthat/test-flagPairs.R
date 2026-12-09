@@ -12,3 +12,38 @@ test_that("range 1 is seen when testing query adjacency", {
   # on the query.
   expect_equal(as.character(flagPairs(exampleInversionGarg2019)$pairs)[4], "Scr")
 })
+
+test_that("pairs follow the definition", {
+  # Classes of the windows of two ranges, written out independently of the
+  # table of the package
+  classOf <- c("X Y" = "Col", "y x" = "Col",
+               "X y" = "Inv", "x Y" = "Inv", "y X" = "Inv", "Y x" = "Inv",
+               "x y" = "Flp", "Y X" = "Flp")
+  set.seed(1)
+  sims <- loadSimulations(60)
+  all4 <- concatenateArrangements(allSignedArrangements(4))
+  gb <- combineObjects(c(sims, lapply(sims[1:4], \(g) withStrandedBridges(adjacent(g))),
+                         list(all4, jitterGaps(all4))))
+  tseq <- as.character(seqnames(gb))
+  last <- c(tseq[-1] != tseq[-length(gb)], TRUE)   # Last range of each target sequence
+  for (tol in c(Inf, 15)) {
+    name <- bruteWindowNames(gb, 2, tol)
+    expected <- unname(classOf[name])
+    expected[is.na(name)] <- "Scr"
+    expected[last] <- "Bnd"
+    expect_equal(as.character(flagPairs(gb, tol = tol)$pairs), expected)
+  }
+  expect_setequal(as.character(flagPairs(gb)$pairs), c("Col", "Inv", "Flp", "Scr", "Bnd"))
+})
+
+test_that("the strand of the query ranges is ignored", {
+  set.seed(1)
+  all4 <- concatenateArrangements(allSignedArrangements(4))
+  expect_identical(flagPairs(randomQueryStrands(all4))$pairs, flagPairs(all4)$pairs)
+})
+
+test_that("short objects have all the levels", {
+  lv <- c("Col", "Inv", "Flp", "Scr", "Bnd")
+  expect_identical(flagPairs(exampleInversion[0])$pairs, factor(character(0), levels = lv))
+  expect_identical(flagPairs(exampleInversion[1])$pairs, factor("Bnd", levels = lv))
+})

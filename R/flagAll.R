@@ -6,9 +6,11 @@
 #' @param gb A `GBreaks` object.
 #'
 #' @section Unstranded ranges (experimental):
-#' On ranges of the `*` strand, a range can be both colinear with the next
-#' one and the start of a payload region of [`flagTranslocations()`]; it is
-#' then flagged as colinear.  This behaviour may change in future versions.
+#' When adjacency on the _query_ genome is ambiguous, on ranges of the `*`
+#' strand or when _query_ ranges overlap, a range can be both colinear with
+#' the next one and the start of a payload region of [`flagTranslocations()`];
+#' it is then flagged as colinear.  This behaviour may change in future
+#' versions.
 #'
 #' @return Returns the `GBreaks` object with an extra `flag` metadata column.
 #'
@@ -37,10 +39,12 @@ flagAll <- function (gb) {
   gb$flag[Inv] <- "Inv"
 
   Tra <- flagTranslocations(gb)$tra |> decode()
-  # Unstranded ranges (experimental): adjacency is tested in both directions,
-  # so that a range can be colinear with the next one and also start a
-  # payload region.  Colinearity takes precedence.
-  Tra[Tra & decode(strand(gb)) == "*" & !is.na(gb$flag)] <- FALSE
+  # When adjacency is ambiguous, a range can be colinear with the next one and
+  # also start a payload region: unstranded ranges are tested in both
+  # directions (experimental), and when query ranges overlap, precede() (used
+  # for colinearity) and follow() (used on the minus strand for payload
+  # regions) can point to different ranges.  Colinearity takes precedence.
+  Tra[Tra & !is.na(gb$flag)] <- FALSE
   stopifnot(all(is.na(gb$flag[Tra])))
   gb$flag[Tra] <- "Tra"
 
