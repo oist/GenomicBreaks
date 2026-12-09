@@ -98,7 +98,13 @@ GitHub Actions currently only builds/deploys the pkgdown site
   significantly reduce speed and readability: keep data in the `GBreaks`
   object and use accessors (`start()`, `width()`, `strand()`, `seqnames()`)
   and functions such as `distance()`, rather than plain vectors copied out of
-  the object.
+  the object.  This also holds for intermediate structures: a table with one
+  row per range is a `DataFrame`, and per-range vectors are `List` columns
+  (`IntegerList`, `FactorList`...), as in `arrangementLookAhead()`.  For
+  speed, compute on the unlisted values of a `CompressedList` (`unlist()`
+  costs nothing) and unlist each column once: on small objects, each S4
+  call (`$` on a `DataFrame`, `relist()`, `all()` on a `List`) costs 0.2 to
+  2 ms, which adds up in simulations made of many small objects.
 - **Recursive dispatch** (preferred style): a method for an object that
   contains other objects unwraps it, calls the same generic on each part,
   which dispatches again to the method of that part's class, and puts the
@@ -144,8 +150,10 @@ GitHub Actions currently only builds/deploys the pkgdown site
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
 - **Look-ahead coding pattern** (written once in `arrangementLookAhead()` and
-  `matchArrangement()`, `R/flagArrangements.R`; `flagTranslocations()` still
-  writes it out):
+  `matchArrangements()`, `R/flagArrangements.R`; `flagTranslocations()` still
+  writes it out by hand, as below; in the matcher, the values of ranges `i` to
+  `i + w - 1` are the row `i` of a `DataFrame` of `List` columns, built with
+  `extractList(x, IRanges(seq_len(n), width = w))`):
   - `qnext0 <- precedeZW(gb$query) - seq_along(gb$query)` is the offset, in
     _target_ order, of the range that range `i` immediately precedes on the
     _query_; `qnextK <- c(tail(qnext0, -K), NA, ...)` is the same for range

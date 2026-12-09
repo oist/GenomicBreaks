@@ -14,6 +14,23 @@ test_that("arrangements are named and read on the other strand", {
   expect_equal(arrangementName(otherStrandArrangement(c(1, 4, -2, -3, 5))), "y a C B x")
 })
 
+test_that("the look-ahead values are a DataFrame of windows", {
+  # X b c A Y: the query reads X B C A Y, and B and C are on the minus strand.
+  la <- arrangementLookAhead(exampleDoubleInversion1, 5)
+  expect_s4_class(la, "DataFrame")
+  expect_equal(nrow(la), 5)
+  expect_s4_class(la$qnext,  "IntegerList")
+  expect_s4_class(la$qgap,   "IntegerList")
+  expect_s4_class(la$tgap,   "IntegerList")
+  expect_s4_class(la$strand, "FactorList")
+  expect_equal(la$qnext[[1]], c(2L, 3L, 1L, -2L, NA))
+  expect_equal(la$qnext[[2]], c(3L, 1L, -2L, NA, NA))  # Padded past the end
+  expect_equal(as.character(la$strand[[1]]), c("+", "+", "-", "-", "+"))
+  expect_equal(la$qgap[[1]], c(9L, 9L, 9L, 9L, NA))
+  expect_equal(la$tgap[[1]], c(9L, 9L, 9L, 9L, NA))     # NA: last of the sequence
+  expect_equal(la$sameSeq, c(TRUE, NA, NA, NA, NA))
+})
+
 test_that("the matcher finds the bundled double inversions", {
   for (gb in list(exampleDoubleInversion1, exampleDoubleInversion2,
                   exampleDoubleInversion3, exampleDoubleInversion4))
