@@ -534,6 +534,45 @@ removed: `flagInversions()`, `flagDoubleInversions()`,
   `coa$flag == "Inv"` by `findSVs()` and `sv$type == "Inv"`, as in the
   template.
 
+### Deferred: regions between colinear flanks (2026-12-10)
+
+The user asked about a concept between _bridge region_ and _breakpoint
+region_: in the patterns `X ... Y`, the unaligned regions between the ranges
+could be stored as `GBreaks` objects, replacing the `tbreaks` and `qbreaks`
+columns of `findSVs()` by a `GRangesList` of `GBreaks` (or a `GBreaksList`
+class).
+
+- Junction gaps do not pair one to one.  A window of `w` ranges has `w - 1`
+  junctions on each genome, which can be paired by position in the direction
+  of the flanks (`tbreaks` and `qbreaks` are each sorted along their genome,
+  so their orders are opposite when the flanks are on the minus strand).
+  Only the outer pairs share an end (the end of `X`, the start of `Y`): in
+  `Twi a b`, the _target_ junction `A|B` joins the end of `A` to the start of
+  `B`, and the _query_ junction `a|b` the start of `A` to the end of `B`.  In
+  the breakpoint graph, the junctions of a window lie on cycles, where no
+  pairing is canonical.  For transpositions the counts differ: the site has
+  one _target_ junction (`X|Y`) and two _query_ junctions (`X|A`, `A|Y`), the
+  payload region two and one.
+- What pairs one to one is the region between two flanks that are colinear
+  on both genomes, from the end of `X` to the start of `Y` on each genome.
+  It maps the two genomes like a bridge region, but contains the rearranged
+  ranges and the breakpoints of one structural variant: it is the bridge
+  region that `X` and `Y` have once these ranges are removed.  Windows have
+  one, equal to `range(tbreaks)` paired with `range(qbreaks)`; transpositions
+  up to two, the payload region (_target_ `U...V` with _query_ `U|V`) and the
+  site (_target_ `X|Y` with _query_ `X...Y`), which also tells which
+  junctions belong to which place.
+- Storage needs no new class: `splitAsList()` and `relist()` of a `GBreaks`
+  object give a `CompressedGRangesList` whose elements are `GBreaks` objects
+  with their `query` column, and `unlist()` gives a `GBreaks` object.  A
+  `GBreaksList` class would only add a validity guarantee and list methods
+  such as `swap()`.
+
+Decision (user, 2026-12-10): add a column of these regions to `findSVs()`,
+keeping `tbreaks` and `qbreaks`, when an application needs it.  Names
+considered: _rearranged region_ (parallel to _bridge region_) and _pattern
+region_.
+
 ### Known issues
 
 **Flags and positions depend on the row order.**  The flags of `flagPairs()`
