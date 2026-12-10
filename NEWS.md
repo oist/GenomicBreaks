@@ -161,6 +161,16 @@
    than `step`, including empty ones (#69).  Its `GBreaks` method sets its two
    columns in one assignment (3.7 s to 1.2 s on 2.26 million ranges), and no
    longer removes a `dist` column from the _query_ ranges.
+ * New `alignmentDepth()` and `droppedAlignments()` functions (experimental),
+   for the alignments that were not reduced to one-to-one (many-to-one,
+   one-to-many or many-to-many).  `alignmentDepth()` reports, on each genome,
+   the mean number of such alignments that cover each range of a `GBreaks`
+   object (alignments, structural variants, windows, bridge regions): above
+   1, the range has other copies in the other genome; at 0, an unaligned
+   region has no similar sequence there.  `droppedAlignments()` returns the
+   many-to-one alignments that are absent from the one-to-one object, and
+   tells for each of them whether another copy was kept, at which distance
+   and on which strand.
  * `load_genomic_breaks()` reads MAF files about a hundred times faster, with
    the same result: the reader no longer copies its vectors at each
    alignment, nor makes one R string per base to count the matches (0.4 s

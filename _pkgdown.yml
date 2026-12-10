@@ -42,6 +42,10 @@ reference:
     - structuralVariantPatterns
     - zoomOn
     - flagPairs
+  - title: Many-to-one alignments
+    desc: Functions that use alignments that were not reduced to one-to-one (experimental).
+  - contents:
+    - has_concept("Many-to-one functions")
   - title: Bioconductor API functions
     desc: Functions that provide compatibility with GRanges, etc.
   - contents:

@@ -1321,6 +1321,107 @@ to the user, not to the repository.
   be told from the object alone, it needs the sequences or the alignments
   before the reduction to one-to-one.
 
+### Many-to-one alignments: depth and dropped alignments (2026-12-10, prototype)
+
+The user asked to explore how the alignments made before the reduction to
+one-to-one can detect copy-number differences, flag the repeat copies that
+receive many alignments, and give what other pipelines report.  Branch
+`many_to_one`, based on `triple_inversions`.  Everything here is
+experimental; names can change.
+
+- Alignments made in the session, as `BreakpointsData` holds one-to-one
+  alignments only: LAST 1542 with the commands of nf-core/pairgenomealign
+  3.0.4 (`conf/modules.config`; the release uses LAST 1652), seed RY4,
+  OKI2018.I69 against KUM.M3.7f (same lineage) and OSKA2016v1.9 (other
+  lineage), in both directions.  Default path: `lastal --split-f=MAF+` gives
+  many-to-one (m2o), `last-split --reverse -m1e-5` one-to-one (o2o).  Path of
+  `--m2m`: many-to-many (m2m), `last-split -m1e-5` (another m2o, filtered on
+  `mismap`), `last-split --reverse -m1e-5` of m2m (one-to-many, o2m) and of
+  that m2o (another o2o).  About one minute per pair, direction and path.
+- Which genome is used once: in m2o each base of the _query_ genome is
+  aligned at most once and a base of the _target_ genome up to 18 to 74
+  times; in o2m the opposite.  `docs/output.md` of the pipeline says of m2o
+  that "regions of the target genome are matched at most once by the query
+  genome".  So the depth of m2o on the _target_ genome counts the regions of
+  the _query_ genome whose best match is there (more copies in the _query_
+  genome); o2m, or the m2o of the run with the genomes exchanged, gives the
+  copies in the _target_ genome; m2m counts all similar sequences.
+- `alignmentDepth(gb, m)` (`R/alignmentDepth.R`): adds `tdepth` and `qdepth`,
+  the mean number of ranges of `m` that cover each range of `gb` on each
+  genome, as the sum of the shared bases (`findOverlaps()`, `pintersect()`)
+  divided by the width; `NA` for a width of zero.  `gb` can hold alignments,
+  structural variants, windows or bridge regions.  When `gb` has `tbreaks`
+  and `qbreaks` columns, the breakpoint regions within a range are left out
+  (`psetdiff()`), which matters for windows: the range of a structural
+  variant already excludes its own breakpoint regions.  A mean hides partial
+  copies; a fraction of the range above a depth was used in the exploration
+  scripts and could become an argument.
+- `droppedAlignments(m, gb)`: the alignments of `m` that no range of `gb`
+  overlaps on both genomes on the same strand, with `covered` (fraction of
+  the _target_ range aligned in `gb`, that is, another copy was kept),
+  `kept` (position in `gb` of the range that covers most of it), `qdist`
+  (distance to it on the _query_ genome, `NA` on another sequence) and
+  `inverted`.  The first version required the range of `gb` to be within the
+  alignment of `m` on both genomes: exact for m2o and the o2o reduced from
+  it, wrong for o2m, whose alignments are cut at other places than those of
+  the o2o (most were then reported as dropped).  Overlap on both genomes
+  gives the same counts for m2o, since no other alignment of m2o overlaps a
+  one-to-one range on the _query_ genome, and works for a swapped o2m.
+  Alignments that were only shortened are not reported.  `swap()` does not
+  keep the columns.
+- Both functions give the two objects the same sequence levels before
+  comparing them (`sameSeqlevels()`): MAF files name only the sequences that
+  are aligned, so two files of one pair differ, and each comparison warned.
+  They warn when no sequence name is common on a genome.
+- `readMAF()` (`src/readMaf.cpp`): `std::vector` instead of `push_back()` on
+  Rcpp vectors, which copies the vector each time, and a loop over the
+  characters instead of two `CharacterVector` of one string per base to
+  count the matches.  Identical lists on four files; 0.3 to 0.4 s instead of
+  26 to 50 s for the three files of one pair (30,714 to 45,194 alignments).
+  The m2m file of the other pair (120,581 alignments, 210 MB) had taken
+  several minutes.  The `mismap` of the `a` lines is still not read.
+- Checks: 62 expectations (`test-alignmentDepth.R`), among which the
+  agreement with `coverage()` on random ranges and the symmetry under
+  `swap()`.  On the real alignments, the depth of every one-to-one alignment
+  is 1 or more on the _target_ genome in its m2o and exactly 1 on the
+  _query_ genome, and `droppedAlignments()` gives the counts obtained
+  outside the package from the LAST tabular files (14,905 of 31,304
+  alignments within a lineage, 6,160 of 36,853 between).
+- What the reduction removes: 7.1 Mb of the _query_ genome within a lineage
+  (11 %) and 2.9 Mb between lineages (5 %).  Dropped alignments of which
+  another copy is kept: 9,047 and 1,800 (kept copy on another sequence for
+  7,329 and 1,232; within 10 kb for 524 and 108, of which 161 and 11 on the
+  other strand).  No copy kept: 5,858 and 4,360; 70 % and 68 % of these
+  share their _target_ range with other alignments of m2o (copies that are
+  equally good), and 90 % and 35 % have a _query_ range that aligns to
+  several places of the _target_ genome in m2m.
+- Structural variants (`iterateSVs()` on the o2o made here) with a mean
+  depth of 1.5 or more, in m2o on the _target_ genome or o2m on the _query_
+  genome, then in m2m on either genome.  Between lineages: `Inv` 1.3 % and
+  1.8 % (716), inversions of `Twi a b` 1.3 % and 1.3 % (226), `Tra` 19.3 %
+  and 27.7 % (689).  Within a lineage: `Inv` 13.2 % and 48.1 % (129), `Twi`
+  12.5 % and 50.0 % (8), `Tra` 59.1 % and 94.7 % (2,392).  On the ranges of
+  the previous section, the m2m flag (half of the range at a depth of 2 or
+  more) and the sequence searches agree for 98.5 % of the inverted ranges
+  between lineages and 89 to 90 % of the moved ranges.
+- Repeats: one-to-one alignments with a depth of 5 or more in m2o are
+  annotated repeats for 82 % within a lineage (81 alignments; 17.5 % of all
+  alignments are).  Segments with extra copies in the _query_ genome: 5,285
+  within a lineage (2.6 Mb; half annotated repeats, 21 % coding) and 1,287
+  between (0.8 Mb; 7 % repeats, 66 % coding).
+- Unaligned regions of the _target_ genome with an alignment in m2m: 65 %
+  of the bases of the breakpoint regions and 50 % of those of the bridge
+  regions within a lineage; 11.5 % and 4.6 % between lineages.
+- Pipeline: the default run does not publish its m2o (`publishDir` disabled
+  for `ALIGNMENT_LASTAL_M2O`); `--m2m` publishes m2m, m2o and o2m, with an
+  m2o filtered on `mismap` (24,592 alignments instead of 31,304) and an o2o
+  that differs from the default one (0.2 to 0.4 % more _target_ bases).
+- Not done (the user decides): reading `mismap` into a column, which
+  changes the objects loaded from every MAF file; a function that returns
+  the segments with extra copies and their number; an argument of
+  `findSVs()` or `iterateSVs()` that takes the many-to-one alignments;
+  a vignette; publishing the default m2o in the pipeline.
+
 ### Deferred: regions between colinear flanks (2026-12-10)
 
 The user asked about a concept between _bridge region_ and _breakpoint

@@ -69,6 +69,7 @@ Collate:
     'T92_distance.R'
     'TN93_distance.R'
     'align_scaf_plot_2.R'
+    'alignmentDepth.R'
     'bp_heatmap.R'
     'bp_pair_analysis.R'
     'breakpointGraph.R'

@@ -24,6 +24,7 @@ export(able_index)
 export(abu_index)
 export(albert_index)
 export(align_scaf_plot_2)
+export(alignmentDepth)
 export(baker_index)
 export(bp_heatmap)
 export(bp_pair_analysis)
@@ -34,6 +35,7 @@ export(cleanGaps)
 export(coalesce_contigs)
 export(correlation_index)
 export(dist2next)
+export(droppedAlignments)
 export(feature_coverage)
 export(findSVs)
 export(findWindows)
@@ -184,6 +186,7 @@ importFrom(igraph,
 importFrom(methods,
   as,
   callNextMethod,
+  is,
   new,
   setClass
 )
