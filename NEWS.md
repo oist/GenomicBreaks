@@ -161,6 +161,10 @@
    than `step`, including empty ones (#69).  Its `GBreaks` method sets its two
    columns in one assignment (3.7 s to 1.2 s on 2.26 million ranges), and no
    longer removes a `dist` column from the _query_ ranges.
+ * `load_genomic_breaks()` reads MAF files about a hundred times faster, with
+   the same result: the reader no longer copies its vectors at each
+   alignment, nor makes one R string per base to count the matches (0.4 s
+   instead of 50 s for a many-to-many alignment of 45,194 blocks and 88 MB).
 
 # GenomicBreaks 0.25.0
 

@@ -5,6 +5,9 @@
 #include "mcf_zstream.h"
 #include <string>
 #include <cctype> // for std::toupper
+#include <algorithm> // for std::min
+#include <sstream>
+#include <vector>
 
 using namespace Rcpp;
 
@@ -33,19 +36,21 @@ void toUpperAscii(std::string &str) {
 //' @useDynLib GenomicBreaks, .registration = TRUE
 // [[Rcpp::export]]
 Rcpp::List readMAF (std::string inputFileName) {
-  Rcpp::CharacterVector seqnames1;
-  Rcpp::CharacterVector seqnames2;
-  Rcpp::IntegerVector seqlengths1;
-  Rcpp::IntegerVector seqlengths2;
-  Rcpp::CharacterVector strand1;
-  Rcpp::CharacterVector strand2;
-  Rcpp::IntegerVector scores;
-  Rcpp::IntegerVector start1;
-  Rcpp::IntegerVector start2;
-  Rcpp::IntegerVector length1;
-  Rcpp::IntegerVector length2;
-  Rcpp::IntegerVector matches; // Number of matches (case-insensitive)
-  Rcpp::IntegerVector aLength; // Alignment length
+  // Standard vectors grow in amortised constant time, whereas push_back() on
+  // Rcpp vectors copies the whole vector each time.
+  std::vector<std::string> seqnames1;
+  std::vector<std::string> seqnames2;
+  std::vector<int> seqlengths1;
+  std::vector<int> seqlengths2;
+  std::vector<std::string> strand1;
+  std::vector<std::string> strand2;
+  std::vector<int> scores;
+  std::vector<int> start1;
+  std::vector<int> start2;
+  std::vector<int> length1;
+  std::vector<int> length2;
+  std::vector<int> matches; // Number of matches (case-insensitive)
+  std::vector<int> aLength; // Alignment length
 
   std::string linetype;
   std::string seqname;
@@ -97,26 +102,27 @@ Rcpp::List readMAF (std::string inputFileName) {
       // Compute the number of matches in the alignment
       toUpperAscii(seq1);
       toUpperAscii(seq2);
-      Rcpp::CharacterVector seq1Vec(seq1.begin(),seq1.end());
-      Rcpp::CharacterVector seq2Vec(seq2.begin(),seq2.end());
-      auto matchesVec(seq1Vec == seq2Vec);
-      int match(sum(matchesVec));
+      int match = 0;
+      std::size_t n = std::min(seq1.length(), seq2.length());
+      for (std::size_t i = 0; i < n; ++i) {
+        if (seq1[i] == seq2[i]) ++match;
+      }
       matches.push_back(match);
       aLength.push_back(seq1.length());
     }
   }
-  Rcpp::List outputList = Rcpp::List::create(Named("seqnames1") = seqnames1,
-                                             Named("seqlengths1") = seqlengths1,
-                                             Named("start1") = start1,
-                                             Named("length1") = length1,
-                                             Named("seqnames2") = seqnames2,
-                                             Named("seqlengths2") = seqlengths2,
-                                             Named("start2") = start2,
-                                             Named("length2") = length2,
-                                             Named("strand1") = strand1,
-                                             Named("strand2") = strand2,
-                                             Named("scores") = scores,
-                                             Named("matches") = matches,
-                                             Named("aLength") = aLength);
+  Rcpp::List outputList = Rcpp::List::create(Named("seqnames1") = Rcpp::wrap(seqnames1),
+                                             Named("seqlengths1") = Rcpp::wrap(seqlengths1),
+                                             Named("start1") = Rcpp::wrap(start1),
+                                             Named("length1") = Rcpp::wrap(length1),
+                                             Named("seqnames2") = Rcpp::wrap(seqnames2),
+                                             Named("seqlengths2") = Rcpp::wrap(seqlengths2),
+                                             Named("start2") = Rcpp::wrap(start2),
+                                             Named("length2") = Rcpp::wrap(length2),
+                                             Named("strand1") = Rcpp::wrap(strand1),
+                                             Named("strand2") = Rcpp::wrap(strand2),
+                                             Named("scores") = Rcpp::wrap(scores),
+                                             Named("matches") = Rcpp::wrap(matches),
+                                             Named("aLength") = Rcpp::wrap(aLength));
   return outputList;
 }
