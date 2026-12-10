@@ -564,6 +564,22 @@ Later the same day, the user asked to remove `flagPairs()`,
   `bridgeRegions()` against a brute-force definition) and to the windows of
   two ranges of `windowPatterns()` (`test-windowPatterns.R`).
 
+### Views and bridge regions (2026-12-10)
+
+- `zoomOn(gb, region, expand)` (`R/zoomOn.R`) answers the user's request for
+  an easy way to look at a structural variant: it crops `gb` to the rectangle
+  made by the _target_ range and the `query` range of one `GBreaks` range,
+  each extended by `expand` times its width, and cuts the alignments at its
+  borders, in proportion on both genomes, so that the plot functions show
+  the region only.  An alignment must have a part in the region on both
+  genomes: the result holds one pair of sequences, which `plotApairOfChrs()`
+  and `makeOxfordPlots()` take without further arguments.  Consequence: the
+  flanks of a transposition, which are
+  elsewhere on one genome, are not shown unless the two places are close.
+  `slidingWindow()` has its own cutting code (_target_ side only), left
+  unchanged.  Not done: `makeOxfordPlots()` shows no coordinates on a zoomed
+  object (its axes only mark sequence boundaries).
+
 ### Deferred: regions between colinear flanks (2026-12-10)
 
 The user asked about a concept between _bridge region_ and _breakpoint

@@ -70,7 +70,8 @@ exampleJustAClown
 Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
-\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \author{
 Charles Plessy

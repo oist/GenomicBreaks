@@ -52,6 +52,7 @@ Other modifier functions:
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},
 \code{\link[=reverse]{reverse()}},
 \code{\link[=splitSeqLevel]{splitSeqLevel()}},
-\code{\link[=swap]{swap()}}
+\code{\link[=swap]{swap()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \concept{modifier functions}

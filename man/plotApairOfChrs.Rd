@@ -69,7 +69,8 @@ Other plot functions:
 Other Structural variants:
 \code{\link{StructuralVariants}},
 \code{\link[=findSVs]{findSVs()}},
-\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \author{
 Charles Plessy

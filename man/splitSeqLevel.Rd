@@ -40,7 +40,8 @@ Other modifier functions:
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},
 \code{\link[=reverse]{reverse()}},
-\code{\link[=swap]{swap()}}
+\code{\link[=swap]{swap()}},
+\code{\link[=zoomOn]{zoomOn()}}
 
 Other scaffolding functions:
 \code{\link[=flipStrandNames]{flipStrandNames()}},

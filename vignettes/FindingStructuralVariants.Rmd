@@ -252,6 +252,30 @@ of the structural variants of the first one, and can contain their blocks.  Here
 region of the second inversion on the _query_ genome spans block 8, which was
 moved between blocks 1 and 6, where that inversion has its breakpoint.
 
+## Looking at a structural variant
+
+The structural variants of the later iterations are found in objects from
+which blocks were removed.  `zoomOn()` extracts the region of a structural
+variant from any object, for instance the original one, with some of its
+surroundings: `expand` is the width added on each side, as a multiple of the
+width of the structural variant.  The blocks that cross the borders of the
+region are cut there.  The widest structural variant is the one with the
+highest `score`:
+
+```{r zoom}
+widest <- sv[which.max(score(sv))]
+widest
+zoomOn(gb, widest, expand = 0.5)
+zoomOn(gb, widest, expand = 0.5) |>
+  plotApairOfChrs(main = "The second inversion, in the original object")
+```
+
+The region shows the second inversion between its flanks, blocks 1 and 7, with
+the first inversion inside it, and block 8, which was moved between block 1
+and the inversion on the _query_ genome.  With a smaller `expand`, block 1
+would be out of the region on the _query_ genome, where block 8 separates it
+from the inversion.
+
 ## Limitations
 
 - Colinear neighbours hide patterns: coalesce the object before calling

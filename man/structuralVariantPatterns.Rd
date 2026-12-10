@@ -90,7 +90,8 @@ findSVs(gb)
 Other Structural variants:
 \code{\link{StructuralVariants}},
 \code{\link[=findSVs]{findSVs()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \author{
 Charles Plessy; Claude Opus 5.5 (Anthropic), prompted by Charles

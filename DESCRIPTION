@@ -124,4 +124,5 @@ Collate:
     'wholeGenomeClassification.R'
     'windowPatterns.R'
     'zipWithNext.R'
+    'zoomOn.R'
 Config/roxygen2/version: 8.1.1

@@ -203,7 +203,8 @@ sv[order(score(sv), decreasing = TRUE)]
 Other Structural variants:
 \code{\link{StructuralVariants}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
-\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \author{
 Claude Opus 5.5 (Anthropic), prompted by Charles Plessy

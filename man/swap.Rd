@@ -37,6 +37,7 @@ Other modifier functions:
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},
 \code{\link[=reverse]{reverse()}},
-\code{\link[=splitSeqLevel]{splitSeqLevel()}}
+\code{\link[=splitSeqLevel]{splitSeqLevel()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \concept{modifier functions}

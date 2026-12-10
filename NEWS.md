@@ -15,6 +15,11 @@
    structural variants that contain others.  The `score` of a structural
    variant is its width on the _target_ genome.  The new vignette _Finding
    structural variants_ explains the approach.
+ * New `zoomOn()` function, which subsets a `GBreaks` object to a region of
+   both genomes, such as a structural variant and its surroundings, and cuts
+   the alignments at the borders of the region, so that the plot functions
+   show the structural variant in the alignments in which it was found, or in
+   the original ones.
  * New `structuralVariantPatterns()` function, which lists the 30 patterns
    that `findSVs()` matches in windows of consecutive ranges.  26 of them are
    patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,

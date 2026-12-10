@@ -39,6 +39,7 @@ reference:
   - contents:
     - findSVs
     - structuralVariantPatterns
+    - zoomOn
   - title: Bioconductor API functions
     desc: Functions that provide compatibility with GRanges, etc.
   - contents:
