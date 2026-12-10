@@ -149,14 +149,16 @@ gb |> subsetByOverlaps(GBreaks( target = GRanges("chrI:200000-240000")
 ## Arms
 
 If the positions of the centromeres are known, an annotation file can be
-crafted to indicate the coordinates of the short and long arms, and the
-function `flagLongShort()` can be used to transfer this annotation to the
-`GBreaks` object.
+crafted to indicate the coordinates of the short and long arms, and
+`findOverlaps()` can transfer this annotation to the `GBreaks` object.  With
+`select = "first"`, an alignment that overlaps both arms takes the first one.
 
 ```{r}
 annot <- GRanges(c("chrI:1-151465", "chrI:151582-230218"))
 annot$Type <- c("short", "long")
-flagLongShort(gb, annot)
+arms <- gb
+arms$Arm <- annot$Type[findOverlaps(arms, annot, select = "first")]
+arms
 ```
 
 ## Measures of distance

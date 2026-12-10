@@ -5,8 +5,7 @@ test_that("zero-width bridges are colinear with their flanks", {
                   withStrandedBridges(exampleColinear3),
                   withStrandedBridges(reverse(exampleColinear3, query = TRUE) |> sort(ignore.strand = TRUE)))) {
     expect_true(any(width(gb) == 0))
-    expect_equal(as.vector(flagColinearAlignments(gb)$colinear), c(TRUE, TRUE, TRUE, TRUE, FALSE))
-    expect_equal(as.character(flagPairs(gb)$pairs), c("Col", "Col", "Col", "Col", "Bnd"))
+    expect_equal(colinearWithNext(gb), c(TRUE, TRUE, TRUE, TRUE, FALSE))
     expect_length(findSVs(gb), 0)
     expect_length(coalesce_contigs(gb), 1)
   }
@@ -18,16 +17,11 @@ test_that("mapped regions of width zero on one genome are colinear with their fl
   zeroOnTarget <- GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:190-189:*", "chrA:190-279:+")),
                           query  = GRanges(c("chrB:100-189",   "chrB:190-199",   "chrB:200-289")))
   for (gb in list(zeroOnQuery, zeroOnTarget)) {
-    expect_equal(as.vector(flagColinearAlignments(gb)$colinear), c(TRUE, TRUE, FALSE))
-    expect_equal(as.character(flagPairs(gb)$pairs), c("Col", "Col", "Bnd"))
+    expect_equal(colinearWithNext(gb), c(TRUE, TRUE, FALSE))
   }
 })
 
-test_that("zero-width bridges change neither the flags nor the structural variants", {
-  flags <- function(gb) {
-    data.frame(col = as.vector(flagColinearAlignments(gb)$colinear),
-               pairs = as.character(flagPairs(gb)$pairs))
-  }
+test_that("zero-width bridges change neither colinearity nor the structural variants", {
   # The structural variants, without their positions in the object
   svs <- function(gb) {
     sv <- findSVs(gb)
@@ -38,17 +32,16 @@ test_that("zero-width bridges change neither the flags nor the structural varian
   nSVs <- 0
   for (gb in loadSimulations(8)) {
     gb <- adjacent(gb)
-    ref <- flags(gb)
+    ref <- colinearWithNext(gb)
     refSVs <- svs(gb)
     nSVs <- nSVs + length(refSVs)
     for (b in list(withBridges(gb), withStrandedBridges(gb))) {
       isBridge <- width(b) == 0
       expect_equal(sum(!isBridge), length(gb))
-      fb <- flags(b)
-      expect_equal(fb[!isBridge, ], ref, ignore_attr = TRUE)
+      cb <- colinearWithNext(b)
+      expect_equal(cb[!isBridge], ref)
       # Bridges are colinear with the next range.
-      expect_true(all(fb$col[isBridge]))
-      expect_true(all(fb$pairs[isBridge] == "Col"))
+      expect_true(all(cb[isBridge]))
       expect_equal(svs(b), refSVs)
       expect_equal(as.character(coalesce_contigs(b)), as.character(coalesce_contigs(gb)))
     }

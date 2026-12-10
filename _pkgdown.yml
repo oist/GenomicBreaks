@@ -39,11 +39,6 @@ reference:
   - contents:
     - findSVs
     - structuralVariantPatterns
-  - title: Flags and filters
-    desc: Functions to flag patterns of alignments and filter them.
-  - contents:
-    - starts_with("flag")
-    - starts_with("filter")
   - title: Bioconductor API functions
     desc: Functions that provide compatibility with GRanges, etc.
   - contents:

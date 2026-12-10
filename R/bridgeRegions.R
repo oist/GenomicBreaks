@@ -42,12 +42,16 @@
 #' @export
 
 bridgeRegions <- function(gb) {
-  # Collect colinear regions and discard the rest
+  # Collect colinear regions and discard the rest: each range that is
+  # colinear with the next one, and that next one
   gb <- sort(gb, ignore.strand = TRUE)
-  colinearRegions <- filterColinearRegions(flagColinearAlignments(gb), rename = FALSE)
+  colinear <- colinearWithNext(gb)
+  inPair   <- colinear | c(FALSE, head(colinear, -1))
+  colinearRegions <- gb[inPair]
+  colinear <- colinear[inPair]
   if (length(colinearRegions) == 0) return (colinearRegions)
   # Turn the runs of [(TRUE)n, FALSE]n into indices identifying each colinear region
-  idx <- c(0, head(cumsum(!colinearRegions$colinear), -1))
+  idx <- c(0, head(cumsum(!colinear), -1))
   # Split into a GRangesList
   gbl <- split(colinearRegions, idx)
   # Collect gap ranges in the target and query genomes of each colinear regions.

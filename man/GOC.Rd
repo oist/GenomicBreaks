@@ -52,10 +52,7 @@ Other Colinearity functions:
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=chain_contigs]{chain_contigs()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=dist2next]{dist2next()}},
-\code{\link[=filterColinearRegions]{filterColinearRegions()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
-\code{\link[=flagPairs]{flagPairs()}}
+\code{\link[=dist2next]{dist2next()}}
 
 Other Similarity indexes:
 \code{\link[=F81_distance]{F81_distance()}},

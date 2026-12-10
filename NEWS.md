@@ -33,33 +33,27 @@
    the remove functions and `flipInversions()`.  The flags were on the first
    range of each window (the left flank of an inversion, or the range before
    a moved range), so that the widths of the flagged ranges were not those of
-   the structural variants; `findSVs()` reports the rearranged ranges.  For
-   colinearity, which `flagAll()` also flagged, use `flagColinearAlignments()`
-   or `flagPairs()`.
+   the structural variants; `findSVs()` reports the rearranged ranges.
+ * **Breaking change:** `flagColinearAlignments()`, `filterColinearRegions()`,
+   `flagPairs()` and `flagLongShort()` are removed.  `coalesce_contigs()`
+   merges the runs of colinear ranges and `bridgeRegions()` maps the unaligned
+   regions between colinear ranges; the pair classes of `flagPairs()` have no
+   replacement.  `flagLongShort()` transferred an annotation of chromosome
+   arms, which `findOverlaps()` does (see the vignette _GenomicBreaks_); its
+   labels were wrong when the ranges of the object reached the arms in another
+   order than that of the annotation.
  * The _Count Features_ R Markdown template uses `findSVs()`: its
    `inverted_width_target` and `translocated_width_target` statistics now
    measure the inverted and moved ranges, instead of the ranges before them,
    which `flagAll()` flagged.
  * `inv2UCSCData()` finds the inversions with `findSVs()`.
- * **Breaking change:** `flagColinearAlignments()` and `flagPairs()` classify
-   each pair of consecutive ranges by the name of the window that it forms:
-   `X Y` and `y x` are colinear (`Col`), `X y`, `x Y`, `y X` and `Y x` are
-   inversions (`Inv`), and `x y` and `Y X` are flips (`Flp`).  For
-   `flagColinearAlignments()`, this means that the strand of the _query_
-   ranges is ignored, that a pair with ranges on the `*` strand is colinear
-   when one reading of their strand makes it colinear, as in `flagPairs()`
-   (an unstranded range followed in reverse order by a range on the plus
-   strand, or in the same order by a range on the minus strand, is no longer
-   colinear), and that with `details = TRUE` it adds a `colinearPattern`
-   column instead of `tfoll`, `qfoll`, `tprev`, `qprev`, `t_col`, `q_col`,
-   `tdist` and `qdist`.  `flagPairs()` takes a `tol` argument, gives the same
-   classes except when _query_ ranges overlap, and returns all five factor
-   levels for objects of one range.
- * **Breaking change:** `flagColinearAlignments()` and `flagPairs()` take the
-   arguments `(gb, tol = Inf, details = FALSE)` and stop on unsorted objects.
-   `flagColinearAlignments()` loses its `minwidth` argument, and no longer
-   sorts its input nor drops ranges.  With `details = TRUE`, `flagPairs()`
-   adds the name of each window of two ranges (`pairsPattern`).
+ * `bridgeRegions()` finds colinear ranges with the pattern matcher of
+   `findSVs()` (windows of two ranges that read `X Y` or `y x`).  It ignores
+   the strand of the _query_ ranges, and a pair with a range on the `*`
+   strand is colinear when one reading of its strand makes it colinear: an
+   unstranded range followed in reverse order by a range on the plus strand,
+   or in the same order by a range on the minus strand, is no longer
+   colinear.  The results also differ when _query_ ranges overlap.
  * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
    returns only the columns of its own computation.
  * `coalesce_contigs()` finds colinear ranges with the pattern matcher of

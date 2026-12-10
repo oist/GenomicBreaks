@@ -71,8 +71,8 @@ makeOxfordPlots(coa, col = 'strand') + ggtitle(params$alnFile)
 We divide the genome into four categories: _isolated alignments_, _breakpoint
 regions_, _colinear alignments_ and _bridge regions_.
 
-_Colinear alignments_ are defined by the colinearity relationship computed
-in `?flagColinearAlignments`.  _Bridge regions_ separate alignments that are
+_Colinear alignments_ are the alignments that `?coalesce_contigs` merges with
+their neighbours.  _Bridge regions_ separate alignments that are
 colinear to each other.  _Isolated alignments_ have no colinear counterparts
 and _breakpoint regions_ are the remaining intervals.
    

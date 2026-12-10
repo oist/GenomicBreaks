@@ -29,10 +29,7 @@ Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=dist2next]{dist2next()}},
-\code{\link[=filterColinearRegions]{filterColinearRegions()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
-\code{\link[=flagPairs]{flagPairs()}}
+\code{\link[=dist2next]{dist2next()}}
 }
 \author{
 Charles Plessy

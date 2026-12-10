@@ -55,28 +55,30 @@ names do not matter.
 
 ### Technical details
 
-Remember that the `flagColinearAlignments()` function puts the flag on the first
-member of the pair, ordered by the sequence on the _target_ genome.
+`coalesce_contigs()` merges each run of colinear ranges into one range, so
+that the ranges that it returns show which ranges are colinear, and
+`bridgeRegions()` maps the unaligned regions between colinear ranges.
 
-```{r colinearRegions_flags}
-flagColinearAlignments(exampleColinear)
-flagColinearAlignments(reverse(exampleColinear) |> sort(ignore.strand = TRUE))
+```{r colinearRegions_coalesce}
+coalesce_contigs(exampleColinear)
+coalesce_contigs(reverse(exampleColinear) |> sort(ignore.strand = TRUE))
+bridgeRegions(exampleColinear)
 
 # Note the tolerance window: the ranges are separated by 100 unaligned bases
-flagColinearAlignments(exampleColinear, tol = 100)
-flagColinearAlignments(exampleColinear, tol = 99)
+coalesce_contigs(exampleColinear, tol = 100)
+coalesce_contigs(exampleColinear, tol = 99)
 
 # Strandless mappings can also be colinear
 library("plyranges") |> suppressPackageStartupMessages()
-exampleColinear |> mutate(strand = "*") |> flagColinearAlignments()
-flagColinearAlignments(exampleNotColinear)
+exampleColinear |> mutate(strand = "*") |> coalesce_contigs()
+coalesce_contigs(exampleNotColinear)
 ```
 
 To make some sanity checks against the functions that find structural
 variants, there is also an object containing three colinear mappings.
 
 ```{r colinearRegions_triple}
-flagColinearAlignments(exampleColinear3)
+coalesce_contigs(exampleColinear3)
 ```
 
 ### Limitation
@@ -94,16 +96,15 @@ strand of the second one were reversed.  `findSVs()` reports each of them as a
 structural variant of type `Inv`, on the inverted range.
 
 ```{r inversions}
-exampleInversion |> flagColinearAlignments()
 findSVs(exampleInversion)
 plotApairOfChrs(exampleInversion, main = "An inverted region flanked by colinear regions")
 plotApairOfChrs(reverse(exampleInversion), main = "An inverted region flanked by colinear regions (opposite strands)")
 
 # Removing the inversion restores colinearity
-exampleInversion[-2] |> flagColinearAlignments()
+exampleInversion[-2] |> coalesce_contigs()
 
 # Flipping the inversion restores colinearity
-exampleInversion |> mutate(strand = "+") |> flagColinearAlignments()
+exampleInversion |> mutate(strand = "+") |> coalesce_contigs()
 
 # Note the tolerance window
 findSVs(exampleInversion, tol = 10)

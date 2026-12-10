@@ -1,4 +1,4 @@
-# Pattern matching for findSVs(), flagPairs() and coalesce_contigs()
+# Pattern matching for findSVs(), coalesce_contigs() and bridgeRegions()
 # (internal functions).
 #
 # A _pattern_ describes a window of `w` consecutive ranges in _target_
@@ -149,4 +149,25 @@ windowPatterns <- function(gb, widths, tol = Inf) {
   names <- lapply(widths, \(w) nameWindows(la, w, tol))
   names(names) <- paste0("w", widths)
   DataFrame(names)
+}
+
+# For each range, whether it is colinear with the next range: the window of
+# two ranges that they form reads `X Y` or `y x`.  A range on the `*` strand
+# is read on each strand in turn, and the pair is colinear when one of the
+# readings is (experimental): two unstranded ranges are colinear when they
+# are adjacent in either direction, and an unstranded range and a range on
+# the plus strand when they are adjacent in the same order on both genomes.
+# Ranges of width zero are placed between the two bases that surround them
+# (see precedeZW()).
+
+colinearWithNext <- function(gb, tol = Inf) {
+  if (length(gb) == 0) return(logical(0))
+  la <- windowLookAhead(gb, 2)
+  colinearAs <- function(s) {
+    strand <- unlist(la$strand, use.names = FALSE)
+    strand[strand %in% "*"] <- s
+    la$strand <- relist(strand, la$strand)
+    nameWindows(la, 2, tol) %in% c("X Y", "y x")
+  }
+  colinearAs("+") | colinearAs("-")
 }

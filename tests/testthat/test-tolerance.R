@@ -28,8 +28,8 @@ test_that("dist2next() leaves the metadata of the query ranges unchanged", {
 
 test_that("tol bridges gaps of up to tol bases", {
   # exampleColinear: ranges separated by 100 bases on both genomes
-  expect_true (flagColinearAlignments(exampleColinear, tol = 100)$colinear[1])
-  expect_false(flagColinearAlignments(exampleColinear, tol =  99)$colinear[1])
+  expect_true (colinearWithNext(exampleColinear, tol = 100)[1])
+  expect_false(colinearWithNext(exampleColinear, tol =  99)[1])
   expect_length(coalesce_contigs(exampleColinear, tol = 100), 1)
   expect_length(coalesce_contigs(exampleColinear, tol =  99), 2)
   expect_length(findSVs(exampleInversion, tol = 19), 1)

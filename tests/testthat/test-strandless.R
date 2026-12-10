@@ -80,27 +80,13 @@ test_that("iterateSVs() does not fail on unstranded simulations", {
   }
 })
 
-# flagPairs(): unstranded pairs (experimental), with unchanged factor levels.
+# Colinearity of unstranded ranges (experimental): see also
+# test-colinearity.R.
 
-test_that("flagPairs() classifies pairs of unstranded ranges", {
-  lv <- c("Col", "Inv", "Flp", "Scr", "Bnd")
-  p <- flagPairs(unstrand(exampleColinear3))$pairs
-  expect_equal(levels(p), lv)
-  expect_equal(as.character(p), c("Col", "Col", "Bnd"))
-  expect_equal(as.character(flagPairs(unstrand(exampleInversion))$pairs),     c("Col", "Col", "Bnd"))
-  expect_equal(as.character(flagPairs(unstrand(exampleTranslocation))$pairs), c("Scr", "Scr", "Bnd"))
+test_that("unstranded ranges are colinear when adjacent in either direction", {
+  expect_equal(colinearWithNext(unstrand(exampleColinear3)),     c(TRUE, TRUE, FALSE))
+  expect_equal(colinearWithNext(unstrand(exampleInversion)),     c(TRUE, TRUE, FALSE))
+  expect_equal(colinearWithNext(unstrand(exampleTranslocation)), c(FALSE, FALSE, FALSE))
   # Alignments with their bridge regions
-  p <- flagPairs(withBridges(exampleColinear5))$pairs
-  expect_equal(levels(p), lv)
-  expect_equal(as.character(p), c(rep("Col", 8), "Bnd"))
-})
-
-test_that("flagPairs() leaves undetermined pairs as NA", {
-  # On the query, the unstranded range comes before the plus-strand one: an
-  # inversion or a flip, depending on its unknown orientation.
-  gb <- GBreaks(target = GRanges(c("chrA:100-190:+", "chrA:200-290:*")),
-                query  = GRanges(c("chrB:200-290",   "chrB:100-190")))
-  p <- flagPairs(gb)$pairs
-  expect_equal(levels(p), c("Col", "Inv", "Flp", "Scr", "Bnd"))
-  expect_equal(as.character(p), c(NA, "Bnd"))
+  expect_equal(colinearWithNext(withBridges(exampleColinear5)), c(rep(TRUE, 8), FALSE))
 })

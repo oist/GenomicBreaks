@@ -197,7 +197,6 @@ iterateSVs(exampleNestedInversions)
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
-\code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
 }

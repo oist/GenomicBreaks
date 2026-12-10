@@ -30,11 +30,11 @@ within close proximity on the same strand (user determined).
 Two consecutive ranges are \emph{colinear} when they are consecutive on
 the \emph{query} genome too, in the same orientation: the window that they form
 reads \verb{X Y}, or \verb{y x} on the minus strand, in the notation of
-\code{\link[=flagPairs]{flagPairs()}}.  Gaps wider than \code{tol} on either genome
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}.  Gaps wider than \code{tol} on either genome
 interrupt colinearity, and the strand of the \emph{query} ranges is ignored.
 Each run of colinear ranges becomes one range on each genome, from the
 start of its first range to the end of its last one.  The examples use
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}} to show the adjacency tests.
+\code{precede()} and \code{follow()} to show the adjacency tests.
 }
 \note{
 Fragmented alignments arising from incorrect basecalls, misassembly or
@@ -52,7 +52,7 @@ either direction.  This behaviour may change in future versions.
 }
 
 \examples{
-flagColinearAlignments(exampleColinear3, details = TRUE)
+exampleColinear3
 coalesce_contigs(exampleColinear3)
 
 # Target range [1] precedes target range [2]
@@ -62,7 +62,7 @@ precede(exampleColinear3$query)
 
 # Ranges on the minus strand
 gb2 <- exampleColinear3 |> reverse() |> sort(ignore.strand = TRUE)
-flagColinearAlignments(gb2, details = TRUE)
+gb2
 coalesce_contigs(gb2)
 
 # Target range [1] follows target range [2]
@@ -91,10 +91,7 @@ Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=chain_contigs]{chain_contigs()}},
-\code{\link[=dist2next]{dist2next()}},
-\code{\link[=filterColinearRegions]{filterColinearRegions()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
-\code{\link[=flagPairs]{flagPairs()}}
+\code{\link[=dist2next]{dist2next()}}
 
 Other modifier functions:
 \code{\link[=bridgeRegions]{bridgeRegions()}},

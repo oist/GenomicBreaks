@@ -8,11 +8,11 @@
 #' @details Two consecutive ranges are _colinear_ when they are consecutive on
 #' the _query_ genome too, in the same orientation: the window that they form
 #' reads `X Y`, or `y x` on the minus strand, in the notation of
-#' [`flagPairs()`].  Gaps wider than `tol` on either genome
+#' [`structuralVariantPatterns()`].  Gaps wider than `tol` on either genome
 #' interrupt colinearity, and the strand of the _query_ ranges is ignored.
 #' Each run of colinear ranges becomes one range on each genome, from the
 #' start of its first range to the end of its last one.  The examples use
-#' [`flagColinearAlignments()`] to show the adjacency tests.
+#' `precede()` and `follow()` to show the adjacency tests.
 #'
 #' @note Fragmented alignments arising from incorrect basecalls, misassembly or
 #' misalignments can cause us to infer artificial breakpoints
@@ -43,7 +43,7 @@
 #' @author Charles Plessy
 #'
 #' @examples
-#' flagColinearAlignments(exampleColinear3, details = TRUE)
+#' exampleColinear3
 #' coalesce_contigs(exampleColinear3)
 #'
 #' # Target range [1] precedes target range [2]
@@ -53,7 +53,7 @@
 #'
 #' # Ranges on the minus strand
 #' gb2 <- exampleColinear3 |> reverse() |> sort(ignore.strand = TRUE)
-#' flagColinearAlignments(gb2, details = TRUE)
+#' gb2
 #' coalesce_contigs(gb2)
 #'
 #' # Target range [1] follows target range [2]

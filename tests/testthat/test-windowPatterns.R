@@ -52,6 +52,16 @@ test_that("windows of several widths are named in one pass", {
   expect_equal(windowPatterns(gb, 3, tol = 10)$w3, names$w3)
 })
 
+test_that("range 1 is seen when testing query adjacency", {
+  # Range 1 lies on the query between ranges 2 and 3.
+  gb <- GBreaks(target = GRanges(c("chrA:1-50:+", "chrA:100-110:+", "chrA:120-130:-", "chrA:140-150:+")),
+                query  = GRanges(c("chrB:112-118", "chrB:100-110",  "chrB:120-130",   "chrB:140-150")))
+  expect_equal(windowPatterns(gb, 2)$w2, c("Y X", NA, "x Y", NA))
+  # Ranges 4 and 5 of the Garg et al. (2019) example are separated by range 1
+  # on the query.
+  expect_true(is.na(windowPatterns(exampleInversionGarg2019, 2)$w2[4]))
+})
+
 # Objects on which the matcher and findSVs() are compared with the
 # brute-force implementation, combined in one object.
 set.seed(1)
@@ -88,6 +98,12 @@ test_that("the names of all windows follow the definition", {
   named <- sapply(bruteNames, \(x) sapply(x, \(y) sum(!is.na(y))))
   expect_true(all(named > 500))
   expect_true(all(named[, "tol15"] < named[, "all"]))
+})
+
+test_that("the names of the windows of two ranges follow the definition", {
+  # Windows of two ranges, used for colinearity (see test-colinearity.R)
+  for (tol in c(Inf, 15))
+    expect_equal(windowPatterns(combined, 2, tol)$w2, bruteWindowNames(combined, 2, tol))
 })
 
 # The structural variant expected for each window whose name is one of the
