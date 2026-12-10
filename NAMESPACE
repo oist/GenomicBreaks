@@ -158,7 +158,8 @@ importFrom(S4Vectors,
   metadata,
   queryHits,
   second,
-  subjectHits
+  subjectHits,
+  unstrsplit
 )
 importFrom(Seqinfo,seqnames)
 importFrom(genoPlotR,

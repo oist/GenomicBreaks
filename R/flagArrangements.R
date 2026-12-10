@@ -25,6 +25,9 @@
 # Faster versions that use matrices or numeric codes are recorded in
 # AGENTS.md, in case speed becomes a concern.
 
+#' @importFrom S4Vectors DataFrame decode unstrsplit
+NULL
+
 # The same arrangement, read on the other strand of the query genome.
 
 otherStrandArrangement <- function(v) -sign(v) * (length(v) + 1 - abs(v))
