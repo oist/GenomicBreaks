@@ -370,7 +370,7 @@ More inversions are found after coalescing colinear blocks because of situations
 where `+ - +` was `+ - - +` before collapsing. 
 
 ```{r detect_trivial_invertions}
-inv <- sv[sv$type == "Inv"]
+inv <- sv[sv$name %in% "Inv a"]   # Inversions of one range between two flanks
 inv
 for (i in seq_along(inv)) {
   window <- inv$index[i] + 1   # The inverted range and its flanks
