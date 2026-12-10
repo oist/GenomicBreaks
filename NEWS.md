@@ -18,7 +18,8 @@
    ranges, is one event (`Tra B A`).  `removeSVs()` removes the rearranged
    ranges of the events and coalesces the rest, and `iterateSVs()` repeats
    both steps until no event is found, which reveals the events that
-   contain other events.  The flag functions are unchanged.
+   contain other events.  The new vignette _Finding structural variants_
+   explains the approach.  The flag functions are unchanged.
  * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
    take a `tol` argument, like `flagInversions()`, placed before `details`.
    With `details = TRUE`, they add a column naming the arrangement found
