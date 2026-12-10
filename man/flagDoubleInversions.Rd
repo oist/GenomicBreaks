@@ -102,6 +102,7 @@ Other Inversion functions:
 
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=findSVs]{findSVs()}},
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=flagTranslocations]{flagTranslocations()}},

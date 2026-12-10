@@ -1,0 +1,269 @@
+# findSVs(), removeSVs() and iterateSVs(), checked against bruteWindowEvent()
+# and bruteGap(), direct implementations of the definitions.
+
+# The arrangements of the tables, written out as in test-flagArrangements.R,
+# and the names of their events: the type and the central letters.
+svTables <- list(Inv = list(c(1, -2, 3)),
+                 Twi = list(c(1, -2, -3, 4)),
+                 Dbl = list(c(1, 4, -2, -3, 5), c(1, -3, -4, 2, 5)),
+                 Tpl = unname(tripleInversionArrangements))
+arrangements  <- unlist(unname(svTables), recursive = FALSE)
+types         <- rep(names(svTables), lengths(svTables))
+expectedNames <- paste(types, sub("^X (.*) Y$", "\\1",
+                                  vapply(arrangements, arrangementName, "")))
+
+# All the arrangements one after the other on both genomes, and the position
+# of the left flank of each.  Where two arrangements meet, the right flank of
+# one and the left flank of the next are colinear neighbours.
+all30  <- concatenateArrangements(arrangements)
+starts <- cumsum(c(1, head(lengths(arrangements), -1)))
+otherReading <- function(gb) reverse(gb, query = TRUE) |> sort(ignore.strand = TRUE)
+
+# The stored simulations in one object, coalesced (they share no sequence)
+sims <- coalesce_contigs(combineObjects(loadSimulations()))
+
+test_that("the tables hold no colinear neighbours: every junction is a breakpoint", {
+  for (v in arrangements)
+    expect_false(any(diff(v) == 1 & head(sign(v), -1) == tail(sign(v), -1)))
+})
+
+test_that("an event name and a strand designate one reading of one arrangement", {
+  arr <- structuralVariantArrangements()
+  expect_equal(nrow(arr), 60)
+  expect_equal(anyDuplicated(arr$arrangement), 0)
+  expect_equal(length(unique(arr$name)), 30)
+  expect_equal(anyDuplicated(paste(arr$name, arr$strand)), 0)
+  expect_setequal(arr$name, expectedNames)
+})
+
+test_that("each arrangement of the tables is one event, in both readings", {
+  for (reading in list(list(gb = all30, strand = "+"),
+                       list(gb = otherReading(all30), strand = "-"))) {
+    sv <- findSVs(reading$gb)
+    expect_equal(start(sv$index), starts + 1)
+    expect_equal(end(sv$index), starts + lengths(arrangements) - 2)
+    expect_equal(as.character(sv$type), types)
+    expect_equal(sv$name, expectedNames)
+    expect_equal(as.character(strand(sv)), rep(reading$strand, 30))
+  }
+})
+
+test_that("the ranges and the breakpoint regions of the events follow their definition", {
+  set.seed(1)
+  paste1 <- function(grl) vapply(as.list(grl), \(g) paste(as.character(g), collapse = " "), "")
+  for (gb in list(all30, jitterGaps(all30), adjacent(all30), otherReading(jitterGaps(all30)))) {
+    sv <- findSVs(gb)
+    b  <- lapply(seq_along(sv), \(k) bruteWindowEvent(gb, start(sv$index)[k] - 1, width(sv$index)[k] + 2))
+    expect_equal(as.character(granges(sv), ignore.strand = TRUE), vapply(b, `[[`, "", "target"))
+    expect_equal(as.character(sv$query), vapply(b, `[[`, "", "query"))
+    expect_equal(paste1(sv$tbreaks), vapply(b, \(x) paste(x$tbreaks, collapse = " "), ""))
+    expect_equal(paste1(sv$qbreaks), vapply(b, \(x) paste(x$qbreaks, collapse = " "), ""))
+    # The range of the breakpoint regions spans from just after X to just
+    # before Y.
+    expect_equal(paste1(range(sv$tbreaks)), vapply(b, `[[`, "", "tregion"))
+    expect_equal(paste1(range(sv$qbreaks)), vapply(b, `[[`, "", "qregion"))
+  }
+  # Adjacent ranges give breakpoint regions of width zero.
+  sv <- findSVs(adjacent(all30))
+  expect_true(all(width(unlist(sv$tbreaks)) == 0))
+  expect_true(all(width(unlist(sv$qbreaks)) == 0))
+})
+
+test_that("a transposition is one event, seen at its payload region, at its site, or both", {
+  breaks <- function(grl) as.character(grl[[1]])
+  # Payload region only: the moved range is alone on its query sequence.
+  # The target ranges are adjacent.
+  sv <- findSVs(exampleTranslocation)
+  expect_equal(as.character(sv), "chrA:201-300:+")
+  expect_equal(as.character(sv$query), "chrC:201-300")
+  expect_equal(as.character(sv$type), "Tra")
+  expect_equal(sv$name, "Tra A")
+  expect_equal(breaks(sv$tbreaks), c("chrA:201-200", "chrA:301-300"))
+  expect_equal(breaks(sv$qbreaks), "chrB:201-300")
+  expect_equal(findSVs(exampleTranslocation2)$name, "Tra a")
+  # Site only, in the swapped object
+  sv <- findSVs(swap(exampleTranslocation, sort = TRUE))
+  expect_equal(as.character(sv), "chrC:201-300:+")
+  expect_equal(breaks(sv$tbreaks), "chrB:201-300")
+  expect_equal(breaks(sv$qbreaks), c("chrA:201-200", "chrA:301-300"))
+  # Both: target X Y U A V, query X A Y U V.  The junctions are sorted along
+  # each genome.
+  gb <- permutationVectorToGBreaks(c(1, 3, 4, 2, 5))
+  q  <- gb$query
+  sv <- findSVs(gb)
+  expect_equal(start(sv$index), 4)
+  expect_equal(sv$name, "Tra A")
+  expect_equal(breaks(sv$tbreaks), c(bruteGap(gb[1], gb[2]), bruteGap(gb[3], gb[4]),
+                                     bruteGap(gb[4], gb[5])))
+  expect_equal(breaks(sv$qbreaks), c(bruteGap(q[1], q[4]), bruteGap(q[4], q[2]),
+                                     bruteGap(q[3], q[5])))
+})
+
+test_that("a swap of two neighbours is one transposition", {
+  # Coalescing Y U above gives target X B A V, query X A B V: either A or B
+  # can be seen as moved over the other.
+  gb <- coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
+  for (reading in list(list(gb = gb, strand = "+"), list(gb = otherReading(gb), strand = "-"))) {
+    sv <- findSVs(reading$gb)
+    expect_length(sv, 1)
+    expect_equal(as.character(sv$index), "2-3")
+    expect_equal(sv$name, "Tra B A")
+    expect_equal(as.character(strand(sv)), reading$strand)
+    # The junctions are those of the window X A B Y.
+    b <- bruteWindowEvent(reading$gb, 1, 4)
+    expect_equal(as.character(granges(sv), ignore.strand = TRUE), b$target)
+    expect_equal(as.character(sv$query), b$query)
+    expect_equal(as.character(sv$tbreaks[[1]]), b$tbreaks)
+    expect_equal(as.character(sv$qbreaks[[1]]), b$qbreaks)
+  }
+  expect_length(removeSVs(gb, findSVs(gb)), 1)
+  # At the end of a sequence (target X A B, query X B A), the junctions with
+  # the missing flank are missing.
+  gb <- permutationVectorToGBreaks(c(1, 3, 2))
+  sv <- findSVs(gb)
+  expect_equal(as.character(sv$index), "2-3")
+  expect_equal(sv$name, "Tra B A")
+  expect_equal(as.character(sv$tbreaks[[1]]), bruteJunctions(gb, 1:3))
+  expect_equal(as.character(sv$qbreaks[[1]]), bruteJunctions(gb$query, c(1, 3, 2)))
+})
+
+test_that("the names of transpositions are relative to the flanks", {
+  sv <- function(v, reading = identity) findSVs(reading(permutationVectorToGBreaks(v)))
+  # Moved: Tra A, on the strand of the flanks
+  expect_equal(sv(c(1, 3, 4, 2, 5))$name, "Tra A")
+  expect_equal(as.character(strand(sv(c(1, 3, 4, 2, 5), otherReading))), "-")
+  expect_equal(sv(c(1, 3, 4, 2, 5), otherReading)$name, "Tra A")
+  # Moved and inverted: Tra a
+  expect_equal(sv(c(1, 3, 4, -2, 5))$name, "Tra a")
+  expect_equal(sv(c(1, 3, 4, -2, 5), otherReading)$name, "Tra a")
+  # Flanks on opposite strands at the payload region (U V, plus strand) and
+  # at the site (X Y, minus strand): target X Y U A V, query Y A X U V.
+  for (reading in list(identity, otherReading, \(gb) swap(gb, sort = TRUE))) {
+    x <- sv(c(-3, -1, 4, 2, 5), reading)
+    expect_equal(as.character(x$type), "Tra")
+    expect_equal(as.character(strand(x)), "*")
+    expect_true(is.na(x$name))
+  }
+})
+
+test_that("swapping the genomes swaps the events", {
+  # The two Dbl arrangements are swapped into each other, and so are the Tpl
+  # arrangements; the types are unchanged.  The junctions of a transposition
+  # are given in a different order.
+  key <- function(sv, swapped = FALSE) {
+    t <- as.character(granges(sv), ignore.strand = TRUE)
+    q <- as.character(sv$query)
+    tb <- vapply(as.list(sv$tbreaks), \(g) paste(sort(as.character(g)), collapse = " "), "")
+    qb <- vapply(as.list(sv$qbreaks), \(g) paste(sort(as.character(g)), collapse = " "), "")
+    if (swapped) sort(paste(sv$type, q, t, strand(sv), qb, tb))
+    else         sort(paste(sv$type, t, q, strand(sv), tb, qb))
+  }
+  sv <- findSVs(sims)
+  expect_equal(key(findSVs(swap(sims, sort = TRUE)), swapped = TRUE), key(sv))
+  # The test is not void
+  expect_gt(sum(sv$type == "Tra"), 100)
+  expect_gt(sum(sv$type == "Inv"), 10)
+  sv <- findSVs(all30)
+  expect_equal(key(findSVs(swap(all30, sort = TRUE)), swapped = TRUE), key(sv))
+})
+
+test_that("the events are those flagged by the flag functions", {
+  sv <- findSVs(sims)
+  at <- function(type) start(sv$index)[sv$type == type] - 1
+  expect_equal(at("Inv"), which(as.vector(flagInversions(sims)$inv)))
+  expect_equal(at("Twi"), which(as.vector(flagTwinInversions(sims)$twi)))
+  expect_equal(at("Dbl"), which(as.vector(flagDoubleInversions(sims)$Dbl)))
+  expect_equal(at("Tpl"), which(as.vector(flagTripleInversions(sims)$Tpl)))
+  # A swap of two neighbours is one event that covers two moved ranges.
+  tr <- flagTranslocations(sims, details = TRUE)
+  expect_equal(unlist(as(sv$index[sv$type == "Tra"], "IntegerList")),
+               sort(unique(c(na.omit(tr$traPayload), na.omit(tr$trsPayload)))))
+  expect_gt(sum(sv$name %in% "Tra B A"), 10)
+})
+
+test_that("the strand of the query ranges is ignored", {
+  set.seed(1)
+  expect_equal(findSVs(randomQueryStrands(sims)), findSVs(sims))
+  expect_equal(findSVs(randomQueryStrands(all30)), findSVs(all30))
+})
+
+test_that("tol limits the gaps between the ranges of an event", {
+  # The gaps of exampleInversion are 19 and 9 bases wide on both genomes.
+  expect_length(findSVs(exampleInversion, tol = 19), 1)
+  expect_length(findSVs(exampleInversion, tol = 18), 0)
+  # U and V are separated by 100 bases on the query genome.
+  expect_length(findSVs(exampleTranslocation, tol = 100), 1)
+  expect_length(findSVs(exampleTranslocation, tol = 99),  0)
+})
+
+test_that("unstranded ranges make no inversion, and transpositions without names", {
+  expect_length(findSVs(unstrand(exampleInversion)), 0)
+  sv <- findSVs(unstrand(exampleTranslocation))
+  expect_equal(as.character(sv$type), "Tra")
+  expect_equal(as.character(strand(sv)), "*")
+  expect_true(is.na(sv$name))
+})
+
+test_that("objects without events give empty results with the same columns", {
+  columns <- c("query", "type", "name", "tbreaks", "qbreaks", "index")
+  for (gb in list(exampleColinear3, exampleColinear3[1], exampleColinear3[0], exampleInversion[1:2])) {
+    sv <- findSVs(gb)
+    expect_s4_class(sv, "GBreaks")
+    expect_length(sv, 0)
+    expect_equal(names(mcols(sv)), columns)
+    expect_equal(levels(sv$type), c("Inv", "Tra", "Twi", "Dbl", "Tpl"))
+    expect_s4_class(sv$tbreaks, "GRangesList")
+  }
+  expect_equal(names(mcols(findSVs(exampleInversion))), columns)
+})
+
+test_that("unsorted objects are refused", {
+  expect_error(findSVs(rev(exampleInversion)), "sorted")
+})
+
+test_that("removing the events coalesces their flanks", {
+  expect_length(removeSVs(all30, findSVs(all30)), 1)
+  expect_length(removeSVs(otherReading(all30), findSVs(otherReading(all30))), 1)
+  gb <- permutationVectorToGBreaks(c(1, 3, 4, 2, 5))
+  expect_length(removeSVs(gb, findSVs(gb)), 1)
+  # Without events, the object is only coalesced.
+  expect_equal(removeSVs(exampleColinear3, findSVs(exampleColinear3)),
+               coalesce_contigs(exampleColinear3))
+  # The events must come from findSVs() on the same object.
+  expect_error(removeSVs(exampleNestedInversions, iterateSVs(exampleNestedInversions)), "index")
+  expect_error(removeSVs(exampleInversion, findSVs(exampleNestedInversions)), "does not match")
+})
+
+test_that("iterating reveals the events that contain other events", {
+  sv <- iterateSVs(exampleNestedInversions)
+  expect_equal(sv$iteration, 1:2)
+  expect_equal(sv$name, c("Inv a", "Inv a"))
+  expect_equal(as.character(strand(sv)), c("-", "+"))
+  expect_null(sv$index)
+  # The events overlap: the second one contains the first one.
+  expect_equal(as.character(granges(sv), ignore.strand = TRUE), c("chrA:300-390", "chrA:200-490"))
+  expect_true(overlapsAny(granges(sv)[1], granges(sv)[2], type = "within", ignore.strand = TRUE))
+  expect_equal(as.character(sv$tbreaks[[2]]), c("chrA:191-199", "chrA:491-499"))
+  # Nothing remains to explain.
+  expect_length(metadata(sv)$remaining, 1)
+  # A transposition inside an inversion: target X A B C D Y, query X d b c a Y
+  # (B and C were swapped, then A to D were inverted).
+  sv <- iterateSVs(permutationVectorToGBreaks(c(1, -5, -3, -4, -2, 6)))
+  expect_equal(sv$name, c("Tra B A", "Inv a"))
+  expect_equal(as.character(strand(sv)), c("-", "+"))
+  expect_equal(sv$iteration, 1:2)
+  expect_length(metadata(sv)$remaining, 1)
+})
+
+test_that("iterations stop at maxIterations, with a warning", {
+  expect_warning(sv <- iterateSVs(exampleNestedInversions, maxIterations = 1), "remain")
+  expect_equal(sv$iteration, 1L)
+  expect_length(metadata(sv)$remaining, 3)
+})
+
+test_that("iterating on objects without events gives an empty result", {
+  sv <- iterateSVs(exampleColinear3)
+  expect_length(sv, 0)
+  expect_equal(names(mcols(sv)), c("query", "type", "name", "tbreaks", "qbreaks", "iteration"))
+  expect_equal(metadata(sv)$remaining, coalesce_contigs(exampleColinear3))
+})

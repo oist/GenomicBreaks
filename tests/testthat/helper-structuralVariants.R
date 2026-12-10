@@ -220,3 +220,42 @@ withStrandedBridges <- function(gb) {
   strand(x) <- st
   x
 }
+
+# Brute-force definitions for findSVs().  The bases between two ranges on one
+# sequence, whatever their order: a range of width zero when they are
+# adjacent.  The ranges must not overlap.  The ranges are given as rows of a
+# data frame (see asTable()), or as two GRanges objects of length one.
+asTable <- function(r) data.frame(seq = as.character(seqnames(r)), start = start(r), end = end(r))
+bruteGapRows <- function(df, i, j) {
+  stopifnot(df$seq[i] == df$seq[j])
+  if (df$start[j] < df$start[i]) { tmp <- i; i <- j; j <- tmp }
+  stopifnot(df$end[i] < df$start[j])
+  paste0(df$seq[i], ":", df$end[i] + 1, "-", df$start[j] - 1)
+}
+bruteGap <- function(a, b) bruteGapRows(rbind(asTable(a), asTable(b)), 1, 2)
+
+# The gaps between the consecutive ranges of `r` listed in `idx`.
+bruteJunctions <- function(r, idx) {
+  df <- asTable(r)
+  vapply(seq_len(length(idx) - 1), \(k) bruteGapRows(df, idx[k], idx[k + 1]), "")
+}
+
+# The event of the window of `w` ranges of `gb` that starts at range `i`: the
+# span of its central ranges on each genome, the gaps between consecutive
+# ranges in target order and in query order, and the region from just after
+# X to just before Y on each genome.
+bruteWindowEvent <- function(gb, i, w) {
+  idx     <- i:(i + w - 1)
+  central <- idx[-c(1, w)]
+  t       <- asTable(gb)
+  q       <- asTable(gb$query)
+  byQuery <- idx[order(q$start[idx])]
+  span    <- function(df) paste0(df$seq[central[1]], ":", min(df$start[central]),
+                                 "-", max(df$end[central]))
+  gaps    <- function(df, idx) vapply(seq_len(length(idx) - 1),
+                                      \(k) bruteGapRows(df, idx[k], idx[k + 1]), "")
+  list(target  = span(t), query = span(q),
+       tbreaks = gaps(t, idx), qbreaks = gaps(q, byQuery),
+       tregion = bruteGapRows(t, idx[1], idx[w]),
+       qregion = bruteGapRows(q, byQuery[1], byQuery[w]))
+}

@@ -39,6 +39,7 @@ export(filterColinearRegions)
 export(filterDoubleInversions)
 export(filterInversions)
 export(filterTranslocations)
+export(findSVs)
 export(flagAll)
 export(flagColinearAlignments)
 export(flagDoubleInversions)
@@ -69,6 +70,7 @@ export(inversionEstimate_BD)
 export(inversionEstimate_BD_few)
 export(inversionEstimate_BD_many)
 export(inversionEstimate_BD_setup)
+export(iterateSVs)
 export(jack_index)
 export(karyotype_index)
 export(keepLongestPair)
@@ -93,6 +95,7 @@ export(rafiki_index)
 export(readTrainFile)
 export(removeDoubleInversions)
 export(removeInversions)
+export(removeSVs)
 export(removeTranslocations)
 export(scaf_align_plot)
 export(scaffoldByFlipAndMerge)
@@ -158,6 +161,7 @@ importFrom(S4Vectors,
   metadata,
   queryHits,
   second,
+  splitAsList,
   subjectHits,
   unstrsplit
 )

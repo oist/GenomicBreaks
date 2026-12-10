@@ -34,6 +34,10 @@ reference:
     desc: Functions to analyse colinearity and synteny.
   - contents:
     - has_concept("Colinearity functions")
+  - title: Structural variants
+    desc: Functions that find structural variants and report them as events.
+  - contents:
+    - findSVs
   - title: Flags and filters
     desc: Functions to flag patterns of alignments and filter them.
   - contents:

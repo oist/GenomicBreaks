@@ -126,6 +126,7 @@ Other Translocation functions:
 
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=findSVs]{findSVs()}},
 \code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
 \code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},

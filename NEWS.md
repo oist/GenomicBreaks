@@ -6,6 +6,19 @@
    `data-raw/StructuralVariantArrangements.R` under the rule that a
    transposition counts as one event, like an inversion.  It is not used by
    `flagAll()`.
+ * New `findSVs()` function (experimental), which reports the structural
+   variants of a `GBreaks` object as _events_ instead of flags: a `GBreaks`
+   object with one range per event, covering its rearranged ranges on both
+   genomes, on the strand of its flanks.  Each event has a type (`Inv`,
+   `Tra`, `Twi`, `Dbl` or `Tpl`), a short name made of the type and of the
+   letters of the rearranged ranges (`Inv a`, `Dbl b c A`, `Tra A`...), and
+   the regions where its breakpoints can be on each genome (`tbreaks` and
+   `qbreaks`, of width zero when two ranges are adjacent).  A swap of two
+   neighbouring ranges, which `flagTranslocations()` sees as two moved
+   ranges, is one event (`Tra B A`).  `removeSVs()` removes the rearranged
+   ranges of the events and coalesces the rest, and `iterateSVs()` repeats
+   both steps until no event is found, which reveals the events that
+   contain other events.  The flag functions are unchanged.
  * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
    take a `tol` argument, like `flagInversions()`, placed before `details`.
    With `details = TRUE`, they add a column naming the arrangement found
