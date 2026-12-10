@@ -101,7 +101,8 @@
 #' - Colinear neighbours hide the patterns that they are part of: coalesce
 #'   them first with [`coalesce_contigs()`], as `iterateSVs()` does.
 #' - Inversions next to the end of a sequence are not found: as one of their
-#'   flanks is missing, no pattern describes them.
+#'   flanks is missing, no pattern describes them.  [`flagPairs()`] classifies
+#'   the junctions that remain after `iterateSVs()`.
 #' - The structural variants found in one call can overlap.  `removeSVs()`
 #'   removes all their rearranged ranges.
 #'

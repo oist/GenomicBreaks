@@ -175,7 +175,8 @@ alone on its sequence, only one of the two places is seen.
 \item Colinear neighbours hide the patterns that they are part of: coalesce
 them first with \code{\link[=coalesce_contigs]{coalesce_contigs()}}, as \code{iterateSVs()} does.
 \item Inversions next to the end of a sequence are not found: as one of their
-flanks is missing, no pattern describes them.
+flanks is missing, no pattern describes them.  \code{\link[=flagPairs]{flagPairs()}} classifies
+the junctions that remain after \code{iterateSVs()}.
 \item The structural variants found in one call can overlap.  \code{removeSVs()}
 removes all their rearranged ranges.
 }
@@ -239,6 +240,7 @@ metadata(sv)$dropped
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
 \code{\link[=zoomOn]{zoomOn()}}

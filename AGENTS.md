@@ -159,11 +159,13 @@ GitHub Actions currently only builds/deploys the pkgdown site
   The functions that flagged the first range of each pattern (the left flank
   of an inversion, the range before a moved range), and their `show*`,
   `filter*`, `remove*` and `flip*` helpers, were removed on 2026-12-10 (see
-  "Removal of the flag functions" below), followed by `flagPairs()`,
+  "Removal of the flag functions" below), followed by
   `flagColinearAlignments()`, `filterColinearRegions()` and
-  `flagLongShort()`.  Colinearity is computed internally: by
-  `colinearWithNext()` (`R/windowPatterns.R`) for `bridgeRegions()`, and in
-  `coalesce_contigs()`.
+  `flagLongShort()`.  `flagPairs()` was removed with them and restored the
+  same day: it classifies the pairs of consecutive ranges, and reports the
+  junctions that no structural variant explains.  Colinearity is its class
+  `Col`: `colinearWithNext()` (`R/flagPairs.R`) reads it for
+  `bridgeRegions()`, and `coalesce_contigs()` computes it inline.
 - **The strand of _query_ ranges carries no information**: the orientation of
   an alignment is the strand of its _target_ range, and `swap()` sets the
   _query_ strand to `*`.  Adjacency tests on the _query_ must therefore use
@@ -207,8 +209,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
   combining examples, simulations and all signed permutations of 4 and 5
   ranges (`combineObjects()`, `concatenatePatterns()`).  `oneBlockWindows()`
   is the block test without strands; `coalesce_contigs()` uses windows of 2
-  ranges (tested with `bruteCoalesce()`), and `colinearWithNext()` tests
-  their colinearity for `bridgeRegions()`.  Each call costs
+  ranges (tested with `bruteCoalesce()`), and `classifyPairs()` classifies
+  them for `flagPairs()` and `bridgeRegions()`.  Each call costs
   about 0.1 s on small objects: test many cases in one object rather than one
   call per case.  Use the matcher for new patterns.  Transpositions do not fit:
   a moved segment can have any length and move over any distance, so it is
@@ -276,8 +278,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
    and when _query_ ranges overlap, as the reverse order is now tested with
    `precede()` of the second range instead of `follow()` of the first.
    `GOC()` computes its own look-ahead values.  Both functions were removed
-   on 2026-12-10; `colinearWithNext()` keeps their colinearity test, without
-   the classes.
+   on 2026-12-10, and `flagPairs()` was restored the same day with
+   `classifyPairs()`; `colinearWithNext()` is its class `Col`.
 3. Parsimony: **a translocation counts as one rearrangement**, like an
    inversion.  A pattern explained by fewer rearrangements with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation
@@ -559,10 +561,12 @@ Later the same day, the user asked to remove `flagPairs()`,
   _GenomicBreaks_).  Its labels were wrong when the ranges reached the arms
   in another order than that of the annotation: `factor()` of the hit
   indices took the labels in order of appearance.
-- The pair classes of `flagPairs()` have no replacement.  Their tests were
-  ported to `colinearWithNext()` (`test-colinearity.R`, which also checks
+- The tests of the pair classes of `flagPairs()` were ported to
+  `colinearWithNext()` (`test-colinearity.R`, which also checks
   `bridgeRegions()` against a brute-force definition) and to the windows of
   two ranges of `windowPatterns()` (`test-windowPatterns.R`).
+- `flagPairs()` was restored later the same day (see "Pair classes of what
+  remains" below).
 
 ### Views and bridge regions (2026-12-10)
 
@@ -672,6 +676,30 @@ one; `flagPairs()` restored as a report of the junctions that remain.  The
 user also asked for a name for the transpositions seen at both places whose
 name was `NA`, and for sanity checks on this alignment that the package data
 do not allow (the alignment must not be added to the package data).
+
+### Pair classes of what remains (2026-12-10)
+
+`flagPairs()` is back, at the user's request, as a report of the junctions
+that structural variants do not explain.
+
+- Use: `flagPairs(metadata(sv)$remaining)`.  The remaining object is
+  coalesced, so it has no `Col` pair (with the same `tol`); `Inv` is a change
+  of strand between neighbours of both genomes (one breakpoint of an
+  inversion whose other breakpoint is not seen), `Flp` an exchange of two
+  neighbours without colinear flanks, `Scr` two ranges that are not
+  neighbours on the _query_ genome, `Bnd` the last range of a sequence.
+  No column is added to `remaining`: the classes are computed on request.
+- Code: `R/flagPairs.R` as it was before its removal (`classifyPairs()`,
+  `allPossiblePairClasses`, arguments `tol` and `details`).  There is one
+  implementation of the classes: `colinearWithNext()` is now
+  `classifyPairs(gb, tol)$pairs %in% "Col"`, with a guard for empty objects,
+  on which `windowLookAhead()` fails.
+- Families: "Colinearity functions" and "Structural variants".  The
+  "Flagging functions" family is not restored.  pkgdown lists the function
+  in both sections.
+- Tests: `test-flagPairs.R` is restored, with the unstranded and zero-width
+  cases in `test-strandless.R` and `test-zeroWidth.R`, and a test of the
+  classes of what remains after `iterateSVs()`.
 
 ### Scales in `iterateSVs()` (2026-12-10)
 

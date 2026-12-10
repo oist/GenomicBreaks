@@ -1,7 +1,8 @@
-# Colinearity: colinearWithNext() (internal, R/windowPatterns.R), used by
+# Colinearity: colinearWithNext() (internal, R/flagPairs.R), used by
 # bridgeRegions().  Two consecutive ranges are colinear when the window of two
-# ranges that they form reads "X Y" or "y x".  Unstranded objects are tested
-# in test-strandless.R and zero-width ranges in test-zeroWidth.R.
+# ranges that they form reads "X Y" or "y x": the class `Col` of flagPairs(),
+# whose other classes are tested in test-flagPairs.R.  Unstranded objects are
+# tested in test-strandless.R and zero-width ranges in test-zeroWidth.R.
 
 test_that("colinear pairs follow the definition", {
   set.seed(1)

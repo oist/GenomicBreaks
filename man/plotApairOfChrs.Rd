@@ -69,6 +69,7 @@ Other plot functions:
 Other Structural variants:
 \code{\link{StructuralVariants}},
 \code{\link[=findSVs]{findSVs()}},
+\code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
 \code{\link[=zoomOn]{zoomOn()}}
 }

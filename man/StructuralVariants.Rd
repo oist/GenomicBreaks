@@ -69,6 +69,7 @@ exampleJustAClown
 \seealso{
 Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
+\code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
 \code{\link[=zoomOn]{zoomOn()}}

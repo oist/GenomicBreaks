@@ -29,7 +29,8 @@ Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=dist2next]{dist2next()}}
+\code{\link[=dist2next]{dist2next()}},
+\code{\link[=flagPairs]{flagPairs()}}
 }
 \author{
 Charles Plessy

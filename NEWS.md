@@ -47,14 +47,24 @@
    range of each window (the left flank of an inversion, or the range before
    a moved range), so that the widths of the flagged ranges were not those of
    the structural variants; `findSVs()` reports the rearranged ranges.
- * **Breaking change:** `flagColinearAlignments()`, `filterColinearRegions()`,
-   `flagPairs()` and `flagLongShort()` are removed.  `coalesce_contigs()`
-   merges the runs of colinear ranges and `bridgeRegions()` maps the unaligned
-   regions between colinear ranges; the pair classes of `flagPairs()` have no
-   replacement.  `flagLongShort()` transferred an annotation of chromosome
-   arms, which `findOverlaps()` does (see the vignette _GenomicBreaks_); its
-   labels were wrong when the ranges of the object reached the arms in another
-   order than that of the annotation.
+ * **Breaking change:** `flagColinearAlignments()`, `filterColinearRegions()`
+   and `flagLongShort()` are removed.  `coalesce_contigs()` merges the runs of
+   colinear ranges, `bridgeRegions()` maps the unaligned regions between
+   colinear ranges, and `flagPairs()` flags the ranges that are colinear with
+   the next one (`Col`).  `flagLongShort()` transferred an annotation of
+   chromosome arms, which `findOverlaps()` does (see the vignette
+   _GenomicBreaks_); its labels were wrong when the ranges of the object
+   reached the arms in another order than that of the annotation.
+ * `flagPairs()` classifies each pair of consecutive ranges by the name of
+   the window that it forms: `X Y` and `y x` are colinear (`Col`), `X y`,
+   `x Y`, `y X` and `Y x` are changes of strand (`Inv`), and `x y` and `Y X`
+   are flips (`Flp`).  The classes are the same as before, except when
+   _query_ ranges overlap.  It gains a `tol` argument, and a `details`
+   argument that adds the name of each window of two ranges (`pairsPattern`).
+   Empty objects and objects of one range have the five factor levels.
+   Applied to the object that remains after `iterateSVs()`
+   (`metadata(x)$remaining`), it classifies the junctions that no structural
+   variant explains.
  * The _Count Features_ R Markdown template uses `findSVs()`: its
    `inverted_width_target` and `translocated_width_target` statistics now
    measure the inverted and moved ranges, instead of the ranges before them,

@@ -50,6 +50,7 @@ Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=chain_contigs]{chain_contigs()}},
-\code{\link[=coalesce_contigs]{coalesce_contigs()}}
+\code{\link[=coalesce_contigs]{coalesce_contigs()}},
+\code{\link[=flagPairs]{flagPairs()}}
 }
 \concept{Colinearity functions}

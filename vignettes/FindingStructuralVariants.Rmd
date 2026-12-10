@@ -290,6 +290,30 @@ dropped ranges afterwards.  Scales that increase in steps drop the shortest
 ranges first, and let the patterns explain the others before their turn
 comes.
 
+## What remains
+
+The object that remains after the last iteration is coalesced: none of its
+ranges is colinear with the next one.  Each junction between two of its
+ranges is therefore a difference between the two genomes that no structural
+variant explains, and `flagPairs()` classifies these junctions.  In the
+object below, blocks 3 and 5 are inverted.  Block 5 is the last one: an
+inversion at the end of a sequence has only one flank, and matches no
+pattern.
+
+```{r remaining}
+ends <- permutationVectorToGBreaks(c(1, 2, -3, 4, -5))
+sv3 <- iterateSVs(ends)
+sv3[, c("type", "name")]
+flagPairs(metadata(sv3)$remaining)
+```
+
+The inversion of block 3 is found.  The pair that remains is of class `Inv`:
+its two ranges are neighbours on both genomes, on opposite strands, as at one
+breakpoint of an inversion.  The other classes are `Flp` (neighbours on both
+genomes, in opposite orders), `Scr` (ranges that are not neighbours on the
+_query_ genome), `Bnd` (the last range of a sequence), and `Col` (colinear
+ranges), which a coalesced object does not have.
+
 ## Looking at a structural variant
 
 The structural variants of the later iterations are found in objects from
@@ -321,7 +345,8 @@ from the inversion.
 - Ranges that match no pattern hide the structural variants of their
   neighbours until they are dropped (see _Iterating at several scales_).
 - An inversion at the end of a sequence has only one flank: no pattern
-  describes it, so it is not found.
+  describes it, so it is not found.  Its junction is among those that
+  `flagPairs()` classifies (see _What remains_).
 - The structural variants are one explanation of the order and orientation of
   the blocks, found by matching local patterns; they are not guaranteed to be
   the most parsimonious one.  Structural variants found in the same iteration
