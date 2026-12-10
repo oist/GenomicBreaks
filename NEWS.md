@@ -8,8 +8,10 @@
    short name made of the type and of the pattern of the rearranged ranges
    (`Inv a`, `Dbl b c A`, `Tra A`...), and the regions where its breakpoints
    can be on each genome (`tbreaks` and `qbreaks`, of width zero when two
-   ranges are adjacent).  A swap of two neighbouring ranges is one
-   structural variant (`Tra B A`).  `removeSVs()` removes the rearranged
+   ranges are adjacent).  Of two exchanged ranges, either of which can be
+   seen as moved over the other, the smaller one is reported; two exchanged
+   neighbours of the same size are one structural variant (`Tra B A`).
+   `removeSVs()` removes the rearranged
    ranges of the structural variants and coalesces the rest, and
    `iterateSVs()` repeats both steps until none is found, which reveals the
    structural variants that contain others.  The `score` of a structural

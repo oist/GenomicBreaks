@@ -469,8 +469,9 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 - Swaps: after coalescing, a move of one range over a colinear segment is a
   swap of two neighbours (_target_ `X A B Y`, _query_ `X B A Y`), and
   `transpositionPlaces()` reports both ranges as moved, with the same
-  junctions.  `transpositionSVs()` merges such pairs into one structural
-  variant,
+  junctions.  `transpositionSVs()` reports the smaller of the two as the
+  moved range (see "Exchanged ranges" below), and merges the pairs of ranges
+  of the same size into one structural variant,
   `Tra B A`, also at the end of a sequence, where one flank is missing.
   The prototype counted these twice.
 - A moved range seen at both places, with the flanks of its payload region
@@ -482,11 +483,11 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   `index` column whose positions match the starts of the structural
   variants), removes
   the rearranged ranges, and runs `coalesce_contigs(tol = tol)`.
-- `iterateSVs(gb, tol, maxIterations = 10)` coalesces `gb` first, then
-  alternates both; it warns when structural variants remain after
+- `iterateSVs(gb, tol, maxIterations = 10, scales = 0)` coalesces `gb`
+  first, then alternates both; it warns when structural variants remain after
   `maxIterations`, drops
-  `index`, adds `iteration`, and keeps the remaining object in
-  `metadata(x)$remaining`.
+  `index`, adds `iteration` and `scale`, and keeps the remaining object in
+  `metadata(x)$remaining` (see "Scales in `iterateSVs()`" below).
 - Tests: brute-force definitions of the spans and of the gaps
   (`bruteWindowSV()`, `bruteGap()`), the 30 patterns in both readings
   with jittered gaps and with gaps of width zero, transpositions in all
@@ -496,7 +497,8 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   ranges, empty results, iteration.
 - On the 200 stored simulations (one object of 2,800 ranges, 3.8 s): 1 to 3
   iterations (none in 30); 39 `Inv`, 258 `Tra` (90 `Tra A`, 113 `Tra a`, 43
-  `Tra B A`, 12 `NA`; the prototype counted 301), 3 `Twi`, 2 `Dbl`, 1 `Tpl`;
+  `Tra B A`, 12 `NA`; the prototype counted 301; counts from before the rule
+  on exchanged ranges), 3 `Twi`, 2 `Dbl`, 1 `Tpl`;
   structural variants overlap in 19 simulations.  126 simulations are explained (only
   sequence ends, or junctions between _query_ sequences, remain): 42 of 47
   with one simulated rearrangement, 37 of 55 with two, 30 of 53 with three,
@@ -662,7 +664,9 @@ repository; the numbers below are from that session.
   102 kb and a range of 1.4 kb, when the range of 1.4 kb is the one out of
   place (a second small range hides its site).  Wide transpositions are to
   be read with care.  Proposed to the user: a rule on sizes, by which the
-  smaller range of an exchange is the moved one.  Coalesced blocks also span
+  smaller range of an exchange is the moved one (agreed and implemented, see
+  "Exchanged ranges" below, which also corrects the description of the
+  147-kb case).  Coalesced blocks also span
   large gaps: a `Tra` can be 62 kb wide on the _target_ genome and 1.2 kb on
   the _query_ genome.
 - `NA` names: 364 of the 1,909 `Tra`, all on the `*` strand and all seen at
@@ -700,6 +704,58 @@ that structural variants do not explain.
 - Tests: `test-flagPairs.R` is restored, with the unstranded and zero-width
   cases in `test-strandless.R` and `test-zeroWidth.R`, and a test of the
   classes of what remains after `iterateSVs()`.
+
+### Exchanged ranges: the smaller one is moved (2026-12-10)
+
+Agreed with the user: of two exchanged ranges, the smaller one is reported as
+the moved range.
+
+- Definition (`largerOfExchanged()`, `R/findSVs.R`): two moved ranges are
+  exchanged when each is a flank of a place of the other, the flanks of the
+  places of a moved range being `U` and `V` of its payload region and `X` and
+  `Y` of its site.  The two ranges are then neighbours on at least one
+  genome.  A first version required neighbours on the _target_ genome; it was
+  not symmetric: with _target_ `X A B Y` and _query_ `X B Z A Y`, `A` and `B`
+  are flanks of the payload regions of each other, and in the swapped object
+  of the sites of each other, where they are not neighbours on the _target_
+  genome.
+- A moved range is not reported when one of the ranges with which it is
+  exchanged is smaller.  The size is the sum of the widths on the two
+  genomes, so that swapping the genomes does not change the choice.  The
+  smallest range of a chain of exchanged ranges is always reported, so each
+  pass still reports a structural variant when there is a moved range.
+- The reported range is named from its own places (`Tra A`, `Tra a`...); in
+  a swap of two neighbours its junctions are those of the window `X A B Y`,
+  as before.  The larger range stays, and is colinear with its flanks once
+  the smaller one is removed.
+- Ties: both ranges are reported, as one structural variant `Tra B A` when
+  they are neighbours on both genomes.  The blocks of the simulations and of
+  the examples all have the same width, so `Tra B A` is still what the
+  uncoalesced examples give; real alignments have no ties (none in the
+  alignment explored above).
+- Effect on that alignment: default call, 2,044 structural variants before
+  and 1,999 after (1,909 and 1,864 `Tra`; the 31 `Tra B A` are now the
+  smaller range of each pair); `Tra` of 10 kb or more, 45 before and 40
+  after.  With the scales 0 to 8000: 2,132 and 2,084 structural variants,
+  `Tra` of 10 kb or more 51 and 42; the five inversions of 100 kb or more
+  and the number of remaining ranges (52) are unchanged.
+- What the rule does not do: a large range is still reported when the
+  smaller range with which it is exchanged is not seen as moved.  The `Tra`
+  of 147 kb at chr2:12364769 is seen at its site only, between a range of
+  12 kb and one of 14 kb; it is exchanged with the range of 14 kb on the
+  _query_ genome, but two small moved ranges (374 bases and 2.8 kb) lie
+  between them on the _target_ genome, so the range of 14 kb matches no
+  pattern in that pass, and the three moved ranges are reported together.
+  The session record above called this case an exchange of neighbours; it is
+  not one by the definition above.  The `Tra` of 800 kb in YSR is a similar
+  case.  A possible extension: compare a moved range with the ranges between
+  its two places (those that it moved over), and do not report it in a pass
+  where it is larger than them and smaller structural variants are found
+  among them.  Not implemented, not discussed with the user yet.
+- Tests: swaps of neighbours of different sizes on both strands and after
+  swapping the genomes, exchanged ranges apart on one genome, chains, the
+  size as the sum of both widths, and a brute-force version of the rule on
+  the coalesced simulations (31 larger ranges not reported, 10 `Tra B A`).
 
 ### Scales in `iterateSVs()` (2026-12-10)
 

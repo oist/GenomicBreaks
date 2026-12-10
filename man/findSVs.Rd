@@ -91,8 +91,9 @@ variants without a pattern are not found:
 \item \code{Tra}: transposition of one range, \verb{Tra A}, or \verb{Tra a} when the moved
 range is also inverted (see the section \emph{Transpositions}).  When a range
 is moved over a single range (\emph{target} \verb{X A B Y}, \emph{query} \verb{X B A Y}),
-either of them can be seen as moved: the structural variant covers both,
-and is named \verb{Tra B A}.  When the flanks of the two places where the moved
+either of them can be seen as moved: the smaller one is reported.  When
+they have the same size, the structural variant covers both, and is named
+\verb{Tra B A}.  When the flanks of the two places where the moved
 range is seen are on opposite strands, its orientation relative to its
 flanks is undetermined: the structural variant is on the \code{*} strand, and
 its name is \code{NA}.
@@ -167,6 +168,16 @@ The site is the payload region of the \emph{query} genome, and swapping the
 genomes exchanges the two.  \code{A} can be on either strand, and on any
 sequence.  When one genome has no context for \code{A}, for instance when it is
 alone on its sequence, only one of the two places is seen.
+
+When the ranges between the two places of \code{A} are one range \code{B}, as after
+coalescing, \code{A} and \code{B} are \emph{exchanged}: moving \code{A} over \code{B} and moving \code{B}
+over \code{A} explain the same difference between the genomes, and each of the
+two ranges is a flank of a place of the other.  The smaller one is then
+reported as the moved range, the size of a range being the sum of its
+widths on the two genomes; the larger one is colinear with its flanks once
+the smaller one is removed.  Exchanged ranges of the same size are both
+reported, as one structural variant (\verb{Tra B A}) when they are neighbours
+on both genomes.
 }
 
 \section{Limitations}{
@@ -179,6 +190,11 @@ flanks is missing, no pattern describes them.  \code{\link[=flagPairs]{flagPairs
 the junctions that remain after \code{iterateSVs()}.
 \item The structural variants found in one call can overlap.  \code{removeSVs()}
 removes all their rearranged ranges.
+\item A transposition tells that a range and its flanks are in different
+orders on the two genomes, not which of them moved.  The smaller of two
+exchanged ranges is reported, but when other differences hide both places
+of the smaller range, the larger one alone is seen as moved, and is
+reported: read the wide transpositions with care.
 }
 }
 
@@ -204,8 +220,11 @@ findSVs(exampleDoubleInversion1)
 findSVs(exampleTranslocation)
 # A range moved along one sequence (target: X Y U A V; query: X A Y U V)
 findSVs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
-# Coalescing Y and U leaves A and the merged range exchanged.
+# Coalescing Y and U leaves A and the merged range exchanged: the smaller
+# one is reported as moved.
 findSVs(coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5))))
+# Two exchanged neighbours of the same size are one structural variant.
+findSVs(permutationVectorToGBreaks(c(1, 3, 2, 4)))
 # Moves seen at one place only: the moved range is alone on its query
 # sequence, so that only its payload region is seen, or in the swapped
 # object, only its site.

@@ -27,8 +27,9 @@
 #' - `Tra`: transposition of one range, `Tra A`, or `Tra a` when the moved
 #'   range is also inverted (see the section _Transpositions_).  When a range
 #'   is moved over a single range (_target_ `X A B Y`, _query_ `X B A Y`),
-#'   either of them can be seen as moved: the structural variant covers both,
-#'   and is named `Tra B A`.  When the flanks of the two places where the moved
+#'   either of them can be seen as moved: the smaller one is reported.  When
+#'   they have the same size, the structural variant covers both, and is named
+#'   `Tra B A`.  When the flanks of the two places where the moved
 #'   range is seen are on opposite strands, its orientation relative to its
 #'   flanks is undetermined: the structural variant is on the `*` strand, and
 #'   its name is `NA`.
@@ -97,6 +98,16 @@
 #' sequence.  When one genome has no context for `A`, for instance when it is
 #' alone on its sequence, only one of the two places is seen.
 #'
+#' When the ranges between the two places of `A` are one range `B`, as after
+#' coalescing, `A` and `B` are _exchanged_: moving `A` over `B` and moving `B`
+#' over `A` explain the same difference between the genomes, and each of the
+#' two ranges is a flank of a place of the other.  The smaller one is then
+#' reported as the moved range, the size of a range being the sum of its
+#' widths on the two genomes; the larger one is colinear with its flanks once
+#' the smaller one is removed.  Exchanged ranges of the same size are both
+#' reported, as one structural variant (`Tra B A`) when they are neighbours
+#' on both genomes.
+#'
 #' @section Limitations:
 #' - Colinear neighbours hide the patterns that they are part of: coalesce
 #'   them first with [`coalesce_contigs()`], as `iterateSVs()` does.
@@ -105,6 +116,11 @@
 #'   the junctions that remain after `iterateSVs()`.
 #' - The structural variants found in one call can overlap.  `removeSVs()`
 #'   removes all their rearranged ranges.
+#' - A transposition tells that a range and its flanks are in different
+#'   orders on the two genomes, not which of them moved.  The smaller of two
+#'   exchanged ranges is reported, but when other differences hide both places
+#'   of the smaller range, the larger one alone is seen as moved, and is
+#'   reported: read the wide transpositions with care.
 #'
 #' @section Unstranded ranges (experimental):
 #' Inversions never involve ranges on the `*` strand.  Transpositions can:
@@ -173,8 +189,11 @@
 #' findSVs(exampleTranslocation)
 #' # A range moved along one sequence (target: X Y U A V; query: X A Y U V)
 #' findSVs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
-#' # Coalescing Y and U leaves A and the merged range exchanged.
+#' # Coalescing Y and U leaves A and the merged range exchanged: the smaller
+#' # one is reported as moved.
 #' findSVs(coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5))))
+#' # Two exchanged neighbours of the same size are one structural variant.
+#' findSVs(permutationVectorToGBreaks(c(1, 3, 2, 4)))
 #' # Moves seen at one place only: the moved range is alone on its query
 #' # sequence, so that only its payload region is seen, or in the swapped
 #' # object, only its site.
@@ -355,15 +374,48 @@ windowSVs <- function(gb, tol) {
           qfrom  = heads(inQuery,  -1L), qto = tails(inQuery,  -1L))
 }
 
+# Exchanged ranges among the moved ranges `A` (positions in `gb`), given the
+# first range of their payload region (`u`) and of their site (`x`), or NA.
+# The flanks of the places of a moved range are `U` and `V` (its neighbours
+# on the target genome) and `X` and `Y` (its neighbours on the query genome).
+# Two moved ranges are exchanged when each is a flank of a place of the
+# other: moving the first over the second and moving the second over the
+# first then explain the same difference between the genomes, and removing
+# either makes the other colinear with its flanks.
+#   Target: X A B Y      Query: X B A Y    (A: U A V = X A B, and site B Y;
+#                                           B: U B V = A B Y, and site X A)
+# The two ranges are neighbours on at least one genome; other ranges can lie
+# between them on the other one.  Returns, for each moved range, whether one
+# of the ranges with which it is exchanged is smaller.  The size of a range
+# is its width on both genomes, so that the answer is the same when the
+# genomes are swapped.
+
+largerOfExchanged <- function(gb, A, u, x) {
+  flanks <- cbind(u, u + 2L, x, x + 1L)        # Positions in gb
+  k      <- matrix(match(flanks, A), ncol = 4) # Positions among the moved ranges
+  size   <- (as.numeric(width(gb)) + as.numeric(width(gb$query)))[A]
+  larger <- rep(FALSE, length(A))
+  for (col in 1:4) {
+    j <- which(!is.na(k[, col]))               # Ranges with a moved flank
+    # Is the range a flank of a place of that flank?
+    mutual <- rowSums(flanks[k[j, col], , drop = FALSE] == A[j], na.rm = TRUE) > 0
+    j <- j[mutual]
+    larger[j] <- larger[j] | size[k[j, col]] < size[j]
+  }
+  larger
+}
+
 # Structural variants of the transpositions found by transpositionPlaces(): one
 # per moved
 # range `A`, seen at its payload region `U A V`, at its site `X Y`, or at both.
 # Target: X Y . . . U A V  (junctions U|A, A|V and X|Y)
 # Query:  X A Y . . . U V  (junctions U|V, X|A and A|Y)
-# When Y . . . U is one range, as after coalescing, either A or that range can
-# be seen as moved over the other: both are found, with the same junctions.
-# These swaps of two neighbours (target X A B Y, query X B A Y) are one
-# structural variant.
+# When Y . . . U is one range `B`, as after coalescing, `A` and `B` are
+# exchanged: either can be seen as moved over the other, and both are found,
+# each as a flank of a place of the other.  Only the smaller one is reported
+# as moved (see largerOfExchanged()).  When they have the same size, both
+# are, and the swaps of two neighbours (target X A B Y, query X B A Y) are
+# one structural variant.
 
 transpositionSVs <- function(gb, tol) {
   if (length(gb) < 3) return(svTable())
@@ -374,6 +426,11 @@ transpositionSVs <- function(gb, tol) {
   if (length(A) == 0) return(svTable())
   u <- U[match(A, tr$payload[U])]  # NA when the payload region is not seen
   x <- X[match(A, tr$site[X])]     # NA when the site is not seen
+  # Of two exchanged ranges, the smaller one is the moved range.
+  larger <- largerOfExchanged(gb, A, u, x)
+  A <- A[!larger]
+  u <- u[!larger]
+  x <- x[!larger]
   st    <- as.character(decode(strand(gb)))
   tseq  <- as.character(decode(seqnames(gb)))
   qnext <- precedeZW(gb$query, ignore.strand = TRUE)

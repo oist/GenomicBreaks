@@ -99,10 +99,10 @@ test_that("a transposition is one structural variant, seen at its payload region
                                      bruteGap(q[3], q[5])))
 })
 
-test_that("a swap of two neighbours is one transposition", {
-  # Coalescing Y U above gives target X B A V, query X A B V: either A or B
-  # can be seen as moved over the other.
-  gb <- coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
+test_that("a swap of two neighbours of the same size is one transposition", {
+  # Target X A B Y, query X B A Y: either A or B can be seen as moved over
+  # the other, and neither is smaller.
+  gb <- permutationVectorToGBreaks(c(1, 3, 2, 4))
   for (reading in list(list(gb = gb, strand = "+"), list(gb = otherReading(gb), strand = "-"))) {
     sv <- findSVs(reading$gb)
     expect_length(sv, 1)
@@ -125,6 +125,95 @@ test_that("a swap of two neighbours is one transposition", {
   expect_equal(sv$name, "Tra B A")
   expect_equal(as.character(sv$tbreaks[[1]]), bruteJunctions(gb, 1:3))
   expect_equal(as.character(sv$qbreaks[[1]]), bruteJunctions(gb$query, c(1, 3, 2)))
+})
+
+# Narrow range `i` of `gb` to `w` bases on both genomes.
+narrow <- function(gb, i, w = 30) {
+  gb[i]       <- resize(gb[i], w)
+  gb$query[i] <- resize(gb$query[i], w)
+  gb
+}
+
+test_that("of two exchanged neighbours, the smaller one is the moved range", {
+  # Target X A B Y, query X B A Y, with A or B narrower than the other.
+  swapped2 <- permutationVectorToGBreaks(c(1, 3, 2, 4))
+  for (small in 2:3) {
+    gb <- narrow(swapped2, small)
+    for (reading in list(list(gb = gb, strand = "+"), list(gb = otherReading(gb), strand = "-"))) {
+      sv <- findSVs(reading$gb)
+      expect_length(sv, 1)
+      expect_equal(start(sv$index), small)
+      expect_equal(width(sv$index), 1)
+      expect_equal(width(sv), 30)
+      expect_equal(width(sv$query), 30)
+      expect_equal(sv$name, "Tra A")
+      expect_equal(as.character(strand(sv)), reading$strand)
+      # The junctions are still those of the window X A B Y.
+      b <- bruteWindowSV(reading$gb, 1, 4)
+      expect_equal(as.character(sv$tbreaks[[1]]), b$tbreaks)
+      expect_equal(as.character(sv$qbreaks[[1]]), b$qbreaks)
+      # Removing the smaller range leaves the larger one colinear with the
+      # flanks.
+      expect_length(removeSVs(reading$gb, sv), 1)
+    }
+    # The same range is the moved one when the genomes are swapped.
+    sv <- findSVs(swap(gb, sort = TRUE))
+    expect_equal(as.character(sv$query), as.character(granges(gb[small]), ignore.strand = TRUE))
+  }
+  # After coalescing, a range that moved over several is exchanged with one
+  # larger range: target X Y U A V, query X A Y U V.
+  gb <- coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
+  sv <- findSVs(gb)
+  expect_equal(as.character(sv$index), "3")
+  expect_equal(sv$name, "Tra A")
+  expect_length(removeSVs(gb, sv), 1)
+  # The size is the width on both genomes: a range that is narrower on one
+  # genome and wider on the other by the same number of bases is not smaller.
+  gb <- swapped2
+  gb[2]       <- resize(gb[2], 30)
+  gb$query[3] <- resize(gb$query[3], 30)
+  expect_equal(findSVs(gb)$name, "Tra B A")
+})
+
+test_that("exchanged ranges can be apart on one of the genomes", {
+  # Target X A B Y, query X B Z A Y, with Z on another target sequence: each
+  # of A and B is a flank of the payload region of the other.
+  gb <- GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:200-229:+", "chrA:300-389:+",
+                                   "chrA:400-489:+", "chrC:100-189:+")),
+                query  = GRanges(c("chrB:100-189",   "chrB:400-429",   "chrB:200-289",
+                                   "chrB:500-589",   "chrB:300-389")))
+  sv <- findSVs(gb)
+  expect_equal(as.character(granges(sv)), "chrA:200-229:+")
+  expect_equal(sv$name, "Tra A")
+  # In the swapped object, each is a flank of the site of the other.
+  sv <- findSVs(swap(gb, sort = TRUE))
+  expect_equal(as.character(sv$query), "chrA:200-229")
+  # The other range is found once the first is removed.
+  sv <- iterateSVs(gb)
+  expect_equal(as.character(granges(sv)), c("chrA:200-229:+", "chrC:100-189:+"))
+  expect_length(metadata(sv)$remaining, 1)
+  # With the same size, both are reported.
+  expect_equal(as.character(granges(findSVs(narrow(gb, 3)))), c("chrA:200-229:+", "chrA:300-329:+"))
+})
+
+test_that("in a chain of exchanged ranges, the ranges without smaller partner are moved", {
+  # Target X A B C Y, query X B Y, with A C on another sequence: A and B are
+  # exchanged, and so are B and C.
+  chain <- function(wA, wB, wC) {
+    gb <- GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:200-289:+", "chrA:300-389:+",
+                                     "chrA:400-489:+", "chrA:500-589:+")),
+                  query  = GRanges(c("chrB:100-189",   "chrD:100-189",   "chrB:200-289",
+                                     "chrD:200-289",   "chrB:300-389")))
+    narrow(narrow(narrow(gb, 2, wA), 3, wB), 4, wC)
+  }
+  moved <- function(gb) start(findSVs(gb)$index)
+  expect_equal(moved(chain(10, 50, 90)), 2)
+  expect_equal(moved(chain(90, 10, 50)), 3)
+  expect_equal(moved(chain(10, 90, 10)), c(2, 4))
+  expect_equal(moved(chain(50, 50, 50)), 2:4)
+  # Whatever the sizes, the iterations explain everything.
+  for (w in list(c(10, 50, 90), c(90, 10, 50), c(10, 90, 10), c(50, 50, 50)))
+    expect_length(metadata(iterateSVs(chain(w[1], w[2], w[3])))$remaining, 1)
 })
 
 test_that("the names of transpositions are relative to the flanks", {
@@ -169,12 +258,30 @@ test_that("swapping the genomes swaps the structural variants", {
 
 test_that("the transpositions are the moved ranges of the payload regions and sites", {
   sv <- findSVs(sims)
-  # A swap of two neighbours is one structural variant that covers two moved
-  # ranges.
   tp <- transpositionPlaces(sims)
-  expect_equal(unlist(as(sv$index[sv$type == "Tra"], "IntegerList")),
-               sort(unique(c(na.omit(tp$payload), na.omit(tp$site)))))
-  expect_gt(sum(sv$name %in% "Tra B A"), 10)
+  moved <- sort(unique(c(na.omit(tp$payload), na.omit(tp$site))))
+  # The flanks of the places of each moved range: U and V of its payload
+  # region, X and Y of its site.
+  flanksOf <- function(a) {
+    u <- which(tp$payload %in% a)
+    x <- which(tp$site %in% a)
+    c(u, u + 2, x, x + 1)
+  }
+  # Two moved ranges are exchanged when each is a flank of a place of the
+  # other.  The larger one is not reported; the size of a range is its width
+  # on both genomes.
+  size <- width(sims) + width(sims$query)
+  larger <- vapply(moved, \(a) {
+    partners <- intersect(flanksOf(a), moved)
+    partners <- partners[vapply(partners, \(b) a %in% flanksOf(b), TRUE)]
+    any(size[partners] < size[a])
+  }, TRUE)
+  # A swap of two neighbours of the same size is one structural variant that
+  # covers two moved ranges.
+  expect_equal(unlist(as(sv$index[sv$type == "Tra"], "IntegerList")), moved[!larger])
+  # The test is not void.
+  expect_gt(sum(larger), 10)
+  expect_gt(sum(sv$name %in% "Tra B A"), 5)
 })
 
 test_that("the strand of the query ranges is ignored", {

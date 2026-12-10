@@ -349,7 +349,8 @@ the move happened*.
 
 `findSVs()` reports each moved range as a structural variant of type `Tra`.
 When two neighbouring ranges are exchanged, either of them can be seen as
-moved, and the structural variant covers both (`Tra B A`).
+moved: the smaller one is reported, or both as one structural variant
+(`Tra B A`) when they have the same size.
 
 ```{r detect_trivial_insertions}
 findSVs(exampleTranslocation)
