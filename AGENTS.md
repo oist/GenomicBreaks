@@ -754,7 +754,16 @@ the moved range.
   case.  A possible extension: compare a moved range with the ranges between
   its two places (those that it moved over), and do not report it in a pass
   where it is larger than them and smaller structural variants are found
-  among them.  Not implemented, not discussed with the user yet.
+  among them.  Not implemented, not discussed with the user yet.  Measured
+  on the passes of the seven scales: of 1,932 transpositions of one range,
+  the ranges between the two places are known for 471 (site on the
+  _target_ sequence of the moved range, or payload region on its _query_
+  sequence); the moved range is larger than them for 13, of which 4 are
+  10 kb or more (800 kb, 147 kb, 22 kb and 11 kb); other structural variants
+  of the same pass lie among them for 2 of these 4 (147 kb and 22 kb), so
+  the extension would change little here.  For the 800-kb case the two
+  ranges between the places (4.1 kb together) are unexplained ranges that
+  later scales drop.
 - Tests: swaps of neighbours of different sizes on both strands and after
   swapping the genomes, exchanged ranges apart on one genome, chains, the
   size as the sum of both widths, and a brute-force version of the rule on
@@ -775,8 +784,10 @@ class and for its explanation in the documentation.
   strand: stranded objects give no structural variant without name (tested
   on the simulations).
 - In the alignment explored above, 364 of the 1,864 `Tra` of the default
-  call are `Tra Aa`; for 353 of them the two places are on different
-  sequences of one of the genomes.  Documented: for a transposition between
+  call are `Tra Aa`.  With the scales 0 to 8000, 366 of 1,932; the
+  breakpoint regions of 355 of them are on several sequences of one of the
+  genomes, against 435 of the 1,566 `Tra A` and `Tra a`.  Documented: for a
+  transposition between
   sequences, the three relative orientations that the name compares depend
   on how the sequences were oriented at assembly, so `Tra A`, `Tra a` and
   `Tra Aa` tell nothing on the move unless the sequences were oriented.
@@ -784,6 +795,86 @@ class and for its explanation in the documentation.
   _Unstranded ranges_), in the vignette _Finding structural variants_ (types
   table, _Transpositions_ with an example and a plot, _Limitations_) and in
   NEWS.
+
+### Sanity checks on a real alignment (2026-12-10)
+
+The user asked for sanity checks that the package data do not allow, on the
+alignment explored above, without adding it to the package data.  The
+scripts ran outside the repository; 154 checks, all passing once the two
+defects below were corrected.
+
+- What this object has that the examples and the simulations have not:
+  15,086 alignments on 5 _target_ and 51 _query_ sequences, 13,036 of them
+  with different widths on the two genomes, 2,695 pairs adjacent on the
+  _target_ genome and gaps of up to 51 kb inside structural variants,
+  coordinates above 100,000, and thousands of pairs in one object.
+- Definitions written out by brute force (the test helpers), on all
+  alignments and on the coalesced object: `coalesce_contigs()` with five
+  values of `tol`, the pair classes, the names of the windows of 2 to 7
+  ranges (34,208 named windows on the alignments), the payload regions and
+  sites, the bridge regions.
+- Symmetries and invariances: `swap()`, reversal of the _query_ sequences, of
+  the _target_ sequences and of both, shuffled alignments, other orders of
+  sequence levels, shifted coordinates.  `findSVs()` and
+  `iterateSVs(scales = )` give the same structural variants, iterations,
+  scales, remaining and dropped ranges in every case.
+- Invariants of `iterateSVs()` at seven scales: widths against scales, every
+  alignment in a remaining range, a dropped range or a structural variant on
+  both genomes, borders of all ranges on borders of alignments, nothing more
+  to find and no colinear pair in what remains.  A dropped range can lie
+  inside a later structural variant or a remaining range (38 alignments).
+- Breakpoint regions of the first pass: from the end of a range to the start
+  of another, overlapping none; 2/2 regions (_target_/_query_) for
+  inversions, 3/3, 2/1 or 1/2 for transpositions; pair classes `Inv` on both
+  sides of each inversion.
+- The _target_ genome aligned to itself at the positions of the alignments:
+  one range per sequence, no structural variant.  621 variants planted on
+  segments of 2 to 6 alignments (inversions, exchanges of neighbours, moves
+  to new sequences, inverted or not) are all found with their coordinates
+  and breakpoint regions, and nothing else; 401 pairs of nested inversions
+  are found in two iterations, the inner ones first.
+- Unstranded versions (all alignments, or one in ten), and alignments
+  together with their 9,662 bridge regions (1,395 of width zero on the
+  _target_ genome, 1,351 on the _query_ genome): same coalesced ranges and
+  structural variants with the bridge regions as without.
+- Earlier code: the released version (2ef6dac) and the flag functions of
+  0d237b3 give the same coalesced ranges, pair classes, `GOC()` values,
+  classification of the genome and bridge regions, and their flags match the
+  structural variants in each of the 21 passes of `iterateSVs()` at seven
+  scales (147 inversions, 4 twin and 1 double inversion, 1,540 payload
+  regions and 1,414 sites, 2,019 moved ranges, of which 87 are not reported,
+  as the larger of two exchanged ranges).
+- `zoomOn()`: 420 zooms on 70 structural variants (3,865 ranges returned, 94
+  cut): within the region and within the ranges of the object on both
+  genomes, same fractions on both genomes to the nearest base, nested,
+  idempotent.
+- `tol`: no breakpoint region wider than `tol`; places of transpositions
+  with `tol` among those without.
+- Timings: `coalesce_contigs()` 0.2 s, `flagPairs()` 0.3 s,
+  `bridgeRegions()` 0.3 s, `findSVs()` on the coalesced object 0.7 s,
+  `iterateSVs()` 8 s (24 s with seven scales).
+
+Defects found:
+
+- `classifyPairs()` compared the two readings of pairs with an unstranded
+  range as sets (`plus %in% minus`): a pair took the class of its plus
+  reading (`Inv` or `Flp`) when that name was the minus reading of any other
+  pair, instead of `NA`.  26 pairs of the alignment with one range in ten
+  unstranded; never seen on the small test objects.  Corrected (2d435f5);
+  the corrected classes are those of the released version.  `Col`, and
+  therefore `bridgeRegions()`, were not affected.
+- The test helper `bruteGapRows()` wrote coordinates with `paste0()` after
+  adding the number 1: 500000 is then written "5e+05".  The package code
+  does not format coordinates in this way.  **In tests, add `1L`, not `1`,
+  to coordinates that are written as text.**
+
+Kept in the package: `tests/testthat/test-realAlignment.R` runs the checks
+that hold for any one-to-one alignment (definitions, bridge regions,
+symmetries, invariants of the scales, planted variants, `zoomOn()`).  The
+tests are skipped unless the environment variable `GENOMICBREAKS_TEST_MAF`
+gives the path of a file that `load_genomic_breaks()` reads; they take a few
+minutes on this alignment.  The file is self-contained and can be removed
+without touching anything else.
 
 ### Scales in `iterateSVs()` (2026-12-10)
 
@@ -940,6 +1031,14 @@ For structural variants, `simulateRearrangements()` and
 signed permutations, and the simulations in
 `inst/extdata/simulatedRearrangements.rds` can be compared with an
 independent, brute-force implementation of a definition.
+
+The simulated blocks all have the same width and the same spacing, and the
+test objects are small.  `tests/testthat/test-realAlignment.R` runs the same
+kind of checks on a real alignment when the environment variable
+`GENOMICBREAKS_TEST_MAF` gives one (it is skipped otherwise): run it after
+changes to the colinearity, pattern or transposition code, for instance with
+`GENOMICBREAKS_TEST_MAF=/path/to/alignment.maf.gz Rscript -e
+'devtools::test(filter = "realAlignment")'`.
 
 **Use the lazy-loaded `example*` objects in the tests as much as possible.**
 Build an object by hand only when no example fits, and in that case propose
