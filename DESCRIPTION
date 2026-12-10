@@ -104,6 +104,7 @@ Collate:
     'monkey_indices.R'
     'orderQuerySeqLevels.R'
     'pairwiseAlignment.R'
+    'patternInversions.R'
     'permutationVector.R'
     'readTrainFile.R'
     'reverse.R'

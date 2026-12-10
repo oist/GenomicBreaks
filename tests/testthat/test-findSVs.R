@@ -27,46 +27,149 @@ test_that("the tables hold no colinear neighbours: every junction is a breakpoin
     expect_false(any(diff(v) == 1 & head(sign(v), -1) == tail(sign(v), -1)))
 })
 
-test_that("a structural variant name and a strand designate one reading of one pattern", {
+# The number of simple inversions of each pattern
+nInversions <- unname(c(Inv = 1, Twi = 2, Dbl = 2, Tpl = 3)[types])
+
+test_that("a name and a strand designate one reading of one pattern", {
   arr <- patternReadings()
-  expect_equal(nrow(arr), 60)
+  # One row per inversion of each reading
+  expect_equal(nrow(arr), 2 * sum(nInversions))
   expect_length(unique(arr$window), 60)
   expect_equal(length(unique(arr$name)), 30)
-  expect_equal(anyDuplicated(paste(arr$name, arr$strand)), 0)
+  expect_equal(nrow(unique(as.data.frame(arr[, c("name", "strand")]))), 60)
+  expect_equal(nrow(unique(as.data.frame(arr[, c("name", "strand", "window")]))), 60)
   expect_setequal(arr$name, expectedNames)
 })
 
-test_that("each pattern of the tables is one structural variant, in both readings", {
+test_that("each pattern of the tables gives its simple inversions, in both readings", {
   for (reading in list(list(gb = all30, strand = "+"),
                        list(gb = otherReading(all30), strand = "-"))) {
     sv <- findSVs(reading$gb)
-    expect_equal(start(sv$index), starts + 1)
-    expect_equal(end(sv$index), starts + lengths(patterns) - 2)
-    expect_equal(as.character(sv$type), types)
-    expect_equal(sv$name, expectedNames)
-    expect_equal(as.character(strand(sv)), rep(reading$strand, 30))
+    # The inversions of one pattern have the same rearranged ranges: those of
+    # the pattern.
+    expect_equal(start(sv$index), rep(starts + 1, nInversions))
+    expect_equal(end(sv$index), rep(starts + lengths(patterns) - 2, nInversions))
+    expect_true(all(sv$type == "Inv"))
+    expect_equal(sv$name, rep(expectedNames, nInversions))
+    expect_equal(as.character(strand(sv)), rep(reading$strand, sum(nInversions)))
   }
 })
 
-test_that("the ranges and the breakpoint regions of the structural variants follow their definition", {
+test_that("the inversions of the patterns are those of the breakpoint graph", {
+  # For each pattern alone, in both readings: the junctions of the window
+  # where findSVs() puts the breakpoints of each inversion, numbered along
+  # each genome, against the cycles of the breakpoint graph.
+  for (k in seq_along(patterns)) for (v in list(patterns[[k]], otherStrandReading(patterns[[k]]))) {
+    gb <- permutationVectorToGBreaks(v)
+    w  <- length(v)
+    sv <- findSVs(gb)
+    tJunctions <- bruteJunctions(gb, seq_len(w))
+    qJunctions <- bruteJunctions(gb$query, order(start(gb$query)))
+    found <- lapply(seq_along(sv), \(i) list(t = match(as.character(sv$tbreaks[[i]]), tJunctions),
+                                             q = match(as.character(sv$qbreaks[[i]]), qJunctions)))
+    expect_false(anyNA(unlist(found)))
+    describe <- function(x) sort(vapply(x, \(i) paste(paste(i$t, collapse = ","), paste(i$q, collapse = ",")), ""))
+    cycles <- bruteCycles(v)
+    sizes  <- sort(lengths(lapply(cycles, `[[`, "t")))
+    if (all(sizes == 2)) {
+      # No breakpoint is reused: each cycle is one inversion.
+      expect_equal(describe(found), describe(cycles))
+      # Applied in some order to the target arrangement, the inversions give
+      # the query arrangement, read in the direction of the flanks.
+      queryOrder <- as.integer(sign(v[order(abs(v))]) * order(abs(v)))
+      if (queryOrder[1] < 0) queryOrder <- -rev(queryOrder)
+      reached <- lapply(allOrders(seq_along(found)), \(o) replayInversions(w, lapply(found[o], `[[`, "t")))
+      expect_true(any(vapply(reached, identical, TRUE, queryOrder)))
+    } else if (identical(sizes, 3L)) {
+      # Twin inversions: one cycle of three junctions, the middle one shared.
+      # The junctions are numbered along each genome: with flanks on the
+      # minus strand, the first inversion of the target genome is the last
+      # one of the query genome.
+      expect_equal(describe(found), if (v[1] > 0) c("1,2 1,2", "2,3 2,3") else c("1,2 2,3", "2,3 1,2"))
+    } else {
+      # Triple inversions of 4 central ranges: one inversion is the cycle of
+      # two junctions; the two others share the cycle of three, one with two
+      # junctions on the target genome and three on the query genome, the
+      # other with three and two.
+      expect_equal(sizes, 2:3)
+      small <- cycles[[which(lengths(lapply(cycles, `[[`, "t")) == 2)]]
+      large <- cycles[[which(lengths(lapply(cycles, `[[`, "t")) == 3)]]
+      isSmall <- describe(found) %in% describe(list(small))
+      expect_equal(sum(isSmall), 1)
+      others <- found[!vapply(found, \(i) identical(i$t, small$t) && identical(i$q, small$q), TRUE)]
+      expect_length(others, 2)
+      expect_equal(sort(lengths(lapply(others, `[[`, "t"))), 2:3)
+      for (i in others) {
+        expect_equal(length(i$t) + length(i$q), 5)
+        expect_true(all(i$t %in% large$t) && all(i$q %in% large$q))
+      }
+      expect_setequal(unlist(lapply(others, `[[`, "t")), large$t)
+      expect_setequal(unlist(lapply(others, `[[`, "q")), large$q)
+    }
+  }
+})
+
+test_that("the ranges and the breakpoint regions of the inversions follow their definition", {
   set.seed(1)
   paste1 <- function(grl) vapply(as.list(grl), \(g) paste(as.character(g), collapse = " "), "")
+  # The bases between the first and the last region of each element
+  between <- function(grl) {
+    first <- vapply(as.list(grl), \(g) end(g)[1] + 1L, 1L)
+    last  <- vapply(as.list(grl), \(g) start(g)[length(g)] - 1L, 1L)
+    paste0(vapply(as.list(grl), \(g) as.character(seqnames(g))[1], ""), ":", first, "-", last)
+  }
   for (gb in list(all30, jitterGaps(all30), adjacent(all30), otherReading(jitterGaps(all30)))) {
     sv <- findSVs(gb)
-    b  <- lapply(seq_along(sv), \(k) bruteWindowSV(gb, start(sv$index)[k] - 1, width(sv$index)[k] + 2))
-    expect_equal(as.character(granges(sv), ignore.strand = TRUE), vapply(b, `[[`, "", "target"))
-    expect_equal(as.character(sv$query), vapply(b, `[[`, "", "query"))
-    expect_equal(paste1(sv$tbreaks), vapply(b, \(x) paste(x$tbreaks, collapse = " "), ""))
-    expect_equal(paste1(sv$qbreaks), vapply(b, \(x) paste(x$qbreaks, collapse = " "), ""))
-    # The range of the breakpoint regions spans from just after X to just
-    # before Y.
-    expect_equal(paste1(range(sv$tbreaks)), vapply(b, `[[`, "", "tregion"))
-    expect_equal(paste1(range(sv$qbreaks)), vapply(b, `[[`, "", "qregion"))
+    # On each genome, an inversion spans the bases between its first and its
+    # last breakpoint region.
+    expect_equal(as.character(granges(sv), ignore.strand = TRUE), between(sv$tbreaks))
+    expect_equal(as.character(sv$query), between(sv$qbreaks))
+    # Together, the breakpoint regions of the inversions of a pattern are
+    # the junctions of its window, from just after X to just before Y.
+    window <- paste(start(sv$index), end(sv$index))
+    for (i in unique(window)) {
+      rows <- which(window == i)
+      b <- bruteWindowSV(gb, start(sv$index)[rows[1]] - 1, width(sv$index)[rows[1]] + 2)
+      expect_setequal(as.character(unlist(sv$tbreaks[rows])), b$tbreaks)
+      expect_setequal(as.character(unlist(sv$qbreaks[rows])), b$qbreaks)
+      expect_equal(as.character(range(unlist(sv$tbreaks[rows]))), b$tregion)
+      expect_equal(as.character(range(unlist(sv$qbreaks[rows]))), b$qregion)
+    }
   }
   # Adjacent ranges give breakpoint regions of width zero.
   sv <- findSVs(adjacent(all30))
   expect_true(all(width(unlist(sv$tbreaks)) == 0))
   expect_true(all(width(unlist(sv$qbreaks)) == 0))
+})
+
+test_that("the inversions of a double inversion are between its interleaved breakpoints", {
+  # Target X A B C Y, query X b c A Y: one inversion between X|A and B|C on
+  # the target genome (A and B) and between X|b and c|A on the query genome
+  # (b and c); the other between A|B and C|Y (B and C), and between b|c and
+  # A|Y (c and A).
+  sv <- findSVs(exampleDoubleInversion1)
+  expect_equal(sv$name, c("Dbl b c A", "Dbl b c A"))
+  expect_equal(as.character(granges(sv)), c("chrA:200-390:+", "chrA:300-490:+"))
+  expect_equal(as.character(sv$query),    c("chrB:200-390",   "chrB:300-490"))
+  expect_equal(as.character(sv$tbreaks[[1]]), c("chrA:191-199", "chrA:391-399"))
+  expect_equal(as.character(sv$tbreaks[[2]]), c("chrA:291-299", "chrA:491-499"))
+  expect_equal(as.character(sv$qbreaks[[1]]), c("chrB:191-199", "chrB:391-399"))
+  expect_equal(as.character(sv$qbreaks[[2]]), c("chrB:291-299", "chrB:491-499"))
+  expect_equal(score(sv), c(191L, 191L))
+  # Twin inversions share their middle breakpoint region.
+  sv <- findSVs(exampleTwinInversions)
+  expect_equal(sv$name, c("Twi a b", "Twi a b"))
+  expect_equal(as.character(granges(sv)), c("chrA:200-290:+", "chrA:300-390:+"))
+  expect_equal(as.character(sv$tbreaks[[1]][2]), as.character(sv$tbreaks[[2]][1]))
+  expect_equal(as.character(sv$qbreaks[[1]][2]), as.character(sv$qbreaks[[2]][1]))
+})
+
+test_that("removeSVs() removes the ranges of the whole pattern", {
+  sv <- findSVs(exampleDoubleInversion1)
+  expect_length(removeSVs(exampleDoubleInversion1, sv), 1)
+  # Also when given one of its inversions only
+  expect_length(removeSVs(exampleDoubleInversion1, sv[2]), 1)
+  expect_error(removeSVs(exampleDoubleInversion2[-1], sv), "does not match")
 })
 
 test_that("a transposition is one structural variant, seen at its payload region, at its site, or both", {
@@ -393,7 +496,7 @@ test_that("objects without structural variants give empty results with the same 
     expect_s4_class(sv, "GBreaks")
     expect_length(sv, 0)
     expect_equal(names(mcols(sv)), columns)
-    expect_equal(levels(sv$type), c("Inv", "Tra", "Twi", "Dbl", "Tpl"))
+    expect_equal(levels(sv$type), c("Inv", "Tra"))
     expect_s4_class(sv$tbreaks, "GRangesList")
   }
   expect_equal(names(mcols(findSVs(exampleInversion))), columns)

@@ -5,7 +5,7 @@ test_that("unstranded objects have no inversions", {
                   exampleDoubleInversion2, exampleDoubleInversion3, exampleDoubleInversion4,
                   exampleTwinInversions)) {
     sv <- findSVs(unstrand(gb))
-    expect_false(any(sv$type %in% c("Inv", "Twi", "Dbl", "Tpl")))
+    expect_false(any(sv$type == "Inv"))
   }
 })
 

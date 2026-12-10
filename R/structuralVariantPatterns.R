@@ -50,16 +50,20 @@
 #' @return A [`S4Vectors::DataFrame`] with one row per pattern and the
 #' columns:
 #'
-#' - `type`: factor, with the levels of the `type` column of [`findSVs()`];
-#' - `name`: the name of the structural variants that match the pattern, such
-#'   as `Dbl b c A`;
+#' - `type`: factor, with the levels `Inv`, `Twi`, `Dbl` and `Tpl`;
+#' - `name`: the name of the inversions that [`findSVs()`] finds with the
+#'   pattern, such as `Dbl b c A`;
 #' - `pattern`: the pattern with its flanks, such as `X b c A Y`;
 #' - `permutation`: an [`IRanges::IntegerList`] of the position of each range
 #'   of the window on the _query_ genome, in _target_ order, negative when it
 #'   has the opposite orientation to the flanks, such as `1 4 -2 -3 5` (see
 #'   [`permutationVectorToGBreaks()`]);
 #' - `rearrangements`: the smallest number of rearrangements that produce the
-#'   pattern.
+#'   pattern;
+#' - `inversions`: an [`IRanges::CharacterList`] of the central ranges that
+#'   each inversion of the pattern spans on the _target_ genome, from its first
+#'   to its last breakpoint, such as `A-B` and `B-C` for `X b c A Y` (see the
+#'   section _Overlapping inversions_ of [`findSVs()`]).
 #'
 #' @author Charles Plessy; Claude Opus 5.5 (Anthropic), prompted by Charles
 #' Plessy
@@ -71,12 +75,12 @@
 #' p
 #' table(p$type)
 #'
-#' # The window of one pattern, and the structural variant that it contains
+#' # The window of one pattern, and the inversions that it contains
 #' gb <- permutationVectorToGBreaks(p$permutation[[which(p$name == "Dbl b c A")]])
 #' gb
 #' findSVs(gb)
 #'
-#' @importFrom IRanges IntegerList
+#' @importFrom IRanges CharacterList IntegerList
 #' @importFrom S4Vectors DataFrame
 #' @export
 
@@ -88,16 +92,26 @@ structuralVariantPatterns <- function() {
   v       <- unlist(unname(tables), recursive = FALSE)
   type    <- rep(names(tables), lengths(tables))
   pattern <- vapply(v, patternName, "", USE.NAMES = FALSE)
-  DataFrame(type           = factor(type, levels = svTypes),
+  # The central ranges between the first and the last junction of each
+  # inversion on the target genome, such as "A-B"
+  central <- function(inversion) {
+    ranges <- LETTERS[c(min(inversion$t), max(inversion$t) - 1L)]
+    paste(unique(ranges), collapse = "-")
+  }
+  inversions <- lapply(patternInversions[pattern], \(x) vapply(x, central, ""))
+  DataFrame(type           = factor(type, levels = patternTypes),
             name           = paste(type, sub("^X (.*) Y$", "\\1", pattern)),
             pattern        = pattern,
             permutation    = IntegerList(unname(v)),
-            rearrangements = unname(c(Inv = 1L, Twi = 2L, Dbl = 2L, Tpl = 3L)[type]))
+            rearrangements = unname(c(Inv = 1L, Twi = 2L, Dbl = 2L, Tpl = 3L)[type]),
+            inversions     = CharacterList(unname(inversions)))
 }
 
-# The types of structural variants, in the order of the levels of the `type`
-# columns of findSVs() and structuralVariantPatterns().
-svTypes <- c("Inv", "Tra", "Twi", "Dbl", "Tpl")
+# The types of patterns, in the order of the levels of the `type` column of
+# structuralVariantPatterns(), and the types of structural variants, in the
+# order of the levels of the `type` column of findSVs().
+patternTypes <- c("Inv", "Twi", "Dbl", "Tpl")
+svTypes      <- c("Inv", "Tra")
 
 # The patterns of inversions, twin inversions and double inversions, as
 # signed permutations read with the flanks on the plus strand (see
@@ -108,17 +122,29 @@ twinInversionPatterns   <- list("X a b Y"   = c(1L, -2L, -3L, 4L))
 doubleInversionPatterns <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
                                 "X C a b Y" = c(1L, -3L, -4L,  2L, 5L))
 
-# The two readings of each pattern, one per row, as findSVs() matches them:
-# the name of the window as computed by windowPatterns() (`window`), its
-# width, the type and the name of the structural variant, and the strand of
-# the flanks.
+# The two readings of each pattern, as findSVs() matches them, with one row
+# per simple inversion of the pattern (see R/patternInversions.R): the name of
+# the window as computed by windowPatterns() (`window`), its width, the name
+# of the pattern, the strand of the flanks, and the junctions of the window
+# where the breakpoints of the inversion are, on the target genome (`t`) and on
+# the query genome (`q`).  Junction i is between the i-th and the (i + 1)-th
+# range of the window, in target order or in query order.  When the flanks are
+# on the minus strand, the query genome is read in the other direction, which
+# reverses the order of its junctions.
 
 patternReadings <- function() {
   p     <- structuralVariantPatterns()
+  width <- lengths(p$permutation, use.names = FALSE)
   minus <- vapply(as.list(p$permutation), \(v) patternName(otherStrandReading(v)), "")
-  DataFrame(window = c(p$pattern, minus),
-            width  = rep(lengths(p$permutation, use.names = FALSE), 2),
-            type   = rep(as.character(p$type), 2),
-            name   = rep(p$name, 2),
-            strand = rep(c("+", "-"), each = nrow(p)))
+  inversions <- patternInversions[p$pattern]
+  n   <- lengths(inversions, use.names = FALSE)
+  row <- rep(seq_len(nrow(p)), n)
+  t   <- IntegerList(lapply(unlist(unname(inversions), recursive = FALSE), `[[`, "t"))
+  q   <- IntegerList(lapply(unlist(unname(inversions), recursive = FALSE), `[[`, "q"))
+  DataFrame(window = c(p$pattern[row], minus[row]),
+            width  = rep(width[row], 2),
+            name   = rep(p$name[row], 2),
+            strand = rep(c("+", "-"), each = length(row)),
+            t      = c(t, t),
+            q      = c(q, sort(width[row] - q)))
 }

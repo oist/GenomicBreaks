@@ -33,18 +33,19 @@ last one.}
 }
 \value{
 \code{findSVs()} returns a \code{GBreaks} object with one range per structural
-variant.  Its \emph{target} range and its \code{query} range cover the rearranged
-ranges (for a transposition, the moved range), and its strand is the strand
-of the flanks.  Metadata columns:
+variant.  For an inversion, its \emph{target} range and its \code{query} range go
+from the first to the last breakpoint region on each genome; for a
+transposition, they are the moved range.  Its strand is the strand of the
+flanks.  Metadata columns:
 \itemize{
 \item \code{score}: the width of the structural variant on the \emph{target} genome, as
 in the objects returned by \code{\link[=coalesce_contigs]{coalesce_contigs()}};
-\item \code{type}: factor, with the levels \code{Inv}, \code{Tra}, \code{Twi}, \code{Dbl} and \code{Tpl};
+\item \code{type}: factor, with the levels \code{Inv} and \code{Tra};
 \item \code{name}: character (see Details);
 \item \code{tbreaks}, \code{qbreaks}: \code{\link[GenomicRanges:GRangesList]{GenomicRanges::GRangesList}} objects of the
 breakpoint regions on each genome (see the section \emph{Breakpoint regions});
 \item \code{index}: an \code{\link[IRanges:IRanges]{IRanges::IRanges}} object of the positions of the
-rearranged ranges in \code{gb}.
+rearranged ranges in \code{gb}; the inversions of one pattern have the same.
 }
 
 The structural variants are ordered by the position of their first
@@ -78,16 +79,21 @@ range in upper case when it has the same orientation as the flanks and in
 lower case otherwise.  For instance, \verb{X a Y} is the pattern of an inversion:
 \code{A} is between \code{X} and \code{Y} on both genomes, in the opposite orientation.
 
-The \code{name} of a structural variant is its type followed by the pattern of
-its rearranged ranges, and its strand is the strand of its flanks.  The
-patterns are listed by \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}, and structural
-variants without a pattern are not found:
+A structural variant is an inversion (\code{type} \code{Inv}) or a transposition
+(\code{Tra}).  Its \code{name} is the kind of pattern in which it was found, followed
+by the pattern of the rearranged ranges, and its strand is the strand of
+its flanks.  The patterns are listed by \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+and structural variants without a pattern are not found:
 \itemize{
-\item \code{Inv}: inversion of one range, \verb{Inv a}.
-\item \code{Twi}: twin inversions, two inverted neighbours that share a breakpoint,
-\verb{Twi a b}.
-\item \code{Dbl}: two overlapping inversions, \verb{Dbl b c A} or \verb{Dbl C a b}.
-\item \code{Tpl}: three overlapping inversions, in 26 patterns.
+\item \verb{Inv a}: inversion of one range.
+\item \verb{Twi a b}: twin inversions, two inverted neighbours that share a
+breakpoint.
+\item \verb{Dbl b c A} and \verb{Dbl C a b}: two overlapping inversions.
+\item \code{Tpl} and one of 26 patterns: three overlapping inversions.
+
+Twin, double and triple inversions are resolved: each of their two or
+three inversions is one structural variant of type \code{Inv}, with its own
+breakpoint regions (see the section \emph{Overlapping inversions}).
 \item \code{Tra}: transposition of one range, \verb{Tra A}, or \verb{Tra a} when the moved
 range is also inverted (see the section \emph{Transpositions}).  When a range
 is moved over a single range (\emph{target} \verb{X A B Y}, \emph{query} \verb{X B A Y}),
@@ -125,6 +131,35 @@ it is: the remaining object is the one to look at before raising the
 scales.
 }
 
+\section{Overlapping inversions}{
+
+The patterns of twin, double and triple inversions are made of two or three
+inversions, each of which is reported.  For instance, the \emph{target} genome
+\verb{X A B C Y} becomes \verb{X b a C Y} by the inversion of \verb{A B}, then \verb{X b c A Y}
+by the inversion of \verb{a C}.  On the \emph{target} genome, the first inversion has
+its breakpoints at the junctions \code{X|A} and \code{B|C}, and the second one at
+\code{A|B} and \code{C|Y}; on the \emph{query} genome, at \code{X|b} and \code{c|A}, and at \code{b|c} and
+\code{A|Y}.
+\itemize{
+\item The inversions of one pattern have the same \code{name}, the same strand and
+the same \code{index}: the rearranged ranges of the pattern.
+\item On each genome, the range of an inversion goes from its first to its last
+breakpoint region.  As the inversions overlap, the ranges of one
+inversion on the two genomes do not hold the same alignments: above, the
+first inversion spans \verb{A B} on the \emph{target} genome and \verb{b c} on the
+\emph{query} genome.
+\item Each junction of a pattern is a breakpoint of one of its inversions,
+unless a breakpoint is reused: an inversion and its two breakpoint
+regions on each genome are then one cycle of the breakpoint graph.  The
+two inversions of \verb{Twi a b} share their middle junction.  In the 8
+patterns of triple inversions with 4 central ranges, five junctions serve
+six breakpoints: one inversion has two regions on each genome, and the
+two others have three regions on one of the genomes, where one of their
+breakpoints reuses a junction made by the other and can be in either of
+the two regions that they share.
+}
+}
+
 \section{Breakpoint regions}{
 
 Each junction between two ranges of a structural variant that are neighbours
@@ -134,9 +169,9 @@ zero when the two ranges are adjacent.  The \code{tbreaks} and \code{qbreaks} co
 hold these regions on the \emph{target} and the \emph{query} genomes, sorted along each
 genome:
 \itemize{
-\item For the inversions and the swaps of two neighbours, they go from the
-junction with \code{X} to the junction with \code{Y}.  Their \code{range()} is the region
-from just after \code{X} to just before \code{Y}.
+\item For an inversion, they are its two breakpoints (see the section
+\emph{Overlapping inversions} for the reused ones).  For a swap of two
+neighbours, they go from the junction with \code{X} to the junction with \code{Y}.
 \item For the other transpositions, they are the junctions of the \emph{payload
 region} (\code{U|A} and \code{A|V} on the \emph{target} genome, \code{U|V} on the \emph{query}
 genome) and of the \emph{site} (\code{X|Y} on the \emph{target} genome, \code{X|A} and \code{A|Y}

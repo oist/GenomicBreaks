@@ -113,8 +113,9 @@ findSVs(exampleInversion, tol = 10)
 ### Double inversions
 
 Double inversions are the result of two overlapping trivial inversions.
-`findSVs()` reports them as structural variants of type `Dbl` (see
-`?structuralVariantPatterns`).
+`findSVs()` reports the two inversions, each with its pair of breakpoints,
+and names them after the pattern in which it found them (`Dbl b c A` or
+`Dbl C a b`, see `?structuralVariantPatterns`).
 
 Here we construct a double inversion in 3 steps:
 

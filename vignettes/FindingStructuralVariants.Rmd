@@ -70,7 +70,8 @@ sv
 - its strand is the strand of the flanks;
 - `score` is its width on the _target_ genome;
 - `type` is the kind of structural variant, here an inversion (`Inv`);
-- `name` is the type followed by the pattern without the flanks: `Inv a`;
+- `name` is the kind of pattern followed by the pattern without the flanks:
+  `Inv a`;
 - `tbreaks` and `qbreaks` hold the breakpoint regions (see below);
 - `index` holds the position of the rearranged blocks in the object given to
   `findSVs()`.
@@ -90,30 +91,62 @@ findSVs(reverse(exampleInversion, query = TRUE))
 
 ## Types of structural variants
 
-| Type  | Names                                 | Structural variant                                              | Rearrangements |
+A structural variant is an inversion (`Inv`) or a transposition (`Tra`).  Its
+name tells in which pattern it was found:
+
+| Type  | Names                                 | Pattern                                                         | Rearrangements |
 |-------|---------------------------------------|-----------------------------------------------------------------|----------------|
 | `Inv` | `Inv a`                               | Inversion of one block                                          | 1              |
-| `Twi` | `Twi a b`                             | Two neighbouring inversions that share a breakpoint             | 2              |
-| `Dbl` | `Dbl b c A`, `Dbl C a b`              | Two overlapping inversions                                      | 2              |
-| `Tpl` | 26 names                              | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
+| `Inv` | `Twi a b`                             | Two neighbouring inversions that share a breakpoint             | 2              |
+| `Inv` | `Dbl b c A`, `Dbl C a b`              | Two overlapping inversions                                      | 2              |
+| `Inv` | `Tpl` and 26 patterns                 | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
 | `Tra` | `Tra A`, `Tra a`, `Tra Aa`, `Tra B A` | Transposition of one block (see _Transpositions_ below)         | 1              |
 
 The last column gives the smallest number of rearrangements (inversions or
-transpositions) that produce the pattern.  For example, inverting `A B` in `X A B C Y` gives
-`X b a C Y`, and inverting `a C` then gives `X b c A Y`:
-
-```{r doubleInversion}
-plotApairOfChrs(exampleDoubleInversion1, main = "Two overlapping inversions")
-findSVs(exampleDoubleInversion1)[, c("type", "name")]
-```
-
-`structuralVariantPatterns()` lists the patterns of windows, with their flanks:
+transpositions) that produce the pattern.  `structuralVariantPatterns()` lists
+the patterns of windows, with their flanks:
 
 ```{r patterns}
 patterns <- structuralVariantPatterns()
-patterns[patterns$type != "Tpl", c("name", "pattern", "rearrangements")]
+patterns[patterns$type != "Tpl", c("name", "pattern", "rearrangements", "inversions")]
 head(patterns$pattern[patterns$type == "Tpl"])
 ```
+
+### Overlapping inversions
+
+Inverting `A B` in `X A B C Y` gives `X b a C Y`, and inverting `a C` then
+gives `X b c A Y`: the pattern of two overlapping inversions.
+
+```{r doubleInversion}
+plotApairOfChrs(exampleDoubleInversion1, main = "Two overlapping inversions")
+dbl <- findSVs(exampleDoubleInversion1)
+dbl
+```
+
+`findSVs()` reports the two inversions, each with its own breakpoint regions.
+Both are named after the pattern, and both have the same `index`: the
+rearranged blocks of the pattern, which `removeSVs()` removes together.
+
+```{r doubleInversionBreaks}
+dbl$tbreaks
+dbl$qbreaks
+```
+
+The breakpoints of the two inversions alternate.  On the _target_ genome, the
+first inversion is between the junctions `X|A` and `B|C`, and the second one
+between `A|B` and `C|Y`; on the _query_ genome, they are between `X|b` and
+`c|A`, and between `b|c` and `A|Y`.  On each genome, the range of an inversion
+goes from its first to its last breakpoint region.  As the inversions
+overlap, the two ranges of one inversion do not hold the same blocks: the
+first inversion spans `A B` on the _target_ genome and `b c` on the _query_
+genome.
+
+Each junction of a pattern is a breakpoint of one of its inversions, except
+when a breakpoint is reused.  The two inversions of `Twi a b` share their
+middle junction.  In the 8 patterns of three inversions on 4 central blocks,
+five junctions serve six breakpoints: two of the inversions then have three
+regions on one of the genomes, two of which hold one breakpoint, reused from
+the other inversion, that can be in either.
 
 ### Transpositions
 

@@ -120,10 +120,11 @@ expectedSVs <- lapply(bruteNames, \(names) sort(unlist(lapply(seq_along(widths),
   i <- which(names[[k]] %in% names(readingNames))
   paste(i + 1, widths[k], readingNames[names[[k]][i]])
 }))))
+# The inversions of one window have the same rearranged ranges and name.
 foundSVs <- function(gb, tol) {
   sv <- findSVs(gb, tol = tol)
   sv <- sv[sv$type != "Tra"]
-  sort(paste(start(sv$index), width(sv$index) + 2, sv$name))
+  sort(unique(paste(start(sv$index), width(sv$index) + 2, sv$name)))
 }
 
 test_that("findSVs() reports the windows whose names are patterns", {
@@ -152,7 +153,7 @@ test_that("the comparisons are not made of a few windows", {
 test_that("tol limits the gaps on both genomes", {
   # Gaps of 10 bases between consecutive blocks on both genomes
   gb <- permutationVectorToGBreaks(c(1, 4, -2, -3, 5))
-  expect_equal(findSVs(gb, tol = 10)$name, "Dbl b c A")
+  expect_equal(findSVs(gb, tol = 10)$name, c("Dbl b c A", "Dbl b c A"))
   expect_length(findSVs(gb, tol = 9), 0)
 })
 

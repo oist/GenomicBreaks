@@ -4,11 +4,19 @@
    by matching patterns and reports them as ranges instead of flags: a
    `GBreaks` object with one range per structural variant, covering its
    rearranged ranges on both genomes, on the strand of its flanks.  Each
-   structural variant has a type (`Inv`, `Tra`, `Twi`, `Dbl` or `Tpl`), a
-   short name made of the type and of the pattern of the rearranged ranges
-   (`Inv a`, `Dbl b c A`, `Tra A`...), and the regions where its breakpoints
-   can be on each genome (`tbreaks` and `qbreaks`, of width zero when two
-   ranges are adjacent).  Of two exchanged ranges, either of which can be
+   structural variant is an inversion or a transposition (`type` `Inv` or
+   `Tra`), and has a short name made of the kind of pattern in which it was
+   found and of the pattern of the rearranged ranges (`Inv a`, `Dbl b c A`,
+   `Tra A`...), and the regions where its breakpoints can be on each genome
+   (`tbreaks` and `qbreaks`, of width zero when two ranges are adjacent).
+   Twin, double and triple inversions (`Twi`, `Dbl` and `Tpl` patterns) are
+   resolved into their two or three inversions: each is one structural
+   variant of type `Inv`, named after the pattern, with its own breakpoint
+   regions and, on each genome, the range between them.  The inversions of
+   one pattern share their `index`, the rearranged ranges of the pattern,
+   and each of them and its breakpoint regions are one cycle of the
+   breakpoint graph of the pattern, unless a breakpoint is reused (`Twi a b`
+   and 8 of the `Tpl` patterns).  Of two exchanged ranges, either of which can be
    seen as moved over the other, the smaller one is reported; two exchanged
    neighbours of the same size are one structural variant (`Tra B A`).  A
    moved range that is larger than the ranges between its two places is not
@@ -37,7 +45,11 @@
    that `findSVs()` matches in windows of consecutive ranges.  26 of them are
    patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,
    enumerated by `data-raw/StructuralVariantPatterns.R` under the rule that a
-   transposition counts as one rearrangement, like an inversion.
+   transposition counts as one rearrangement, like an inversion.  Its
+   `inversions` column gives the central ranges that each inversion of a
+   pattern spans on the _target_ genome (`A-B` and `B-C` for the two
+   inversions of `Dbl b c A`); the same script computes them from the
+   shortest series of inversions that give the pattern.
  * **Breaking change:** the functions that flagged structural variants, and
    those that showed, filtered or removed the flagged ranges, are removed:
    `flagInversions()`, `flagDoubleInversions()`, `flagTwinInversions()`,
@@ -74,8 +86,10 @@
  * The _Count Features_ R Markdown template uses `findSVs()`: its
    `inverted_width_target` and `translocated_width_target` statistics now
    measure the inverted and moved ranges, instead of the ranges before them,
-   which `flagAll()` flagged.
- * `inv2UCSCData()` finds the inversions with `findSVs()`.
+   which `flagAll()` flagged.  `inverted_width_target` includes the inversions
+   of the twin, double and triple inversions, one width per inversion.
+ * `inv2UCSCData()` finds the inversions with `findSVs()`, and displays the
+   inversions of one range (`Inv a`).
  * `bridgeRegions()` finds colinear ranges with the pattern matcher of
    `findSVs()` (windows of two ranges that read `X Y` or `y x`), and computes
    the bridge regions like the breakpoint regions of `findSVs()`, as the bases

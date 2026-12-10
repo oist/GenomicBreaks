@@ -10,16 +10,20 @@ structuralVariantPatterns()
 A \code{\link[S4Vectors:DataFrame]{S4Vectors::DataFrame}} with one row per pattern and the
 columns:
 \itemize{
-\item \code{type}: factor, with the levels of the \code{type} column of \code{\link[=findSVs]{findSVs()}};
-\item \code{name}: the name of the structural variants that match the pattern, such
-as \verb{Dbl b c A};
+\item \code{type}: factor, with the levels \code{Inv}, \code{Twi}, \code{Dbl} and \code{Tpl};
+\item \code{name}: the name of the inversions that \code{\link[=findSVs]{findSVs()}} finds with the
+pattern, such as \verb{Dbl b c A};
 \item \code{pattern}: the pattern with its flanks, such as \verb{X b c A Y};
 \item \code{permutation}: an \code{\link[IRanges:IntegerList]{IRanges::IntegerList}} of the position of each range
 of the window on the \emph{query} genome, in \emph{target} order, negative when it
 has the opposite orientation to the flanks, such as \verb{1 4 -2 -3 5} (see
 \code{\link[=permutationVectorToGBreaks]{permutationVectorToGBreaks()}});
 \item \code{rearrangements}: the smallest number of rearrangements that produce the
-pattern.
+pattern;
+\item \code{inversions}: an \code{\link[IRanges:CharacterList]{IRanges::CharacterList}} of the central ranges that
+each inversion of the pattern spans on the \emph{target} genome, from its first
+to its last breakpoint, such as \code{A-B} and \code{B-C} for \verb{X b c A Y} (see the
+section \emph{Overlapping inversions} of \code{\link[=findSVs]{findSVs()}}).
 }
 }
 \description{
@@ -80,7 +84,7 @@ p <- structuralVariantPatterns()
 p
 table(p$type)
 
-# The window of one pattern, and the structural variant that it contains
+# The window of one pattern, and the inversions that it contains
 gb <- permutationVectorToGBreaks(p$permutation[[which(p$name == "Dbl b c A")]])
 gb
 findSVs(gb)

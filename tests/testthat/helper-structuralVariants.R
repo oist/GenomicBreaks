@@ -247,3 +247,77 @@ bruteWindowSV <- function(gb, i, w) {
        tregion = bruteGapRows(t, idx[1], idx[w]),
        qregion = bruteGapRows(q, byQuery[1], byQuery[w]))
 }
+
+# Cycles of the breakpoint graph of a window given as a permutation vector
+# (see permutationVector()): an independent derivation of the simple
+# inversions of the patterns.  Range i has two extremities, 2i - 1 (its tail)
+# and 2i (its head), in target orientation.  Junction j of the target genome
+# joins the head of range j to the tail of range j + 1; junction j of the
+# query genome joins the facing extremities of the j-th and (j + 1)-th ranges
+# in query order.  A cycle alternates junctions of the two genomes.  Returns
+# one element per cycle, with the junctions of the target genome (`t`) and
+# of the query genome (`q`) that it holds.
+bruteCycles <- function(v) {
+  w <- length(v)
+  o <- order(abs(v))                             # Ranges in query order
+  left  <- ifelse(v[o] > 0, 2L * o - 1L, 2L * o) # Their left and right extremities
+  right <- ifelse(v[o] > 0, 2L * o, 2L * o - 1L)
+  tPartner <- tJunction <- qPartner <- qJunction <- rep(NA_integer_, 2L * w)
+  for (j in seq_len(w - 1)) {
+    a <- 2L * j
+    b <- 2L * j + 1L
+    tPartner[c(a, b)] <- c(b, a)
+    tJunction[c(a, b)] <- j
+    a <- right[j]
+    b <- left[j + 1]
+    qPartner[c(a, b)] <- c(b, a)
+    qJunction[c(a, b)] <- j
+  }
+  seen <- rep(FALSE, w - 1)
+  cycles <- list()
+  for (j in seq_len(w - 1)) {
+    if (seen[j]) next
+    t <- q <- integer(0)
+    e <- 2L * j
+    repeat {
+      t <- c(t, tJunction[e])
+      seen[tJunction[e]] <- TRUE
+      e <- tPartner[e]
+      q <- c(q, qJunction[e])
+      e <- qPartner[e]
+      if (tJunction[e] %in% t) break
+    }
+    cycles[[length(cycles) + 1]] <- list(t = sort(t), q = sort(q))
+  }
+  cycles
+}
+
+# Apply inversions to the target arrangement of a window of w ranges.  Each
+# inversion is given by the two junctions of the target genome that it cuts
+# (see bruteCycles()); it inverts what lies between them in the arrangement
+# reached so far.  Returns the arrangement in query order (signed positions
+# in the target genome), or NULL when a junction is no longer there.
+replayInversions <- function(w, cuts) {
+  s <- seq_len(w)
+  for (junctions in cuts) {
+    left  <- ifelse(s > 0, 2L * abs(s) - 1L, 2L * abs(s))
+    right <- ifelse(s > 0, 2L * abs(s), 2L * abs(s) - 1L)
+    at <- vapply(junctions, \(j) {
+      k <- which((right[-w] == 2L * j & left[-1] == 2L * j + 1L) |
+                 (right[-w] == 2L * j + 1L & left[-1] == 2L * j))
+      if (length(k) == 1) k else NA_integer_
+    }, 1L)
+    if (anyNA(at)) return(NULL)
+    i <- min(at) + 1L
+    j <- max(at)
+    s[i:j] <- -rev(s[i:j])
+  }
+  s
+}
+
+# All the orders of the elements of x
+allOrders <- function(x) {
+  if (length(x) <= 1) return(list(x))
+  unlist(lapply(seq_along(x), \(i) lapply(allOrders(x[-i]), \(o) c(x[i], o))), recursive = FALSE)
+}
+

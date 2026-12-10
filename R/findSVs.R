@@ -14,16 +14,21 @@
 #' lower case otherwise.  For instance, `X a Y` is the pattern of an inversion:
 #' `A` is between `X` and `Y` on both genomes, in the opposite orientation.
 #'
-#' The `name` of a structural variant is its type followed by the pattern of
-#' its rearranged ranges, and its strand is the strand of its flanks.  The
-#' patterns are listed by [`structuralVariantPatterns()`], and structural
-#' variants without a pattern are not found:
+#' A structural variant is an inversion (`type` `Inv`) or a transposition
+#' (`Tra`).  Its `name` is the kind of pattern in which it was found, followed
+#' by the pattern of the rearranged ranges, and its strand is the strand of
+#' its flanks.  The patterns are listed by [`structuralVariantPatterns()`],
+#' and structural variants without a pattern are not found:
 #'
-#' - `Inv`: inversion of one range, `Inv a`.
-#' - `Twi`: twin inversions, two inverted neighbours that share a breakpoint,
-#'   `Twi a b`.
-#' - `Dbl`: two overlapping inversions, `Dbl b c A` or `Dbl C a b`.
-#' - `Tpl`: three overlapping inversions, in 26 patterns.
+#' - `Inv a`: inversion of one range.
+#' - `Twi a b`: twin inversions, two inverted neighbours that share a
+#'   breakpoint.
+#' - `Dbl b c A` and `Dbl C a b`: two overlapping inversions.
+#' - `Tpl` and one of 26 patterns: three overlapping inversions.
+#'
+#'   Twin, double and triple inversions are resolved: each of their two or
+#'   three inversions is one structural variant of type `Inv`, with its own
+#'   breakpoint regions (see the section _Overlapping inversions_).
 #' - `Tra`: transposition of one range, `Tra A`, or `Tra a` when the moved
 #'   range is also inverted (see the section _Transpositions_).  When a range
 #'   is moved over a single range (_target_ `X A B Y`, _query_ `X B A Y`),
@@ -58,6 +63,32 @@
 #' it is: the remaining object is the one to look at before raising the
 #' scales.
 #'
+#' @section Overlapping inversions:
+#' The patterns of twin, double and triple inversions are made of two or three
+#' inversions, each of which is reported.  For instance, the _target_ genome
+#' `X A B C Y` becomes `X b a C Y` by the inversion of `A B`, then `X b c A Y`
+#' by the inversion of `a C`.  On the _target_ genome, the first inversion has
+#' its breakpoints at the junctions `X|A` and `B|C`, and the second one at
+#' `A|B` and `C|Y`; on the _query_ genome, at `X|b` and `c|A`, and at `b|c` and
+#' `A|Y`.
+#'
+#' - The inversions of one pattern have the same `name`, the same strand and
+#'   the same `index`: the rearranged ranges of the pattern.
+#' - On each genome, the range of an inversion goes from its first to its last
+#'   breakpoint region.  As the inversions overlap, the ranges of one
+#'   inversion on the two genomes do not hold the same alignments: above, the
+#'   first inversion spans `A B` on the _target_ genome and `b c` on the
+#'   _query_ genome.
+#' - Each junction of a pattern is a breakpoint of one of its inversions,
+#'   unless a breakpoint is reused: an inversion and its two breakpoint
+#'   regions on each genome are then one cycle of the breakpoint graph.  The
+#'   two inversions of `Twi a b` share their middle junction.  In the 8
+#'   patterns of triple inversions with 4 central ranges, five junctions serve
+#'   six breakpoints: one inversion has two regions on each genome, and the
+#'   two others have three regions on one of the genomes, where one of their
+#'   breakpoints reuses a junction made by the other and can be in either of
+#'   the two regions that they share.
+#'
 #' @section Breakpoint regions:
 #' Each junction between two ranges of a structural variant that are neighbours
 #' on one genome is a breakpoint.  The DNA breakpoint is in the bases between
@@ -66,9 +97,9 @@
 #' hold these regions on the _target_ and the _query_ genomes, sorted along each
 #' genome:
 #'
-#' - For the inversions and the swaps of two neighbours, they go from the
-#'   junction with `X` to the junction with `Y`.  Their `range()` is the region
-#'   from just after `X` to just before `Y`.
+#' - For an inversion, they are its two breakpoints (see the section
+#'   _Overlapping inversions_ for the reused ones).  For a swap of two
+#'   neighbours, they go from the junction with `X` to the junction with `Y`.
 #' - For the other transpositions, they are the junctions of the _payload
 #'   region_ (`U|A` and `A|V` on the _target_ genome, `U|V` on the _query_
 #'   genome) and of the _site_ (`X|Y` on the _target_ genome, `X|A` and `A|Y`
@@ -174,18 +205,19 @@
 #'        _Scales_).
 #'
 #' @return `findSVs()` returns a `GBreaks` object with one range per structural
-#' variant.  Its _target_ range and its `query` range cover the rearranged
-#' ranges (for a transposition, the moved range), and its strand is the strand
-#' of the flanks.  Metadata columns:
+#' variant.  For an inversion, its _target_ range and its `query` range go
+#' from the first to the last breakpoint region on each genome; for a
+#' transposition, they are the moved range.  Its strand is the strand of the
+#' flanks.  Metadata columns:
 #'
 #' - `score`: the width of the structural variant on the _target_ genome, as
 #'   in the objects returned by [`coalesce_contigs()`];
-#' - `type`: factor, with the levels `Inv`, `Tra`, `Twi`, `Dbl` and `Tpl`;
+#' - `type`: factor, with the levels `Inv` and `Tra`;
 #' - `name`: character (see Details);
 #' - `tbreaks`, `qbreaks`: [`GenomicRanges::GRangesList`] objects of the
 #'   breakpoint regions on each genome (see the section _Breakpoint regions_);
 #' - `index`: an [`IRanges::IRanges`] object of the positions of the
-#'   rearranged ranges in `gb`.
+#'   rearranged ranges in `gb`; the inversions of one pattern have the same.
 #'
 #' The structural variants are ordered by the position of their first
 #' rearranged range.
@@ -249,7 +281,8 @@
 #' sv
 #' metadata(sv)$dropped
 #'
-#' @importFrom S4Vectors decode metadata metadata<- splitAsList
+#' @importFrom S4Vectors decode findMatches metadata metadata<- queryHits
+#' @importFrom S4Vectors splitAsList subjectHits
 #' @importFrom methods as
 #' @export
 
@@ -262,17 +295,17 @@ findSVs <- function(gb, tol = Inf) {
   target <- unstrand(granges(gb))
   query  <- unstrand(granges(gb$query))
   rearranged <- IRanges(svs$first, svs$last)
-  # The rearranged ranges of a structural variant are on one sequence of each
-  # genome.
-  span <- function(r) {
-    spans <- range(extractList(r, rearranged))
+  # The ranges of a structural variant are on one sequence of each genome.
+  span <- function(r, positions) {
+    spans <- range(extractList(r, positions))
     stopifnot(all(lengths(spans) == 1L))
     unlist(spans, use.names = FALSE)
   }
   # The bases between two ranges, whatever their order, as a range of width
   # zero when they are adjacent (or overlap).
   breaks <- function(r, from, to) relist(pgap(r[unlist(from)], r[unlist(to)]), from)
-  sv <- GBreaks(target = span(target), query = span(query), strand = svs$strand)
+  sv <- GBreaks(target = span(target, svs$tidx), query = span(query, svs$qidx),
+                strand = svs$strand)
   score(sv)  <- width(sv)
   sv$type    <- svs$type
   sv$name    <- svs$name
@@ -289,8 +322,11 @@ removeSVs <- function(gb, sv, tol = Inf) {
   if (is.null(sv$index))
     stop("'sv' has no 'index' column: give the result of findSVs(gb).")
   rearranged <- unlist(as(sv$index, "IntegerList"), use.names = FALSE)
+  # A structural variant spans rearranged ranges, or all of them.
   if (length(rearranged) &&
-      (max(rearranged) > length(gb) || ! identical(start(sv), start(gb)[start(sv$index)])))
+      (max(rearranged) > length(gb) ||
+       any(start(sv) < start(gb)[start(sv$index)] | end(sv) > end(gb)[end(sv$index)]) ||
+       any(! start(sv) %in% start(gb)[rearranged])))
     stop("'sv' does not match 'gb': give the result of findSVs(gb).")
   coalesce_contigs(gb[! seq_along(gb) %in% rearranged], tol = tol)
 }
@@ -359,21 +395,29 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
 #  - type, name: see the help page;
 #  - tfrom, tto: the positions of the two ranges of each of its junctions on
 #    the target genome (IntegerList: one vector per structural variant);
-#  - qfrom, qto: the same on the query genome.
+#  - qfrom, qto: the same on the query genome;
+#  - tidx, qidx: the positions of the ranges that its target range and its
+#    query range span (IntegerList); by default, its rearranged ranges.
 # findSVs() binds these tables and computes the ranges of the structural
 # variants and their breakpoint regions.
 
 svTable <- function(first = integer(0), last = integer(0), strand = character(0),
                     type = character(0), name = character(0),
                     tfrom = IntegerList(), tto = IntegerList(),
-                    qfrom = IntegerList(), qto = IntegerList()) {
+                    qfrom = IntegerList(), qto = IntegerList(),
+                    tidx = as(IRanges(first, last), "IntegerList"), qidx = tidx) {
   DataFrame(first = first, last = last, strand = strand, type = type, name = name,
-            tfrom = unname(tfrom), tto = unname(tto), qfrom = unname(qfrom), qto = unname(qto))
+            tfrom = unname(tfrom), tto = unname(tto), qfrom = unname(qfrom), qto = unname(qto),
+            tidx = unname(tidx), qidx = unname(qidx))
 }
 
-# Structural variants of the windows of consecutive ranges whose names are in
-# the tables of inversions.  The junctions are between consecutive ranges of the window in
-# target order and in query order.
+# Inversions of the windows of consecutive ranges whose names are in the table
+# of patterns: one structural variant per simple inversion of the pattern (see
+# patternReadings()).  The rearranged ranges are those of the whole window,
+# so that the inversions of one window have the same `first` and `last`.  On
+# each genome, an inversion spans the ranges between its first and its last
+# junction; these ranges are consecutive on that genome, and the ranges of
+# the two genomes are the same only when the inversion overlaps no other.
 
 windowSVs <- function(gb, tol) {
   pat    <- patternReadings()
@@ -385,18 +429,34 @@ windowSVs <- function(gb, tol) {
     i <- which(windows[[k]] %in% pat$window)
     DataFrame(start = i, width = rep(widths[k], length(i)), window = windows[[k]][i])
   }))
-  m <- match(hits$window, pat$window)
+  if (nrow(hits) == 0) return(svTable())
   # Positions of the ranges of each window, in target order and in query order
   inTarget <- as(IRanges(hits$start, width = hits$width), "IntegerList")
   qrank    <- rank(unstrand(zeroWidthAsPoints(gb$query)), ties.method = "first")
   inQuery  <- inTarget[order(relist(qrank[unlist(inTarget)], inTarget))]
-  svTable(first  = hits$start + 1L,
-          last   = hits$start + hits$width - 2L,
-          strand = pat$strand[m],
-          type   = pat$type[m],
-          name   = pat$name[m],
-          tfrom  = heads(inTarget, -1L), tto = tails(inTarget, -1L),
-          qfrom  = heads(inQuery,  -1L), qto = tails(inQuery,  -1L))
+  # One row per inversion of each window: `h` is its window, `r` its row in
+  # the table of the patterns.
+  matches <- findMatches(hits$window, pat$window)
+  h <- queryHits(matches)
+  r <- subjectHits(matches)
+  # The ranges at the given places of the window of each inversion, in the
+  # order of one genome
+  offset <- start(PartitioningByEnd(inTarget))[h] - 1L
+  pick <- function(positions, places)
+    relist(unlist(positions, use.names = FALSE)[rep(offset, lengths(places)) +
+                                                  unlist(places, use.names = FALSE)], places)
+  t <- pat$t[r]
+  q <- pat$q[r]
+  between <- function(junctions) as(IRanges(min(junctions) + 1L, max(junctions)), "IntegerList")
+  svTable(first  = hits$start[h] + 1L,
+          last   = hits$start[h] + hits$width[h] - 2L,
+          strand = pat$strand[r],
+          type   = rep("Inv", length(r)),
+          name   = pat$name[r],
+          tfrom  = pick(inTarget, t), tto = pick(inTarget, t + 1L),
+          qfrom  = pick(inQuery,  q), qto = pick(inQuery,  q + 1L),
+          tidx   = pick(inTarget, between(t)),
+          qidx   = pick(inQuery,  between(q)))
 }
 
 # Exchanged ranges among the moved ranges `A` (positions in `gb`), given the

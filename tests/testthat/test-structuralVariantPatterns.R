@@ -1,16 +1,18 @@
-# The table of patterns, and the structural variants that findSVs() finds
-# with each kind of pattern (tests of the former flag functions).
+# The table of patterns, and the inversions that findSVs() finds with each
+# kind of pattern (tests of the former flag functions).
 
 p <- structuralVariantPatterns()
+# Positions of the left flanks of the windows that match a pattern of the
+# given type: the inversions of one window have the same rearranged ranges.
 svAt <- function(gb, type, ...) {
   sv <- findSVs(gb, ...)
-  start(sv$index)[sv$type == type] - 1L  # Position of the left flank
+  unique(start(sv$index)[sv$type == "Inv" & startsWith(sv$name, type)]) - 1L
 }
 
 test_that("the table lists 30 patterns with their names and permutations", {
   expect_equal(nrow(p), 30)
-  expect_equal(levels(p$type), levels(findSVs(exampleInversion)$type))
-  expect_equal(as.vector(table(p$type)), c(1, 0, 1, 2, 26))
+  expect_equal(levels(p$type), c("Inv", "Twi", "Dbl", "Tpl"))
+  expect_equal(as.vector(table(p$type)), c(1, 1, 2, 26))
   expect_equal(anyDuplicated(p$name), 0)
   expect_equal(p$pattern, vapply(as.list(p$permutation), patternName, ""))
   expect_equal(p$name, paste(p$type, sub("^X (.*) Y$", "\\1", p$pattern)))
@@ -18,9 +20,31 @@ test_that("the table lists 30 patterns with their names and permutations", {
                ignore_attr = TRUE)
   # 8 triple inversions with 4 central ranges, and 18 with 5
   expect_equal(as.vector(table(lengths(p$permutation[p$type == "Tpl"]))), c(8, 18))
-  # The window of each pattern is one structural variant with its name
-  for (k in seq_len(nrow(p)))
-    expect_equal(findSVs(permutationVectorToGBreaks(p$permutation[[k]]))$name, p$name[k])
+  # The window of each pattern gives its simple inversions, named after it
+  for (k in seq_len(nrow(p))) {
+    sv <- findSVs(permutationVectorToGBreaks(p$permutation[[k]]))
+    expect_equal(sv$name, rep(p$name[k], p$rearrangements[k]))
+    expect_true(all(sv$type == "Inv"))
+  }
+})
+
+test_that("the table describes the simple inversions of each pattern", {
+  expect_equal(lengths(p$inversions, use.names = FALSE), p$rearrangements)
+  inversions <- function(name) p$inversions[[which(p$name == name)]]
+  expect_equal(inversions("Inv a"),       "A")
+  expect_equal(inversions("Twi a b"),     c("A", "B"))
+  expect_equal(inversions("Dbl b c A"),   c("A-B", "B-C"))
+  expect_equal(inversions("Dbl C a b"),   c("A-B", "B-C"))
+  expect_equal(inversions("Tpl D B e a c"), c("A-C", "B-D", "C-E"))
+  # They are the ranges that the inversions span on the target genome.
+  for (k in seq_len(nrow(p))) {
+    gb <- permutationVectorToGBreaks(p$permutation[[k]])
+    sv <- findSVs(gb)
+    letter <- function(i) LETTERS[i - 1]
+    first <- letter(match(start(sv), start(gb)))
+    last  <- letter(match(end(sv), end(gb)))
+    expect_equal(ifelse(first == last, first, paste0(first, "-", last)), p$inversions[[k]])
+  }
 })
 
 # Inversions
@@ -62,11 +86,13 @@ flipFlanks <- function(gb) {
 
 test_that("the double inversion examples are found, in both readings", {
   sv <- lapply(dblExamples, findSVs)
-  expect_equal(vapply(sv, \(x) x$name, ""), c("Dbl b c A", "Dbl C a b", "Dbl C a b", "Dbl b c A"))
-  expect_equal(vapply(sv, \(x) as.character(strand(x)), ""), c("+", "+", "-", "-"))
+  # Two inversions each, named after the pattern
+  expect_equal(lengths(sv), rep(2, 4))
+  expect_equal(vapply(sv, \(x) unique(x$name), ""), c("Dbl b c A", "Dbl C a b", "Dbl C a b", "Dbl b c A"))
+  expect_equal(vapply(sv, \(x) unique(as.character(strand(x))), ""), c("+", "+", "-", "-"))
   for (x in sv) {
-    expect_equal(as.character(x$index), "2-4")
-    expect_equal(as.character(granges(x), ignore.strand = TRUE), "chrA:200-490")
+    expect_equal(as.character(x$index), c("2-4", "2-4"))
+    expect_equal(as.character(granges(x), ignore.strand = TRUE), c("chrA:200-390", "chrA:300-490"))
   }
 })
 
@@ -115,15 +141,16 @@ test_that("twin inversions are found in both readings, within tol", {
   twinRev <- exampleTwinInversions |> reverse() |> sort(ignore.strand = TRUE)
   for (gb in list(exampleTwinInversions, twinRev)) {
     sv <- findSVs(gb)
-    expect_equal(sv$name, "Twi a b")
-    expect_equal(as.character(sv$index), "2-3")
+    expect_equal(sv$name, c("Twi a b", "Twi a b"))
+    expect_equal(as.character(sv$index), c("2-3", "2-3"))
+    expect_equal(width(sv), width(gb)[2:3])
     # The gaps between the ranges of the example are 9 bases wide.
     expect_equal(svAt(gb, "Twi", tol = 9), 1L)
     expect_length(svAt(gb, "Twi", tol = 8), 0)
     expect_length(svAt(moveToOtherTargetSeq(gb, 1), "Twi"), 0)
     expect_length(svAt(moveToOtherTargetSeq(gb, 4), "Twi"), 0)
   }
-  expect_equal(as.character(strand(findSVs(twinRev))), "-")
+  expect_equal(as.character(strand(findSVs(twinRev))), c("-", "-"))
   expect_length(svAt(exampleNotTwinInversions, "Twi"), 0)
 })
 
@@ -174,10 +201,10 @@ test_that("a simulation made of three overlapping inversions is found", {
   # sim004 was made by inverting 6..12, then 4 5 -12 ... -7, then
   # 11 12 -5 -4 -6 13: each inversion overlaps the next one.
   sv <- findSVs(coalesce_contigs(loadSimulations(4)[[4]]))
-  sv <- sv[sv$type == "Tpl"]
-  expect_equal(start(sv$index) - 1L, 1L)
-  expect_equal(sv$name, "Tpl C e B A d")
-  expect_equal(as.character(strand(sv)), "+")
+  sv <- sv[startsWith(sv$name, "Tpl")]
+  expect_equal(start(sv$index) - 1L, c(1L, 1L, 1L))
+  expect_equal(sv$name, rep("Tpl C e B A d", 3))
+  expect_equal(as.character(strand(sv)), c("+", "+", "+"))
 })
 
 test_that("the bundled examples have no triple inversions", {
