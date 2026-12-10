@@ -240,11 +240,12 @@ bruteJunctions <- function(r, idx) {
   vapply(seq_len(length(idx) - 1), \(k) bruteGapRows(df, idx[k], idx[k + 1]), "")
 }
 
-# The event of the window of `w` ranges of `gb` that starts at range `i`: the
+# The structural variant of the window of `w` ranges of `gb` that starts at
+# range `i`: the
 # span of its central ranges on each genome, the gaps between consecutive
 # ranges in target order and in query order, and the region from just after
 # X to just before Y on each genome.
-bruteWindowEvent <- function(gb, i, w) {
+bruteWindowSV <- function(gb, i, w) {
   idx     <- i:(i + w - 1)
   central <- idx[-c(1, w)]
   t       <- asTable(gb)

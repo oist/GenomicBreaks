@@ -21,15 +21,15 @@ genome are not considered adjacent (see \code{\link[=flagInversions]{flagInversi
 \code{\link[=flagTranslocations]{flagTranslocations()}}).  \code{removeSVs()} and \code{iterateSVs()} also
 pass it to \code{\link[=coalesce_contigs]{coalesce_contigs()}}.}
 
-\item{sv}{The events found in \code{gb} by \code{findSVs()}.}
+\item{sv}{The structural variants found in \code{gb} by \code{findSVs()}.}
 
 \item{maxIterations}{Maximal number of iterations.  A warning is issued when
-more events remain to be found after the last one.}
+more structural variants remain to be found after the last one.}
 }
 \value{
-\code{findSVs()} returns a \code{GBreaks} object with one range per event.  Its
-\emph{target} range and its \code{query} range cover the rearranged ranges of the
-event (for a transposition, the moved range), and its strand is the strand
+\code{findSVs()} returns a \code{GBreaks} object with one range per structural
+variant.  Its \emph{target} range and its \code{query} range cover the rearranged
+ranges (for a transposition, the moved range), and its strand is the strand
 of the flanks.  Metadata columns:
 \itemize{
 \item \code{type}: factor, with the levels \code{Inv}, \code{Tra}, \code{Twi}, \code{Dbl} and \code{Tpl};
@@ -40,33 +40,37 @@ breakpoint regions on each genome (see the section \emph{Breakpoint regions});
 rearranged ranges in \code{gb}.
 }
 
-The events are ordered by the position of their first rearranged range.
+The structural variants are ordered by the position of their first
+rearranged range.
 
-\code{removeSVs()} returns \code{gb} without the rearranged ranges of the events,
-coalesced.
+\code{removeSVs()} returns \code{gb} without the rearranged ranges of the structural
+variants, coalesced.
 
-\code{iterateSVs()} returns the events of all iterations, in the order in which
-they were found, with an \code{iteration} column instead of \code{index}, and the
-object that remains after the last iteration in \code{metadata(x)$remaining}.
+\code{iterateSVs()} returns the structural variants of all iterations, in the
+order in which they were found, with an \code{iteration} column instead of
+\code{index}, and the object that remains after the last iteration in
+\code{metadata(x)$remaining}.
 }
 \description{
 Finds the structural variants that explain the order and orientation of the
-aligned ranges of a \code{\link{GBreaks}} object, and reports each of them as an \emph{event}: one
+aligned ranges of a \code{\link{GBreaks}} object, and reports each of them as one
 range that covers the rearranged ranges on each genome, with the regions
 where its breakpoints can be.
 }
 \details{
-\code{findSVs()} examines windows of consecutive ranges on the \emph{target}
-genome.  A window starts and ends with a \emph{flank}, \code{X} and \code{Y}; the ranges
-between the flanks are the \emph{rearranged} ranges, called \code{A}, \code{B}, \code{C}... in
-\emph{target} order.  The window is named after the order of its ranges on the
-\emph{query} genome, read in the direction of the flanks, with each range in upper
-case when it has the same orientation as the flanks and in lower case
-otherwise.  For instance, \verb{X a Y} is an inversion: \code{A} is between \code{X} and
-\code{Y} on both genomes, in the opposite orientation.
+\code{findSVs()} matches patterns in windows of consecutive ranges on the
+\emph{target} genome.  A window starts and ends with a \emph{flank}, \code{X} and \code{Y}; the
+ranges between the flanks are the \emph{rearranged} ranges, called \code{A}, \code{B},
+\code{C}... in \emph{target} order.  The pattern of the window is the order of its
+ranges on the \emph{query} genome, read in the direction of the flanks, with each
+range in upper case when it has the same orientation as the flanks and in
+lower case otherwise.  For instance, \verb{X a Y} is the pattern of an inversion:
+\code{A} is between \code{X} and \code{Y} on both genomes, in the opposite orientation.
 
-The \code{name} of an event is its type followed by the letters of its rearranged
-ranges, and the strand of the event is the strand of its flanks:
+The \code{name} of a structural variant is its type followed by the pattern of
+its rearranged ranges, and its strand is the strand of its flanks.  The
+patterns are those of the flag functions, and structural variants without a
+pattern are not found:
 \itemize{
 \item \code{Inv}: inversion of one range, \verb{Inv a} (see \code{\link[=flagInversions]{flagInversions()}}).
 \item \code{Twi}: twin inversions, two inverted neighbours that share a breakpoint,
@@ -78,29 +82,32 @@ ranges, and the strand of the event is the strand of its flanks:
 \item \code{Tra}: transposition of one range, \verb{Tra A}, or \verb{Tra a} when the moved
 range is also inverted (see \code{\link[=flagTranslocations]{flagTranslocations()}}).  When a range is
 moved over a single range (\emph{target} \verb{X A B Y}, \emph{query} \verb{X B A Y}), either
-of them can be seen as moved: the event covers both, and is named
-\verb{Tra B A}.  When the flanks of the two places where the moved range is
-seen are on opposite strands, its orientation relative to its flanks is
-undetermined: the event is on the \code{*} strand, and its name is \code{NA}.
+of them can be seen as moved: the structural variant covers both, and is
+named \verb{Tra B A}.  When the flanks of the two places where the moved range
+is seen are on opposite strands, its orientation relative to its flanks is
+undetermined: the structural variant is on the \code{*} strand, and its name
+is \code{NA}.
 }
 
 The flag functions name the windows differently, with the letters in upper
-case when the range is on the plus strand of the \emph{query} genome: the event
-\verb{Inv a} on the minus strand is the window \verb{y A x} of the flag functions.
+case when the range is on the plus strand of the \emph{query} genome: the
+structural variant \verb{Inv a} on the minus strand is the window \verb{y A x} of the
+flag functions.
 
-\code{removeSVs()} removes the rearranged ranges of events found by \code{findSVs()},
-and coalesces the ranges that become colinear, which can reveal larger
-rearrangements.  \code{iterateSVs()} coalesces \code{gb}, then alternates \code{findSVs()}
-and \code{removeSVs()} until no event is found.  The events of a later iteration
-can contain those of earlier ones.
+\code{removeSVs()} removes the rearranged ranges of the structural variants found
+by \code{findSVs()}, and coalesces the ranges that become colinear, which can
+reveal larger structural variants.  \code{iterateSVs()} coalesces \code{gb}, then
+alternates \code{findSVs()} and \code{removeSVs()} until no structural variant is
+found.  The structural variants of a later iteration can contain those of
+earlier ones.
 }
 \section{Breakpoint regions}{
 
-Each junction between two ranges of an event that are neighbours on one
-genome is a breakpoint.  The DNA breakpoint is in the bases between the two
-ranges, which \code{\link[GenomicRanges:pgap]{GenomicRanges::pgap()}} computes, as a range of width zero
-when the two ranges are adjacent.  The \code{tbreaks} and \code{qbreaks} columns hold
-these regions on the \emph{target} and the \emph{query} genomes, sorted along each
+Each junction between two ranges of a structural variant that are neighbours
+on one genome is a breakpoint.  The DNA breakpoint is in the bases between
+the two ranges, which \code{\link[GenomicRanges:pgap]{GenomicRanges::pgap()}} computes, as a range of width
+zero when the two ranges are adjacent.  The \code{tbreaks} and \code{qbreaks} columns
+hold these regions on the \emph{target} and the \emph{query} genomes, sorted along each
 genome:
 \itemize{
 \item For the inversions and the swaps of two neighbours, they go from the
@@ -112,9 +119,9 @@ genome) and of the \emph{site} (\code{X|Y} on the \emph{target} genome, \code{X|
 on the \emph{query} genome), when seen (see \code{\link[=flagTranslocations]{flagTranslocations()}}).
 }
 
-With \code{iterateSVs()}, the breakpoint regions of the events found after the
-first iteration are computed once the earlier events are removed, and can
-contain their ranges.
+With \code{iterateSVs()}, the breakpoint regions of the structural variants found
+after the first iteration are computed once the earlier ones are removed,
+and can contain their ranges.
 }
 
 \section{Limitations}{
@@ -122,10 +129,10 @@ contain their ranges.
 \itemize{
 \item Colinear neighbours hide the patterns that they are part of: coalesce
 them first with \code{\link[=coalesce_contigs]{coalesce_contigs()}}, as \code{iterateSVs()} does.
-\item Inversions next to the end of a sequence are not found, as one of their
-flanks is missing.
-\item The events found in one call can overlap.  \code{removeSVs()} removes all their
-rearranged ranges.
+\item Inversions next to the end of a sequence are not found: as one of their
+flanks is missing, no pattern describes them.
+\item The structural variants found in one call can overlap.  \code{removeSVs()}
+removes all their rearranged ranges.
 }
 }
 
@@ -133,9 +140,9 @@ rearranged ranges.
 
 Inversions never involve ranges on the \code{*} strand.  Transpositions can (see
 \code{\link[=flagTranslocations]{flagTranslocations()}}); when the moved range or its flanks are on the \code{*}
-strand, the name of the event is \code{NA}, as the orientation of the moved range
-relative to its flanks is unknown.  This behaviour may change in future
-versions.
+strand, the name of the structural variant is \code{NA}, as the orientation of the
+moved range relative to its flanks is unknown.  This behaviour may change in
+future versions.
 }
 
 \examples{

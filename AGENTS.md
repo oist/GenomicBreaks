@@ -140,6 +140,19 @@ GitHub Actions currently only builds/deploys the pkgdown site
 
 ### Conventions
 
+- **Vocabulary** (decided with the user, 2026-12-10).  A _rearrangement_ is
+  one operation, an inversion or a transposition, as in
+  `simulateRearrangements()` and the rearrangement distances.  A
+  _structural variant_ is what `findSVs()` reports: the difference that one
+  to three rearrangements leave in a window.  A _pattern_ is the order and
+  orientation of the ranges of a window, flanks included; the code gives it
+  as a signed permutation read with the flanks on the plus strand, and it has
+  two readings, one for each strand on which the flanks can be on the
+  _query_ genome.  "Pattern" says that detection is pattern matching, and
+  why a rearrangement that leaves no pattern (an inversion with a missing
+  flank) is not found.  "Arrangement" (a k-permutation in combinatorics)
+  is no longer used, and "event" only in `simulateRearrangements()`, where
+  it means one rearrangement.
 - **Flags are set on the first range of a pattern** in _target_ order (for
   example the left flank of an inversion triplet).  The `filter*`, `remove*`,
   `show*` and `flip*` helpers find the other ranges by their offset from the
@@ -219,7 +232,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
    move relative to each other, enumerate all signed permutations, keep those
    whose internal junctions are all breakpoints (coalesced input), and record
    for each its `qnextK`/`strandK` pattern, number of breakpoints `b`, minimal
-   number of events `d` and breakpoint reuse rate `2d/b` (Pevzner and Tesler
+   number of rearrangements `d` and breakpoint reuse rate `2d/b` (Pevzner and Tesler
    2003).  Each pattern then gets exactly one label.
    In progress (2026-12): the inversion functions use one matcher (see
    "Generic matcher" above), which names all windows of several widths in
@@ -227,7 +240,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
    tables of inversions, twin and double inversions are written by hand, not
    taken from the enumeration; `flagAll()` still calls the functions one by
    one with `stopifnot()` checks, instead of matching one table ordered by
-   number of events, so that each window gets the most parsimonious label;
+   number of rearrangements, so that each window gets the most parsimonious label;
    and the `show*`, `filter*` and `remove*` helpers could become generic,
    since the window length is known from the pattern.
    Done (2026-12): `coalesce_contigs()` uses the matcher: colinear pairs are
@@ -256,8 +269,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
    and when _query_ ranges overlap, as the reverse order is now tested with
    `precede()` of the second range instead of `follow()` of the first.
    `GOC()` computes its own look-ahead values.
-3. Parsimony: **a translocation counts as one event**, like an inversion.  A
-   pattern explained by fewer events with a translocation must not be
+3. Parsimony: **a translocation counts as one rearrangement**, like an
+   inversion.  A pattern explained by fewer rearrangements with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation
    (one range or a segment, inverted or not) is still to be decided.
 4. First enumeration (3 central ranges, inversions only, breadth-first
@@ -273,9 +286,9 @@ GitHub Actions currently only builds/deploys the pkgdown site
    the enumeration.
    Done (2026-12): `data-raw/StructuralVariantPatterns.R` enumerates
    windows of 3 to 5 central ranges with transpositions of a segment of any
-   length (inverted or not) as one event, and `flagTripleInversions()` flags
-   the 26 patterns that need three inversions, have no two-event
-   explanation, do not split into independent rearrangements, and whose
+   length (inverted or not) as one rearrangement, and `flagTripleInversions()`
+   flags the 26 patterns that need three inversions, have no explanation by
+   two rearrangements, do not split into independent rearrangements, and whose
    inversions are linked by partial overlaps (at least 2 crossing pairs) in
    every minimal scenario: 8 with 4 central ranges, 18 with 5, none with 3
    (each of those needing three inversions is also one inversion plus one
@@ -346,17 +359,17 @@ B. One vocabulary and one type for per-range flags: lower-case logical
    the same labels in title case (`Col`, `Inv`...) for `flagAll()`.
    `flagPairs()` keeps its classes, which are aggregated across objects, or
    renames its `Inv` (for instance `Opp`) to remove the clash.
-C. Events as data: one function (name to decide, for instance
+C. Structural variants as data: one function (name to decide, for instance
    `findPatterns(gb, tol)`) returns one row per detected window, as a
    `GRanges` on the _target_ genome (from the start of the first range to
    the end of the last one) with metadata columns `query` (the same span on
    the _query_ genome), `first` and `width` (the window in `gb`), `name`
    (`X b c A Y`), `type` (`Col`, `Inv`, `Twi`, `Dbl`, `Tpl`, `Tra`, `Trs`)
-   and `events` (0 to 3).  It is built on `windowPatterns()` and matches
-   all tables in one pass.  Coordinates make the events independent of the
+   and `rearrangements` (0 to 3).  It is built on `windowPatterns()` and
+   matches all tables in one pass.  Coordinates make the rows independent of the
    row order of `gb`: they can be overlapped with a transformed object, and
    swapped by exchanging the two spans.  Overlapping windows are resolved by
-   `events` (parsimony) instead of `stopifnot()`.  The per-range flags become
+   `rearrangements` (parsimony) instead of `stopifnot()`.  The per-range flags become
    views of this table, and one set of generic helpers subsets `gb` by
    `first` and `width`.  Translocations give rows of type `Tra` (payload
    region) and `Trs` (site) with a `payload` column, so that pairing them is
@@ -374,11 +387,11 @@ F. `flagAll()` rebuilt on C: one call, one factor column with the most
 
 Suggested order: A, then C with the column views of B, then F.  D is a
 decision to make before writing the views of C.  `findSVs()` (see below)
-realises C in another form: events located by their coordinates and named
-with the canonical names, rather than windows located by `first` and
+realises C in another form: structural variants located by their
+coordinates and named with the canonical names, rather than windows located by `first` and
 `width`.
 
-### Structural variants as events (2026-12-10, in the package for review)
+### Structural variants as ranges (2026-12-10, in the package for review)
 
 Input from the user (2026-12-10) on steps B and C above:
 
@@ -411,19 +424,19 @@ Bioconductor classes (`vignettes/FindingStructuralVariants.Rmd`).
 
 Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 
-- `findSVs(gb, tol)` binds two internal tables of events, `DataFrame`s with
-  one row per event: positions of the rearranged ranges (`first`, `last`),
+- `findSVs(gb, tol)` binds two internal tables of structural variants,
+  `DataFrame`s with one row each (`svTable()`): positions of the rearranged ranges (`first`, `last`),
   strand of the flanks, type, name, and the ranges on each side of each
   junction on each genome (`IntegerList` columns `tfrom`, `tto`, `qfrom`,
-  `qto`).  `windowEvents()` looks the names of `windowPatterns()`
+  `qto`).  `windowSVs()` looks the names of `windowPatterns()`
   (widths 3 to 7, one pass) up in `structuralVariantPatterns()`, the 60
-  readings of the four tables of inversions.  `transpositionEvents()` builds
+  readings of the four tables of inversions.  `transpositionSVs()` builds
   on `flagTranslocations(details = TRUE)`.
-- Output: a `GBreaks` object with one range per event, covering its
+- Output: a `GBreaks` object with one range per structural variant, covering its
   rearranged ranges on each genome (`range()` of `extractList()`), on the
   strand of the flanks.  Columns: `type` (factor `Inv`, `Tra`, `Twi`, `Dbl`,
-  `Tpl`), `name` (canonical: the letters in _query_ order read in the
-  direction of the flanks, in lower case when opposite to the flanks),
+  `Tpl`), `name` (the type and the pattern of the rearranged ranges, read in
+  the direction of the flanks, in lower case when opposite to the flanks),
   `tbreaks` and `qbreaks` (`GRangesList` of `pgap()` between the two ranges
   of each junction, sorted along each genome), `index` (`IRanges` of the
   positions in `gb`; `ranges` is a reserved column name).  Empty results
@@ -431,23 +444,26 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 - Swaps: after coalescing, a move of one range over a colinear segment is a
   swap of two neighbours (_target_ `X A B Y`, _query_ `X B A Y`), and
   `flagTranslocations()` reports both ranges as moved, with the same
-  junctions.  `transpositionEvents()` merges such pairs into one event,
+  junctions.  `transpositionSVs()` merges such pairs into one structural
+  variant,
   `Tra B A`, also at the end of a sequence, where one flank is missing.
   The prototype counted these twice.
 - A moved range seen at both places, with the flanks of its payload region
   and of its site on opposite strands (another rearrangement inverted one
   of the two contexts): the orientation of the move is undetermined, so the
-  event is on the `*` strand and its name is `NA`.  Taking one of the two
+  structural variant is on the `*` strand and its name is `NA`.  Taking one of the two
   contexts made the results depend on which genome is the _target_.
 - `removeSVs(gb, sv, tol)` checks that `sv` comes from `findSVs(gb)` (an
-  `index` column whose positions match the starts of the events), removes
+  `index` column whose positions match the starts of the structural
+  variants), removes
   the rearranged ranges, and runs `coalesce_contigs(tol = tol)`.
 - `iterateSVs(gb, tol, maxIterations = 10)` coalesces `gb` first, then
-  alternates both; it warns when events remain after `maxIterations`, drops
+  alternates both; it warns when structural variants remain after
+  `maxIterations`, drops
   `index`, adds `iteration`, and keeps the remaining object in
   `metadata(x)$remaining`.
 - Tests: brute-force definitions of the spans and of the gaps
-  (`bruteWindowEvent()`, `bruteGap()`), the 30 patterns in both readings
+  (`bruteWindowSV()`, `bruteGap()`), the 30 patterns in both readings
   with jittered gaps and with gaps of width zero, transpositions in all
   configurations, symmetry under `swap()` and agreement with the flag
   functions on the 200 stored simulations (combined in one object, as they
@@ -456,19 +472,20 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 - On the 200 stored simulations (one object of 2,800 ranges, 3.8 s): 1 to 3
   iterations (none in 30); 39 `Inv`, 258 `Tra` (90 `Tra A`, 113 `Tra a`, 43
   `Tra B A`, 12 `NA`; the prototype counted 301), 3 `Twi`, 2 `Dbl`, 1 `Tpl`;
-  events overlap in 19 simulations.  126 simulations are explained (only
+  structural variants overlap in 19 simulations.  126 simulations are explained (only
   sequence ends, or junctions between _query_ sequences, remain): 42 of 47
-  with one event, 37 of 55 with two, 30 of 53 with three, 17 of 45 with
-  four.  When explained, the cost of the events found (1 for `Inv` and
-  `Tra`, 2 for `Twi` and `Dbl`, 3 for `Tpl`) equals the number of simulated
-  events in 92, is higher in 5 and lower in 29 (prototype: 68, 34 and 24).
+  with one simulated rearrangement, 37 of 55 with two, 30 of 53 with three,
+  17 of 45 with four.  When explained, the cost of the structural variants
+  found (1 for `Inv` and `Tra`, 2 for `Twi` and `Dbl`, 3 for `Tpl`) equals
+  the number of simulated rearrangements in 92, is higher in 5 and lower in 29 (prototype: 68, 34 and 24).
 - Speed: about 0.5 s per call on small objects (`windowPatterns()` 0.3 s,
   `coalesce_contigs()` 0.2 s, mostly the cost of `List` operations).
   Objects that share no sequence are processed faster in one combined object.
 
-Open decisions: how to choose between overlapping events of one iteration
-(all are reported, and `removeSVs()` removes all their ranges); events at
-sequence ends (inversions next to an end are not found); which flag
+Open decisions: how to choose between overlapping structural variants of
+one iteration (all are reported, and `removeSVs()` removes all their
+ranges); structural variants at sequence ends (inversions next to an end
+have no pattern and are not found); which flag
 functions remain (`flagPairs()` counts pair classes for statistics); the
 breakpoint region of two ranges that overlap, which `pgap()` gives as a
 range of width zero after the end of the first one (this does not happen in
@@ -504,8 +521,9 @@ implementation of its definition on the stored simulations):
     qnext0[i + 1] + qnext0[payload] == -1`.  Only `precede()` is used (since
     2026-12; `follow()` was used on the minus strand before).
   When both are seen, they point to the same payload; either can be missing,
-  for instance when `A` is alone on its sequence in one genome.  Events can
-  be built by pairing the two flags through their payload.
+  for instance when `A` is alone on its sequence in one genome.  Structural
+  variants are built by pairing the two flags through their payload (see
+  `transpositionSVs()`).
 - `flagAll()` only uses `tra`, on purpose for now: the `X` of a site can
   carry another flag, which would make its `stopifnot()` checks fail.
 - Before 0.25.0, the site was flagged with `both = TRUE`, by a `tra` flag on
@@ -581,7 +599,7 @@ Unit tests are in `tests/testthat/` (**`testthat`**, edition 3); run them with
 coverage; add tests incrementally.
 
 For structural variants, `simulateRearrangements()` and
-`permutationVectorToGBreaks()` build test objects from known events or
+`permutationVectorToGBreaks()` build test objects from known rearrangements or
 signed permutations, and the simulations in
 `inst/extdata/simulatedRearrangements.rds` can be compared with an
 independent, brute-force implementation of a flag's definition.

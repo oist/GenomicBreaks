@@ -20,19 +20,22 @@ knitr::opts_chunk$set(cache = FALSE, echo = TRUE, fig.width = 7, fig.height = 3)
 library("GenomicBreaks")
 ```
 
-# Structural variants as events
+# Structural variants as ranges
 
 A `GBreaks` object lists the blocks that align between two genomes: their
 coordinates on the _target_ genome, and on the _query_ genome in the `query`
 metadata column.  Where the two genomes have the same organisation, blocks that
 are neighbours on one genome are neighbours on the other, in the same relative
 orientation: they are _colinear_.  Structural variants interrupt colinearity.
+They result from _rearrangements_, such as inversions and transpositions, which
+change the order or the orientation of blocks; one structural variant can
+result from several rearrangements.
 
-The `findSVs()` function finds structural variants and reports each of them as
-an _event_: a range that covers the blocks that were rearranged, with the
-regions where the breakpoints can be.  This vignette explains how events are
-found and named, how to read their breakpoint regions, and how removing events
-reveals larger ones.  The objects whose names start with `example` are provided
+The `findSVs()` function finds structural variants by matching patterns of
+blocks, and reports each of them as one range that covers the blocks that were
+rearranged, with the regions where the breakpoints can be.  This vignette
+explains how the patterns are named, how to read the breakpoint regions, and
+how removing structural variants reveals larger ones.  The objects whose names start with `example` are provided
 with the package (see `?StructuralVariants`).
 
 ## Reading a pattern
@@ -53,14 +56,14 @@ blocks are written in their order on the _query_ genome, in upper case when
 they have the same orientation as the flanks and in lower case otherwise: here,
 `X a Y`.  This is the _pattern_ of an inversion.
 
-## Events
+## One range per structural variant
 
-```{r events}
+```{r svs}
 sv <- findSVs(exampleInversion)
 sv
 ```
 
-`findSVs()` returns a `GBreaks` object with one range per event:
+`findSVs()` returns a `GBreaks` object with one range per structural variant:
 
 - its _target_ range and its `query` range cover the rearranged block, `A`, on
   each genome;
@@ -71,14 +74,14 @@ sv
 - `index` holds the position of the rearranged blocks in the object given to
   `findSVs()`.
 
-```{r anatomy, echo = FALSE, out.width = "100%", fig.alt = "Schematic of an inversion as an event: blocks X, A and Y on the target genome and X, a and Y on the query genome, with the event covering A on each genome and the breakpoint regions between the blocks."}
-knitr::include_graphics("event_anatomy.svg")
+```{r anatomy, echo = FALSE, out.width = "100%", fig.alt = "Schematic of an inversion as a structural variant: blocks X, A and Y on the target genome and X, a and Y on the query genome, with the range of the structural variant covering A on each genome and the breakpoint regions between the blocks."}
+knitr::include_graphics("sv_anatomy.svg")
 ```
 
 Sequences can be assembled in either orientation.  When the flanks are on the
 minus strand of the _query_ genome, the pattern is still read in the
-direction of the flanks, which gives the same name, and the event is on the
-minus strand:
+direction of the flanks, which gives the same name, and the structural variant
+is on the minus strand:
 
 ```{r otherStrand}
 findSVs(reverse(exampleInversion, query = TRUE))
@@ -86,16 +89,16 @@ findSVs(reverse(exampleInversion, query = TRUE))
 
 ## Types of structural variants
 
-| Type  | Names                       | Structural variant                                               | Events |
-|-------|-----------------------------|------------------------------------------------------------------|--------|
-| `Inv` | `Inv a`                     | Inversion of one block                                           | 1      |
-| `Twi` | `Twi a b`                   | Two neighbouring inversions that share a breakpoint              | 2      |
-| `Dbl` | `Dbl b c A`, `Dbl C a b`    | Two overlapping inversions                                       | 2      |
-| `Tpl` | 26 names                    | Three overlapping inversions (see `?flagTripleInversions`)       | 3      |
-| `Tra` | `Tra A`, `Tra a`, `Tra B A` | Transposition of one block, inverted or not                      | 1      |
+| Type  | Names                       | Structural variant                                               | Rearrangements |
+|-------|-----------------------------|------------------------------------------------------------------|----------------|
+| `Inv` | `Inv a`                     | Inversion of one block                                           | 1              |
+| `Twi` | `Twi a b`                   | Two neighbouring inversions that share a breakpoint              | 2              |
+| `Dbl` | `Dbl b c A`, `Dbl C a b`    | Two overlapping inversions                                       | 2              |
+| `Tpl` | 26 names                    | Three overlapping inversions (see `?flagTripleInversions`)       | 3              |
+| `Tra` | `Tra A`, `Tra a`, `Tra B A` | Transposition of one block, inverted or not                      | 1              |
 
-The last column gives the smallest number of inversions or transpositions that
-produce the pattern.  For example, inverting `A B` in `X A B C Y` gives
+The last column gives the smallest number of rearrangements (inversions or
+transpositions) that produce the pattern.  For example, inverting `A B` in `X A B C Y` gives
 `X b a C Y`, and inverting `a C` then gives `X b c A Y`:
 
 ```{r doubleInversion}
@@ -127,7 +130,7 @@ findSVs(exampleTranslocation2)[, c("type", "name")]
 
 A block moved over a single block exchanges their places: _target_ `X A B Y`,
 _query_ `X B A Y`.  Either block can be seen as the one that moved, so the
-event covers both, and is named `Tra B A`:
+structural variant covers both, and is named `Tra B A`:
 
 ```{r exchange}
 exchange <- permutationVectorToGBreaks(c(1, 3, 2, 4))
@@ -142,7 +145,7 @@ and not on the other, or whose relative orientation changed.  The DNA
 breakpoint is somewhere in the bases between the two blocks, which are not
 aligned.  The `tbreaks` and `qbreaks` columns hold these regions on the
 _target_ and the _query_ genomes, as `GRangesList` objects: one set of regions
-per event, sorted along the genome.
+per structural variant, sorted along the genome.
 
 ```{r breaks}
 sv <- findSVs(exampleInversion)
@@ -170,8 +173,8 @@ sv$tbreaks
 width(sv$tbreaks)
 ```
 
-The regions of all events can be gathered in one `GRanges` object, for
-instance to compare them with a gene annotation:
+The regions of all structural variants can be gathered in one `GRanges`
+object, for instance to compare them with a gene annotation:
 
 ```{r allBreaks}
 unlist(findSVs(exchange)$tbreaks)
@@ -203,24 +206,25 @@ Once they are merged with `coalesce_contigs()`, the inversion is found:
 findSVs(coalesce_contigs(gb))[, c("type", "name")]
 ```
 
-## Iterating to find larger events
+## Iterating to find larger structural variants
 
 The second inversion is not found yet: blocks 2 to 6 become one block only once
 the first inversion is removed, and blocks 7, 9 and 10 only once the moved
-block 8 is removed.  `removeSVs()` removes the rearranged blocks of the events
-and coalesces the blocks that become colinear, which reveals it:
+block 8 is removed.  `removeSVs()` removes the rearranged blocks of the
+structural variants and coalesces the blocks that become colinear, which
+reveals it:
 
 ```{r remove}
 coalesced <- coalesce_contigs(gb)
 removed <- removeSVs(coalesced, findSVs(coalesced))
 removed
-plotApairOfChrs(removed, main = "After removing two events")
+plotApairOfChrs(removed, main = "After removing two structural variants")
 findSVs(removed)[, c("type", "name")]
 ```
 
-`iterateSVs()` coalesces its input, then finds and removes events until no
-event is found.  It returns the events of all iterations, and keeps what
-remains in its metadata:
+`iterateSVs()` coalesces its input, then finds and removes structural variants
+until none is found.  It returns the structural variants of all iterations, and
+keeps what remains in its metadata:
 
 ```{r iterate}
 sv <- iterateSVs(gb)
@@ -228,14 +232,14 @@ sv
 metadata(sv)$remaining
 ```
 
-The three events are found in two iterations, and one colinear block remains:
-the events explain all the differences between the two genomes.  The first
+The three structural variants are found in two iterations, and one colinear
+block remains: they explain all the differences between the two genomes.  The first
 inversion is on the minus strand because its flanks, block 2 and the merged
 blocks 5 and 6, are inside the second inversion, which contains it: unlike the
-blocks of a one-to-one alignment, events can overlap.
+blocks of a one-to-one alignment, structural variants can overlap.
 
 The breakpoint regions of the second iteration are computed after the removal
-of the first events, and can contain their blocks.  Here, the left breakpoint
+of the structural variants of the first one, and can contain their blocks.  Here, the left breakpoint
 region of the second inversion on the _query_ genome spans block 8, which was
 moved between blocks 1 and 6, where that inversion has its breakpoint.
 
@@ -245,14 +249,14 @@ moved between blocks 1 and 6, where that inversion has its breakpoint.
   `findSVs()`, or use `iterateSVs()`.
 - An inversion at the end of a sequence has only one flank: no pattern
   describes it, so it is not found.
-- The events are one explanation of the order and orientation of the blocks,
-  found by matching local patterns; they are not guaranteed to be the most
-  parsimonious one.  Events found in the
-  same iteration can overlap; `removeSVs()` removes all their blocks.
+- The structural variants are one explanation of the order and orientation of
+  the blocks, found by matching local patterns; they are not guaranteed to be
+  the most parsimonious one.  Structural variants found in the same iteration
+  can overlap; `removeSVs()` removes all their blocks.
 - When the flanks of the two places where a moved block is seen are on
   opposite strands, another rearrangement inverted one of them, and whether the
-  moved block was inverted is unknown: the event is on the `*` strand, and its
-  name is `NA`.
+  moved block was inverted is unknown: the structural variant is on the `*`
+  strand, and its name is `NA`.
 - Blocks on the `*` strand (unknown orientation) never take part in inversions.
   Their treatment in transpositions is experimental.
 
@@ -261,17 +265,17 @@ moved between blocks 1 and 6, where that inversion has its breakpoint.
 `findSVs()` matches patterns.  It looks at all the windows of 3 to 7
 consecutive blocks on the _target_ genome, names the pattern of each window
 as above, and looks the names up in a table of the patterns of inversions: 30
-names, each in two readings, one for each strand of the flanks.  A
-rearrangement that leaves no such pattern is not found.  It finds transpositions with
-`flagTranslocations()`.
+names, each in two readings, one for each strand of the flanks.  It finds
+transpositions with `flagTranslocations()`.  A rearrangement that leaves none
+of these patterns is not found.
 
 R functions work on whole vectors at once: `x + 1` adds 1 to every element of
 `x`.  `findSVs()` takes advantage of this _vectorisation_ to name the windows
 at all positions together, instead of one after the other.  The windows are
 held in list classes of Bioconductor, such as `IntegerList`, which hold one
 vector per window, and whose functions, such as `order()` or `unique()`, work
-on every window at once.  The results are Bioconductor objects too: the events
-form a `GBreaks` object, which is a `GRanges` object, and the breakpoint
+on every window at once.  The results are Bioconductor objects too: the
+structural variants form a `GBreaks` object, which is a `GRanges` object, and the breakpoint
 regions are `GRangesList` objects.  They can therefore be used directly with
 the functions of the `GenomicRanges` package, such as `findOverlaps()` or
 `subsetByOverlaps()`, or exported to a file with the `rtracklayer` package.

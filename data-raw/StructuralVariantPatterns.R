@@ -11,13 +11,13 @@
 # reversal (the same genome read on the other strand), with two move sets:
 #   - inversions of any segment;
 #   - the same, plus transpositions of a segment of any length, inverted or
-#     not, each counting as one event, like an inversion.
+#     not, each counting as one rearrangement, like an inversion.
 # The searches stop at the distances needed here (3 and 2).
 #
 # Patterns are kept when they:
 #   1. have all k + 1 junctions broken (coalesced input);
 #   2. need exactly 3 inversions;
-#   3. can not be explained by 2 events when transpositions are allowed;
+#   3. can not be explained by 2 rearrangements when transpositions are allowed;
 #   4. do not split into independent rearrangements (no prefix or suffix of
 #      the central ranges that is a set of consecutive ranges of the target);
 #   5. have their three inversions linked by partial overlaps in every
@@ -33,8 +33,8 @@ invertSegment <- function(p, i, j) {
   p
 }
 
-# All the windows one event away from p.  `lo` and `hi` bound the positions
-# that inversions can act on.
+# All the windows one rearrangement away from p.  `lo` and `hi` bound the
+# positions that inversions can act on.
 neighbours <- function(p, transpositions = FALSE, lo = 1, hi = length(p)) {
   n <- length(p)
   out <- list()

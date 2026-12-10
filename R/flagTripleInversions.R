@@ -8,8 +8,8 @@
 #' `data-raw/StructuralVariantPatterns.R`, are those that:
 #'
 #' 1. need exactly three inversions;
-#' 2. can not be explained by two events when a transposition of a segment,
-#'    inverted or not, counts as one event, like an inversion;
+#' 2. can not be explained by two rearrangements when a transposition of a
+#'    segment, inverted or not, counts as one rearrangement, like an inversion;
 #' 3. do not split into independent rearrangements;
 #' 4. have their three inversions linked by partial overlaps in every minimal
 #'    scenario, as the two inversions of [`flagDoubleInversions()`]: at least
@@ -29,7 +29,7 @@
 #' [`flagDoubleInversions()`], generated from the patterns.
 #'
 #' @note The patterns depend on modelling choices.  A transposition counts
-#' as one event, like an inversion: if it counted as two, as a block
+#' as one rearrangement, like an inversion: if it counted as two, as a block
 #' interchange does in the double-cut-and-join model, some windows of 4
 #' central ranges would be explained equally well by one inversion and one
 #' transposition.  The minimal scenarios are not required to keep the

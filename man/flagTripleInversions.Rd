@@ -30,8 +30,8 @@ all their junctions are broken.  Their patterns, enumerated by
 \code{data-raw/StructuralVariantPatterns.R}, are those that:
 \enumerate{
 \item need exactly three inversions;
-\item can not be explained by two events when a transposition of a segment,
-inverted or not, counts as one event, like an inversion;
+\item can not be explained by two rearrangements when a transposition of a
+segment, inverted or not, counts as one rearrangement, like an inversion;
 \item do not split into independent rearrangements;
 \item have their three inversions linked by partial overlaps in every minimal
 scenario, as the two inversions of \code{\link[=flagDoubleInversions]{flagDoubleInversions()}}: at least
@@ -53,7 +53,7 @@ windows are found by the same look-ahead tests as in
 }
 \note{
 The patterns depend on modelling choices.  A transposition counts
-as one event, like an inversion: if it counted as two, as a block
+as one rearrangement, like an inversion: if it counted as two, as a block
 interchange does in the double-cut-and-join model, some windows of 4
 central ranges would be explained equally well by one inversion and one
 transposition.  The minimal scenarios are not required to keep the

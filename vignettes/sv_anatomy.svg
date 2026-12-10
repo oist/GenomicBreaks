@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 350" width="720" height="350" font-family="Helvetica, Arial, sans-serif">
-  <title>An inversion as an event</title>
-  <desc>Three aligned blocks, X, A and Y, on the target genome (top) and on the query genome (bottom). A is inverted on the query genome, so the query genome reads X a Y. The event covers A on each genome. Its breakpoint regions are the unaligned regions between X and A and between A and Y, on each genome; their range spans from just after X to just before Y.</desc>
+  <title>An inversion as a structural variant</title>
+  <desc>Three aligned blocks, X, A and Y, on the target genome (top) and on the query genome (bottom). A is inverted on the query genome, so the query genome reads X a Y. The structural variant covers A on each genome. Its breakpoint regions are the unaligned regions between X and A and between A and Y, on each genome; their range spans from just after X to just before Y.</desc>
 
   <!-- Alignments between the genomes, in the colours of plotApairOfChrs() -->
   <polygon points="90,116 240,116 240,212 90,212" fill="#E9967A"/>
@@ -39,7 +39,7 @@
     <text x="560" y="230">Y</text>
   </g>
 
-  <!-- The event, and the range of its breakpoint regions, on each genome -->
+  <!-- The structural variant, and the range of its breakpoint regions, on each genome -->
   <g fill="none" stroke="#333333" stroke-width="1.5">
     <path d="M240,46 V40 H490 V46"/>
     <path d="M290,84 V78 H440 V84"/>
@@ -48,8 +48,8 @@
   </g>
   <g font-size="14" text-anchor="middle" fill="#222222">
     <text x="365" y="33">range(tbreaks)</text>
-    <text x="365" y="71">event (target range)</text>
-    <text x="345" y="268">event (query range)</text>
+    <text x="365" y="71">structural variant (target range)</text>
+    <text x="345" y="268">structural variant (query range)</text>
     <text x="365" y="306">range(qbreaks)</text>
   </g>
 
