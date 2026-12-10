@@ -35,7 +35,7 @@ found and named, how to read their breakpoint regions, and how removing events
 reveals larger ones.  The objects whose names start with `example` are provided
 with the package (see `?StructuralVariants`).
 
-## Reading an arrangement
+## Reading a pattern
 
 ```{r inversion}
 exampleInversion
@@ -51,7 +51,7 @@ On the _query_ genome, `A` is still between `X` and `Y`, but in the opposite
 orientation: its strand is `-`, while the flanks are on the `+` strand.  The
 blocks are written in their order on the _query_ genome, in upper case when
 they have the same orientation as the flanks and in lower case otherwise: here,
-`X a Y`.  This is the _arrangement_ of an inversion.
+`X a Y`.  This is the _pattern_ of an inversion.
 
 ## Events
 
@@ -66,7 +66,7 @@ sv
   each genome;
 - its strand is the strand of the flanks;
 - `type` is the kind of structural variant, here an inversion (`Inv`);
-- `name` is the type followed by the arrangement without the flanks: `Inv a`;
+- `name` is the type followed by the pattern without the flanks: `Inv a`;
 - `tbreaks` and `qbreaks` hold the breakpoint regions (see below);
 - `index` holds the position of the rearranged blocks in the object given to
   `findSVs()`.
@@ -76,7 +76,7 @@ knitr::include_graphics("event_anatomy.svg")
 ```
 
 Sequences can be assembled in either orientation.  When the flanks are on the
-minus strand of the _query_ genome, the arrangement is still read in the
+minus strand of the _query_ genome, the pattern is still read in the
 direction of the flanks, which gives the same name, and the event is on the
 minus strand:
 
@@ -95,7 +95,7 @@ findSVs(reverse(exampleInversion, query = TRUE))
 | `Tra` | `Tra A`, `Tra a`, `Tra B A` | Transposition of one block, inverted or not                      | 1      |
 
 The last column gives the smallest number of inversions or transpositions that
-produce the arrangement.  For example, inverting `A B` in `X A B C Y` gives
+produce the pattern.  For example, inverting `A B` in `X A B C Y` gives
 `X b a C Y`, and inverting `a C` then gives `X b c A Y`:
 
 ```{r doubleInversion}
@@ -196,7 +196,7 @@ findSVs(gb)[, c("type", "name")]
 
 Only the transposition is found.  Blocks 3 and 4 are colinear neighbours: they
 are in the same order and orientation on both genomes.  As two blocks, they do
-not form the arrangement of an inversion of one block with blocks 2 and 5.
+not form the pattern of an inversion of one block with blocks 2 and 5.
 Once they are merged with `coalesce_contigs()`, the inversion is found:
 
 ```{r coalesced}
@@ -241,11 +241,13 @@ moved between blocks 1 and 6, where that inversion has its breakpoint.
 
 ## Limitations
 
-- Colinear neighbours hide arrangements: coalesce the object before calling
+- Colinear neighbours hide patterns: coalesce the object before calling
   `findSVs()`, or use `iterateSVs()`.
-- An inversion at the end of a sequence has only one flank, and is not found.
-- The events are one explanation of the arrangement, built from local patterns;
-  they are not guaranteed to be the most parsimonious one.  Events found in the
+- An inversion at the end of a sequence has only one flank: no pattern
+  describes it, so it is not found.
+- The events are one explanation of the order and orientation of the blocks,
+  found by matching local patterns; they are not guaranteed to be the most
+  parsimonious one.  Events found in the
   same iteration can overlap; `removeSVs()` removes all their blocks.
 - When the flanks of the two places where a moved block is seen are on
   opposite strands, another rearrangement inverted one of them, and whether the
@@ -256,10 +258,11 @@ moved between blocks 1 and 6, where that inversion has its breakpoint.
 
 ## How it works
 
-`findSVs()` looks at all the windows of 3 to 7 consecutive blocks on the
-_target_ genome, names the arrangement of each window as above, and looks the
-names up in a table of the arrangements of inversions: 30 names, each in two
-readings, one for each strand of the flanks.  It finds transpositions with
+`findSVs()` matches patterns.  It looks at all the windows of 3 to 7
+consecutive blocks on the _target_ genome, names the pattern of each window
+as above, and looks the names up in a table of the patterns of inversions: 30
+names, each in two readings, one for each strand of the flanks.  A
+rearrangement that leaves no such pattern is not found.  It finds transpositions with
 `flagTranslocations()`.
 
 R functions work on whole vectors at once: `x + 1` adds 1 to every element of

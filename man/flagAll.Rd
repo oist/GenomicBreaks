@@ -12,13 +12,13 @@ flagAll(gb, tol = Inf, details = FALSE)
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered adjacent (passed to each flag function).}
 
-\item{details}{If \code{TRUE}, adds a \code{flagArrangement} column holding the name
-of the arrangement found on the flagged ranges (for instance \verb{X a Y}
+\item{details}{If \code{TRUE}, adds a \code{flagPattern} column holding the name
+of the pattern found on the flagged ranges (for instance \verb{X a Y}
 for \code{Inv}), and \code{NA} on the other ranges and on translocations.}
 }
 \value{
 Returns the \code{GBreaks} object with an extra \code{flag} metadata column,
-and a \code{flagArrangement} column if \code{details} is \code{TRUE}.
+and a \code{flagPattern} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flag ranges that are at the beginning of a colinear duplet, or an inversion

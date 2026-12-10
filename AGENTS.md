@@ -51,7 +51,7 @@ Oxford / pair-of-chromosome figures.
 | `R/` | R source, one topic per file (see `Collate:` in `DESCRIPTION`). |
 | `src/` | Rcpp C++ MAF reader (`readMaf.cpp`) + `RcppExports.cpp`; partly from LAST (GPLv3+). |
 | `data/` | Lazy-loaded example datasets (`example*` objects). |
-| `data-raw/` | Scripts that regenerate `data/`, some `inst/extdata/` files, and `R/tripleInversionArrangements.R` (`StructuralVariantArrangements.R`, which enumerates the arrangements of structural variants). |
+| `data-raw/` | Scripts that regenerate `data/`, some `inst/extdata/` files, and `R/tripleInversionPatterns.R` (`StructuralVariantPatterns.R`, which enumerates the patterns of structural variants). |
 | `inst/extdata/` | Small fixture files (GFF3, MAF, train) used by examples, and `simulatedRearrangements.rds` (200 simulated genome pairs stored as permutation vectors; see `?simulateRearrangements`). |
 | `inst/CITATION` | Published-paper citation. |
 | `inst/scripts/monkey_screen/` | Python code of the screen that selected the monkey indices (`?monkey_indices`). A record: nothing in the package runs it. Described in `vignettes/MonkeyIndices.Rmd`, which reads the two `MonkeyIndices_*.tsv` tables kept next to it. |
@@ -100,7 +100,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
   and functions such as `distance()`, rather than plain vectors copied out of
   the object.  This also holds for intermediate structures: a table with one
   row per range is a `DataFrame`, and per-range vectors are `List` columns
-  (`IntegerList`, `FactorList`...), as in `arrangementLookAhead()`.  Prefer
+  (`IntegerList`, `FactorList`...), as in `windowLookAhead()`.  Prefer
   element-wise `List` operations, which are easier to audit (`heads()`,
   `tails()`, `order()`, `which()`, `duplicated()`, `unique()`, `lengths()`,
   `unstrsplit()`, and subsetting a `List` by a `List`), even though each
@@ -152,8 +152,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
-- **Look-ahead coding pattern** (written once in `arrangementLookAhead()` and
-  `nameWindows()`, `R/flagArrangements.R`; `flagTranslocations()` still
+- **Look-ahead coding pattern** (written once in `windowLookAhead()` and
+  `nameWindows()`, `R/flagPatterns.R`; `flagTranslocations()` still
   writes it out by hand, as below; in the matcher, the values of ranges `i` to
   `i + w - 1` are the row `i` of a `DataFrame` of `List` columns, built with
   `extractList(x, IRanges(seq_len(n), width = w))`):
@@ -169,26 +169,25 @@ GitHub Actions currently only builds/deploys the pkgdown site
     not tested.  Write this line as a comment above each pattern.
   - All ranges of a pattern must be on one _target_ sequence; the _query_
     adjacencies already imply one _query_ sequence.
-- **Generic matcher** (internal, `R/flagArrangements.R`): a pattern can also
-  be given as an _arrangement_, the permutation vector of a window read with
-  its flanks on the plus strand (for instance `c(1, 4, -2, -3, 5)` for
-  `X b c A Y`).  `windowArrangements(gb, widths, tol)` names the arrangement
+- **Generic matcher** (internal, `R/flagPatterns.R`): a _pattern_ is
+  given as the signed permutation of a window read with its flanks on the
+  plus strand (for instance `c(1, 4, -2, -3, 5)` for `X b c A Y`).  `windowPatterns(gb, widths, tol)` names the pattern
   of every window of the given widths in one pass (a `DataFrame` with one
   column per width, `NA` when the window is not one block on the _query_):
   in _query_ order (`qrank`), each range of a named window is immediately
   followed by the next one (`qnext`).  The name is the code of the window:
-  `flagArrangements(gb, arrangements, tol)` looks the names up among those of
-  the arrangements, in both readings, shorter windows first.
+  `flagPatterns(gb, patterns, tol)` looks the names up among those of
+  the patterns, in both readings, shorter windows first.
   `flagInversions()`, `flagTwinInversions()`, `flagDoubleInversions()` and
   `flagTripleInversions()` are wrappers around it, each with its table
-  (`inversionArrangements`, `twinInversionArrangements` and
-  `doubleInversionArrangements`, written by hand next to the functions;
-  `tripleInversionArrangements`, generated); with `details = TRUE` they add a
-  `<flag>Arrangement` column.  The tests compare the names of all windows
+  (`inversionPatterns`, `twinInversionPatterns` and
+  `doubleInversionPatterns`, written by hand next to the functions;
+  `tripleInversionPatterns`, generated); with `details = TRUE` they add a
+  `<flag>Pattern` column.  The tests compare the names of all windows
   with `bruteWindowNames()` (test helper), which implements the definition
   with sorted _query_ ranks instead of `precede()`, on one object combining
-  examples, simulations and all signed arrangements of 4 and 5 ranges
-  (`combineObjects()`, `concatenateArrangements()`).  `oneBlockWindows()` is
+  examples, simulations and all signed permutations of 4 and 5 ranges
+  (`combineObjects()`, `concatenatePatterns()`).  `oneBlockWindows()` is
   the block test without strands; `coalesce_contigs()` uses windows of 2
   ranges (tested with `bruteCoalesce()`), and `classifyPairs()` classifies
   them for `flagPairs()` and `flagColinearAlignments()`.  Each call costs about
@@ -200,7 +199,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
   on 30,376 ranges and on one object of 6 ranges): the current `List` version
   takes 0.7 s and 0.35 s in one call, and 0.11 to 0.17 s per table on the
   small object.  Commit 8bfaaec matched one table at a time, comparing the
-  unlisted look-ahead values with each arrangement and summarising each
+  unlisted look-ahead values with each pattern and summarising each
   window with `colSums()` on a matrix of `w` rows: 0.9 to 1.1 s and 0.16 s
   for the four tables, 0.04 to 0.05 s per table on the small object.  A
   prototype (not committed) computed the same names on matrices (one
@@ -217,11 +216,11 @@ GitHub Actions currently only builds/deploys the pkgdown site
 2. Then replace the hand-written patterns by a table generated by
    enumeration, matched by one function (compare `allPossiblePairClasses` in
    `R/flagPairs.R`).  For `k` central ranges between two flanks that did not
-   move relative to each other, enumerate all signed arrangements, keep those
+   move relative to each other, enumerate all signed permutations, keep those
    whose internal junctions are all breakpoints (coalesced input), and record
    for each its `qnextK`/`strandK` pattern, number of breakpoints `b`, minimal
    number of events `d` and breakpoint reuse rate `2d/b` (Pevzner and Tesler
-   2003).  Each arrangement then gets exactly one label.
+   2003).  Each pattern then gets exactly one label.
    In progress (2026-12): the inversion functions use one matcher (see
    "Generic matcher" above), which names all windows of several widths in
    one pass, so that one call can match all the tables.  Still to do: the
@@ -230,7 +229,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
    one with `stopifnot()` checks, instead of matching one table ordered by
    number of events, so that each window gets the most parsimonious label;
    and the `show*`, `filter*` and `remove*` helpers could become generic,
-   since the window length is known from the arrangement.
+   since the window length is known from the pattern.
    Done (2026-12): `coalesce_contigs()` uses the matcher: colinear pairs are
    the windows of 2 ranges named `X Y` or `y x` (or, in unstranded objects,
    that are one block on the _query_ in either order), and each run of
@@ -257,13 +256,13 @@ GitHub Actions currently only builds/deploys the pkgdown site
    and when _query_ ranges overlap, as the reverse order is now tested with
    `precede()` of the second range instead of `follow()` of the first.
    `GOC()` computes its own look-ahead values.
-3. Parsimony: **a translocation counts as one event**, like an inversion.  An
-   arrangement explained by fewer events with a translocation must not be
+3. Parsimony: **a translocation counts as one event**, like an inversion.  A
+   pattern explained by fewer events with a translocation must not be
    labelled as several inversions.  Which moves count as one translocation
    (one range or a segment, inverted or not) is still to be decided.
 4. First enumeration (3 central ranges, inversions only, breadth-first
    search; lower case means minus strand, flanks on the plus strand): of the
-   48 arrangements, 25 have 4 breakpoints.  `b c A` and `C a b` need two
+   48 signed permutations, 25 have 4 breakpoints.  `b c A` and `C a b` need two
    overlapping inversions (`flagDoubleInversions()`); `a B c` is two separate
    inversions and `c B a` two nested ones (both found by `flagInversions()`);
    the other 21 need three inversions (reuse rate 1.5), and are flagged only
@@ -272,10 +271,10 @@ GitHub Actions currently only builds/deploys the pkgdown site
    and `B A` three, and these three are flagged only as translocations.
    Triple inversions are to be revisited once translocations are included in
    the enumeration.
-   Done (2026-12): `data-raw/StructuralVariantArrangements.R` enumerates
+   Done (2026-12): `data-raw/StructuralVariantPatterns.R` enumerates
    windows of 3 to 5 central ranges with transpositions of a segment of any
    length (inverted or not) as one event, and `flagTripleInversions()` flags
-   the 26 arrangements that need three inversions, have no two-event
+   the 26 patterns that need three inversions, have no two-event
    explanation, do not split into independent rearrangements, and whose
    inversions are linked by partial overlaps (at least 2 crossing pairs) in
    every minimal scenario: 8 with 4 central ranges, 18 with 5, none with 3
@@ -287,7 +286,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
    weighing two (as a block interchange in the double-cut-and-join model),
    windows of 3 and 4 central ranges would tie; and the minimal scenarios
    are not required to keep common intervals together (20 of the 26
-   arrangements contain one), unlike "perfect sorting" (Bérard et al. 2007).
+   patterns contain one), unlike "perfect sorting" (Bérard et al. 2007).
 5. Deferred: a function returning, for each inversion, both breakpoint
    regions on both genomes, computed from the coordinates of the triplet.
    `leftInversionGaps()` only returns the left one on the _target_ genome.
@@ -339,7 +338,7 @@ A. Same arguments everywhere: `(gb, tol = Inf, details = FALSE)`; stop on
    `flagColinearAlignments()` and stays in `coalesce_contigs()`).
    `flagTranslocations()` uses `precede()` only and ignores the _query_
    strand.  Done (2026-12, agreed): `details` gives the window name
-   (`pairsArrangement`, `flagArrangement`) or the index of the moved range
+   (`pairsPattern`, `flagPattern`) or the index of the moved range
    (`traPayload`, `trsPayload`); `bridgeRegions()` sorts its input itself.
 B. One vocabulary and one type for per-range flags: lower-case logical
    columns `col`, `inv`, `twi`, `dbl`, `tpl`, `tra`, `trs` (plain logical
@@ -348,12 +347,12 @@ B. One vocabulary and one type for per-range flags: lower-case logical
    `flagPairs()` keeps its classes, which are aggregated across objects, or
    renames its `Inv` (for instance `Opp`) to remove the clash.
 C. Events as data: one function (name to decide, for instance
-   `findArrangements(gb, tol)`) returns one row per detected window, as a
+   `findPatterns(gb, tol)`) returns one row per detected window, as a
    `GRanges` on the _target_ genome (from the start of the first range to
    the end of the last one) with metadata columns `query` (the same span on
    the _query_ genome), `first` and `width` (the window in `gb`), `name`
    (`X b c A Y`), `type` (`Col`, `Inv`, `Twi`, `Dbl`, `Tpl`, `Tra`, `Trs`)
-   and `events` (0 to 3).  It is built on `windowArrangements()` and matches
+   and `events` (0 to 3).  It is built on `windowPatterns()` and matches
    all tables in one pass.  Coordinates make the events independent of the
    row order of `gb`: they can be overlapped with a transformed object, and
    swapped by exchanging the two spans.  Overlapping windows are resolved by
@@ -416,8 +415,8 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   one row per event: positions of the rearranged ranges (`first`, `last`),
   strand of the flanks, type, name, and the ranges on each side of each
   junction on each genome (`IntegerList` columns `tfrom`, `tto`, `qfrom`,
-  `qto`).  `windowEvents()` looks the names of `windowArrangements()`
-  (widths 3 to 7, one pass) up in `structuralVariantArrangements()`, the 60
+  `qto`).  `windowEvents()` looks the names of `windowPatterns()`
+  (widths 3 to 7, one pass) up in `structuralVariantPatterns()`, the 60
   readings of the four tables of inversions.  `transpositionEvents()` builds
   on `flagTranslocations(details = TRUE)`.
 - Output: a `GBreaks` object with one range per event, covering its
@@ -448,7 +447,7 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   `index`, adds `iteration`, and keeps the remaining object in
   `metadata(x)$remaining`.
 - Tests: brute-force definitions of the spans and of the gaps
-  (`bruteWindowEvent()`, `bruteGap()`), the 30 arrangements in both readings
+  (`bruteWindowEvent()`, `bruteGap()`), the 30 patterns in both readings
   with jittered gaps and with gaps of width zero, transpositions in all
   configurations, symmetry under `swap()` and agreement with the flag
   functions on the 200 stored simulations (combined in one object, as they
@@ -463,7 +462,7 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   four.  When explained, the cost of the events found (1 for `Inv` and
   `Tra`, 2 for `Twi` and `Dbl`, 3 for `Tpl`) equals the number of simulated
   events in 92, is higher in 5 and lower in 29 (prototype: 68, 34 and 24).
-- Speed: about 0.5 s per call on small objects (`windowArrangements()` 0.3 s,
+- Speed: about 0.5 s per call on small objects (`windowPatterns()` 0.3 s,
   `coalesce_contigs()` 0.2 s, mostly the cost of `List` operations).
   Objects that share no sequence are processed faster in one combined object.
 

@@ -12,14 +12,14 @@ flagColinearAlignments(gb, tol = Inf, details = FALSE)
 \item{tol}{Unaligned regions larger than this \emph{tolerance} threshold will
 interrupt colinearity.}
 
-\item{details}{If \code{TRUE}, adds a \code{colinearArrangement} column holding the
+\item{details}{If \code{TRUE}, adds a \code{colinearPattern} column holding the
 name of the window of two ranges (\verb{X Y} or \verb{y x}) on the flagged
 ranges, and \code{NA} elsewhere.}
 }
 \value{
 Returns a modified \code{GBreaks} object with a new \code{colinear} metadata
 column indicating if an alignment is colinear with the next one, and a
-\code{colinearArrangement} column if \code{details} is \code{TRUE}.
+\code{colinearPattern} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flags alignments that are colinear with the next one in sequence order.

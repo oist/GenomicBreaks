@@ -1,16 +1,16 @@
 # Generic matcher for patterns of structural variants (internal functions).
 #
-# An _arrangement_ describes a window of `w` consecutive ranges in _target_
+# A _pattern_ describes a window of `w` consecutive ranges in _target_
 # order, from a left flank `X` to a right flank `Y`, as a permutation vector
 # `v` (see permutationVector()): `v[i]` is the rank, on the _query_ genome, of
 # the i-th range of the window, negative when that range is on the minus
-# strand.  Arrangements are written with the flanks on the plus strand; the
-# same arrangement read on the other strand of the _query_ genome is given by
-# otherStrandArrangement().  Each arrangement has a name, such as
-# "X b c A Y" (see arrangementName()).
+# strand.  Patterns are written with the flanks on the plus strand; the
+# same pattern read on the other strand of the _query_ genome is given by
+# otherStrandReading().  Each pattern has a name, such as
+# "X b c A Y" (see patternName()).
 #
-# The matcher names the arrangement of every window, then looks the names up
-# in a table of arrangements.  It generalises the look-ahead coding pattern,
+# The matcher names the pattern of every window, then looks the names up
+# in a table of patterns.  It generalises the look-ahead coding pattern,
 # first written for flagDoubleInversions(): `qnext` is the offset of the range
 # that a range immediately precedes on the _query_ genome, so it does not
 # depend on where the window is in the object.  A window has a name when its
@@ -28,16 +28,16 @@
 #' @importFrom S4Vectors DataFrame decode unstrsplit
 NULL
 
-# The same arrangement, read on the other strand of the query genome.
+# The same pattern, read on the other strand of the query genome.
 
-otherStrandArrangement <- function(v) -sign(v) * (length(v) + 1 - abs(v))
+otherStrandReading <- function(v) -sign(v) * (length(v) + 1 - abs(v))
 
-# Name of an arrangement, in the notation of the help pages: the ranges of the
+# Name of a pattern, in the notation of the help pages: the ranges of the
 # window in _query_ order, `X` and `Y` being the flanks and `A`, `B`, `C`...
 # the central ranges in _target_ order, in lower case on the minus strand.
-# For instance arrangementName(c(1, 4, -2, -3, 5)) is "X b c A Y".
+# For instance patternName(c(1, 4, -2, -3, 5)) is "X b c A Y".
 
-arrangementName <- function(v) {
+patternName <- function(v) {
   w <- length(v)
   rangeNames <- c("X", LETTERS[seq_len(w - 2)], "Y")
   o <- order(abs(v))
@@ -63,7 +63,7 @@ arrangementName <- function(v) {
 # (heads()).  The strand of the query ranges is ignored: the orientation of an
 # alignment is the strand of its target range.
 
-arrangementLookAhead <- function(gb, w) {
+windowLookAhead <- function(gb, w) {
   n <- length(gb)
   # The w values starting at each range, padded with NA past the end
   windows <- function(x) extractList(x[c(seq_len(n), rep(NA, w - 1))],
@@ -110,8 +110,8 @@ oneBlockWindows <- function(la, w, tol = Inf) {
 }
 
 # For each row of a look-ahead table of at least `w` ranges, the name of the
-# arrangement of the window of `w` ranges that starts at this row (see
-# arrangementName()), or NA when the window is not one block on the query
+# pattern of the window of `w` ranges that starts at this row (see
+# patternName()), or NA when the window is not one block on the query
 # genome (see oneBlockWindows()) or has a range on the `*` strand.
 
 nameWindows <- function(la, w, tol = Inf) {
@@ -136,29 +136,29 @@ nameWindows <- function(la, w, tol = Inf) {
   name
 }
 
-# Names of the arrangements of all windows of the given widths: a DataFrame
+# Names of the patterns of all windows of the given widths: a DataFrame
 # with one row per range and one character column per width (`w3`, `w4`...),
-# holding the name of the arrangement of the window that starts at this range,
+# holding the name of the pattern of the window that starts at this range,
 # or NA (see nameWindows()).
 
-windowArrangements <- function(gb, widths, tol = Inf) {
+windowPatterns <- function(gb, widths, tol = Inf) {
   stopifnot(all(widths >= 2))
-  la <- arrangementLookAhead(gb, max(widths))
+  la <- windowLookAhead(gb, max(widths))
   names <- lapply(widths, \(w) nameWindows(la, w, tol))
   names(names) <- paste0("w", widths)
   DataFrame(names)
 }
 
-# For each range, the name of the arrangement of a list (in either reading)
+# For each range, the name of the pattern of a list (in either reading)
 # that matches the window starting at this range, or NA.  When windows of
 # several widths match, the shortest one is reported.
 
-flagArrangements <- function(gb, arrangements, tol = Inf) {
-  readings <- c(arrangements, lapply(arrangements, otherStrandArrangement))
-  known    <- vapply(readings, arrangementName, "")
+flagPatterns <- function(gb, patterns, tol = Inf) {
+  readings <- c(patterns, lapply(patterns, otherStrandReading))
+  known    <- vapply(readings, patternName, "")
   matched  <- rep(NA_character_, length(gb))
   if (length(gb) == 0) return(matched)
-  windows  <- windowArrangements(gb, sort(unique(lengths(arrangements))), tol)
+  windows  <- windowPatterns(gb, sort(unique(lengths(patterns))), tol)
   for (name in as.list(windows)) {  # Shorter windows first
     found <- is.na(matched) & name %in% known
     matched[found] <- name[found]

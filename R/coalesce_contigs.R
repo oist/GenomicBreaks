@@ -127,11 +127,11 @@ coalesce_contigs <- function(gb, tol = Inf, minwidth = 0) {
 
   # Colinear pairs: two consecutive ranges that form one block on the query
   # genome, read in the same orientation as on the target genome: "X Y" on
-  # the plus strand and "y x" on the minus strand (see flagArrangements.R).
+  # the plus strand and "y x" on the minus strand (see flagPatterns.R).
   # When all ranges are on the `*` strand, the orientation is unknown, and two
   # ranges that form one block on the query genome in either order are
   # colinear.
-  la <- arrangementLookAhead(gb, 2)
+  la <- windowLookAhead(gb, 2)
   colinear <- if (all(unstranded)) {
     oneBlockWindows(la, 2, tol)
   } else {

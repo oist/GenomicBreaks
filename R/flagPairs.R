@@ -1,5 +1,5 @@
 # Class of a pair of consecutive ranges, from the name of the window of two
-# ranges that they form (see flagArrangements.R): the name lists the ranges,
+# ranges that they form (see flagPatterns.R): the name lists the ranges,
 # called X and Y in target order, in query order, in upper case on the plus
 # strand and in lower case on the minus strand.
 allPossiblePairClasses <- data.frame(
@@ -15,7 +15,7 @@ allPossiblePairClasses <- data.frame(
 # class is NA when the readings give different classes otherwise.
 
 classifyPairs <- function(gb, tol = Inf) {
-  la <- arrangementLookAhead(gb, 2)
+  la <- windowLookAhead(gb, 2)
   classOf <- allPossiblePairClasses$pair
   names(classOf) <- allPossiblePairClasses$name
   # Names of the pairs, with the ranges on the `*` strand read on strand s
@@ -71,7 +71,7 @@ classifyPairs <- function(gb, tol = Inf) {
 #' @param gb A `GBreaks()` object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered next to each other.
-#' @param details If `TRUE`, adds a `pairsArrangement` column holding the
+#' @param details If `TRUE`, adds a `pairsPattern` column holding the
 #'        name of the window of two ranges (for instance `X Y`), or `NA` when
 #'        the two ranges are not next to each other or when the class is
 #'        undetermined.
@@ -84,7 +84,7 @@ classifyPairs <- function(gb, tol = Inf) {
 #' This behaviour may change in future versions.
 #'
 #' @return Returns the `GBreaks` object with an extra `pairs` metadata column,
-#' and a `pairsArrangement` column if `details` is `TRUE`.
+#' and a `pairsPattern` column if `details` is `TRUE`.
 #' This `pairs` column is a factor of all flags, so that `table(gb$pairs)`
 #' always returns a vector of the same length, reporting `0` when necessary.
 #' This allows to easily aggregate results from multiple objects.
@@ -110,11 +110,11 @@ flagPairs <- function (gb, tol = Inf, details = FALSE) {
     stop ("Can not run on non-sorted objects.")
   if (length(gb) == 0) {
     gb$pairs <- factor(character(0), levels = c("Col", "Inv", "Flp", "Scr", "Bnd"))
-    if (isTRUE(details)) gb$pairsArrangement <- character(0)
+    if (isTRUE(details)) gb$pairsPattern <- character(0)
     return(gb)
   }
   pairs <- classifyPairs(gb, tol)
   gb$pairs <- pairs$pairs
-  if (isTRUE(details)) gb$pairsArrangement <- pairs$name
+  if (isTRUE(details)) gb$pairsPattern <- pairs$name
   gb
 }

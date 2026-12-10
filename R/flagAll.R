@@ -6,8 +6,8 @@
 #' @param gb A `GBreaks` object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered adjacent (passed to each flag function).
-#' @param details If `TRUE`, adds a `flagArrangement` column holding the name
-#'        of the arrangement found on the flagged ranges (for instance `X a Y`
+#' @param details If `TRUE`, adds a `flagPattern` column holding the name
+#'        of the pattern found on the flagged ranges (for instance `X a Y`
 #'        for `Inv`), and `NA` on the other ranges and on translocations.
 #'
 #' @section Unstranded ranges (experimental):
@@ -18,7 +18,7 @@
 #' versions.
 #'
 #' @return Returns the `GBreaks` object with an extra `flag` metadata column,
-#' and a `flagArrangement` column if `details` is `TRUE`.
+#' and a `flagPattern` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #'
@@ -33,23 +33,23 @@
 flagAll <- function (gb, tol = Inf, details = FALSE) {
   if (length(gb) == 0) {
     gb$flag <- logical(0)
-    if (isTRUE(details)) gb$flagArrangement <- character(0)
+    if (isTRUE(details)) gb$flagPattern <- character(0)
     return(gb)
   }
   gb$flag <- NA
-  arrangement <- rep(NA_character_, length(gb))
+  pattern <- rep(NA_character_, length(gb))
 
   col <- flagColinearAlignments(gb, tol = tol, details = TRUE)
   Col <- col$colinear
   stopifnot(all(is.na(gb$flag[Col])))
   gb$flag[Col] <- "Col"
-  arrangement[Col] <- col$colinearArrangement[Col]
+  pattern[Col] <- col$colinearPattern[Col]
 
   inv <- flagInversions(gb, tol = tol, details = TRUE)
   Inv <- inv$inv |> decode()
   stopifnot(all(is.na(gb$flag[Inv])))
   gb$flag[Inv] <- "Inv"
-  arrangement[Inv] <- inv$invArrangement[Inv]
+  pattern[Inv] <- inv$invPattern[Inv]
 
   Tra <- flagTranslocations(gb, tol = tol)$tra |> decode()
   # When adjacency is ambiguous, a range can be colinear with the next one and
@@ -65,14 +65,14 @@ flagAll <- function (gb, tol = Inf, details = FALSE) {
   Dbl <- dbl$Dbl |> decode()
   stopifnot(all(is.na(gb$flag[Dbl])))
   gb$flag[Dbl] <- "Dbl"
-  arrangement[Dbl] <- dbl$DblArrangement[Dbl]
+  pattern[Dbl] <- dbl$DblPattern[Dbl]
 
   twi <- flagTwinInversions(gb, tol = tol, details = TRUE)
   Twi <- twi$twi |> decode()
   stopifnot(all(is.na(gb$flag[Twi])))
   gb$flag[Twi] <- "Twi"
-  arrangement[Twi] <- twi$twiArrangement[Twi]
+  pattern[Twi] <- twi$twiPattern[Twi]
 
-  if (isTRUE(details)) gb$flagArrangement <- arrangement
+  if (isTRUE(details)) gb$flagPattern <- pattern
   gb
 }

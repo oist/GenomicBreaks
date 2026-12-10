@@ -1,38 +1,38 @@
-tpl <- tripleInversionArrangements
+tpl <- tripleInversionPatterns
 flagged <- function(gb, ...) which(as.vector(flagTripleInversions(gb, ...)$Tpl))
 
-test_that("the table has 8 arrangements of 4 central ranges and 18 of 5", {
+test_that("the table has 8 patterns of 4 central ranges and 18 of 5", {
   expect_equal(as.vector(table(lengths(tpl))), c(8, 18))
-  expect_equal(names(tpl), vapply(tpl, arrangementName, "", USE.NAMES = FALSE))
+  expect_equal(names(tpl), vapply(tpl, patternName, "", USE.NAMES = FALSE))
 })
 
-# All the arrangements one after the other on both genomes (see
-# concatenateArrangements()), and the position of the left flank of each.
-# Where two arrangements meet, the right flank of one and the left flank of
-# the next are colinear neighbours, which no table of arrangements contains:
+# All the patterns one after the other on both genomes (see
+# concatenatePatterns()), and the position of the left flank of each.
+# Where two patterns meet, the right flank of one and the left flank of
+# the next are colinear neighbours, which no table of patterns contains:
 # windows across these junctions are never flagged.
-all26  <- concatenateArrangements(unname(tpl))
+all26  <- concatenatePatterns(unname(tpl))
 starts <- cumsum(c(1, head(unname(lengths(tpl)), -1)))
 
-test_that("each arrangement is flagged on its left flank, in both readings", {
+test_that("each pattern is flagged on its left flank, in both readings", {
   f <- flagTripleInversions(all26, details = TRUE)
   expect_equal(which(as.vector(f$Tpl)), starts)
-  expect_equal(f$TplArrangement[starts], names(tpl))
+  expect_equal(f$TplPattern[starts], names(tpl))
   other <- reverse(all26, query = TRUE) |> sort(ignore.strand = TRUE)
   f <- flagTripleInversions(other, details = TRUE)
   expect_equal(which(as.vector(f$Tpl)), starts)
-  expect_equal(f$TplArrangement[starts],
-               vapply(tpl, \(v) arrangementName(otherStrandArrangement(v)), "", USE.NAMES = FALSE))
+  expect_equal(f$TplPattern[starts],
+               vapply(tpl, \(v) patternName(otherStrandReading(v)), "", USE.NAMES = FALSE))
 })
 
-test_that("the arrangements are found after swapping the genomes", {
+test_that("the patterns are found after swapping the genomes", {
   expect_equal(flagged(swap(all26, sort = TRUE)), starts)
 })
 
-test_that("the arrangements are found inside longer objects", {
-  # Two colinear ranges on each side of each arrangement: each window starts
-  # at the third range of its arrangement.
-  long <- concatenateArrangements(lapply(tpl, \(v) {
+test_that("the patterns are found inside longer objects", {
+  # Two colinear ranges on each side of each pattern: each window starts
+  # at the third range of its pattern.
+  long <- concatenatePatterns(lapply(tpl, \(v) {
     w <- length(v)
     c(1, 2, v + 2 * sign(v), w + 3, w + 4)
   }))
@@ -47,7 +47,7 @@ test_that("the arrangements are found inside longer objects", {
                which(start(bridged) %in% start(long)[third] & width(bridged) > 0))
 })
 
-test_that("the arrangements carry no other flag", {
+test_that("the patterns carry no other flag", {
   tr <- flagTranslocations(all26)
   flags <- list(inv = flagInversions(all26)$inv, Dbl = flagDoubleInversions(all26)$Dbl,
                 twi = flagTwinInversions(all26)$twi, tra = tr$tra, trs = tr$trs)
@@ -71,7 +71,7 @@ test_that("other windows of 4 central ranges are not flagged", {
   expect_equal(sum(isTriple), 8)
   # All 384 windows one after the other: only the left flanks of the triple
   # inversions are flagged.
-  expect_equal(flagged(concatenateArrangements(windows)), 6 * (which(isTriple) - 1) + 1)
+  expect_equal(flagged(concatenatePatterns(windows)), 6 * (which(isTriple) - 1) + 1)
 })
 
 test_that("a simulation made of three overlapping inversions is flagged", {
@@ -80,7 +80,7 @@ test_that("a simulation made of three overlapping inversions is flagged", {
   gb <- coalesce_contigs(loadSimulations(4)[[4]])
   f <- flagTripleInversions(gb, details = TRUE)
   expect_equal(which(as.vector(f$Tpl)), 1L)
-  expect_equal(f$TplArrangement[1], "X C e B A d Y")
+  expect_equal(f$TplPattern[1], "X C e B A d Y")
 })
 
 test_that("the bundled examples have no triple inversions", {

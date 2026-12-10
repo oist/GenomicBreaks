@@ -16,11 +16,11 @@ test_that("each double inversion example is flagged on its left flank", {
                  c(TRUE, FALSE, FALSE, FALSE, FALSE))
 })
 
-test_that("details = TRUE names the arrangement found on the left flank", {
-  found <- lapply(dblExamples, \(gb) flagDoubleInversions(gb, details = TRUE)$DblArrangement)
+test_that("details = TRUE names the pattern found on the left flank", {
+  found <- lapply(dblExamples, \(gb) flagDoubleInversions(gb, details = TRUE)$DblPattern)
   expect_equal(vapply(found, `[`, "", 1), c("X b c A Y", "X C a b Y", "y B A c x", "y a C B x"))
   for (x in found) expect_true(all(is.na(x[-1])))
-  expect_null(flagDoubleInversions(exampleDoubleInversion1)$DblArrangement)
+  expect_null(flagDoubleInversions(exampleDoubleInversion1)$DblPattern)
 })
 
 test_that("tol limits the gaps on both genomes", {

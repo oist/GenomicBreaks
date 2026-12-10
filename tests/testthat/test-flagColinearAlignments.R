@@ -11,17 +11,17 @@ test_that("colinear pairs are the Col pairs of flagPairs()", {
 })
 
 test_that("details = TRUE names the colinear windows", {
-  expect_equal(flagColinearAlignments(exampleColinear3, details = TRUE)$colinearArrangement,
+  expect_equal(flagColinearAlignments(exampleColinear3, details = TRUE)$colinearPattern,
                c("X Y", "X Y", NA))
   gb2 <- exampleColinear3 |> reverse() |> sort(ignore.strand = TRUE)
-  expect_equal(flagColinearAlignments(gb2, details = TRUE)$colinearArrangement,
+  expect_equal(flagColinearAlignments(gb2, details = TRUE)$colinearPattern,
                c("y x", "y x", NA))
-  expect_null(flagColinearAlignments(exampleColinear3)$colinearArrangement)
+  expect_null(flagColinearAlignments(exampleColinear3)$colinearPattern)
 })
 
 test_that("the strand of the query ranges is ignored", {
   set.seed(1)
-  all4 <- concatenateArrangements(allSignedArrangements(4))
+  all4 <- concatenatePatterns(allSignedPermutations(4))
   expect_identical(flagColinearAlignments(randomQueryStrands(all4))$colinear,
                    flagColinearAlignments(all4)$colinear)
 })

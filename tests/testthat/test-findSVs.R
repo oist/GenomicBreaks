@@ -1,47 +1,47 @@
 # findSVs(), removeSVs() and iterateSVs(), checked against bruteWindowEvent()
 # and bruteGap(), direct implementations of the definitions.
 
-# The arrangements of the tables, written out as in test-flagArrangements.R,
+# The patterns of the tables, written out as in test-flagPatterns.R,
 # and the names of their events: the type and the central letters.
 svTables <- list(Inv = list(c(1, -2, 3)),
                  Twi = list(c(1, -2, -3, 4)),
                  Dbl = list(c(1, 4, -2, -3, 5), c(1, -3, -4, 2, 5)),
-                 Tpl = unname(tripleInversionArrangements))
-arrangements  <- unlist(unname(svTables), recursive = FALSE)
+                 Tpl = unname(tripleInversionPatterns))
+patterns  <- unlist(unname(svTables), recursive = FALSE)
 types         <- rep(names(svTables), lengths(svTables))
 expectedNames <- paste(types, sub("^X (.*) Y$", "\\1",
-                                  vapply(arrangements, arrangementName, "")))
+                                  vapply(patterns, patternName, "")))
 
-# All the arrangements one after the other on both genomes, and the position
-# of the left flank of each.  Where two arrangements meet, the right flank of
+# All the patterns one after the other on both genomes, and the position
+# of the left flank of each.  Where two patterns meet, the right flank of
 # one and the left flank of the next are colinear neighbours.
-all30  <- concatenateArrangements(arrangements)
-starts <- cumsum(c(1, head(lengths(arrangements), -1)))
+all30  <- concatenatePatterns(patterns)
+starts <- cumsum(c(1, head(lengths(patterns), -1)))
 otherReading <- function(gb) reverse(gb, query = TRUE) |> sort(ignore.strand = TRUE)
 
 # The stored simulations in one object, coalesced (they share no sequence)
 sims <- coalesce_contigs(combineObjects(loadSimulations()))
 
 test_that("the tables hold no colinear neighbours: every junction is a breakpoint", {
-  for (v in arrangements)
+  for (v in patterns)
     expect_false(any(diff(v) == 1 & head(sign(v), -1) == tail(sign(v), -1)))
 })
 
-test_that("an event name and a strand designate one reading of one arrangement", {
-  arr <- structuralVariantArrangements()
+test_that("an event name and a strand designate one reading of one pattern", {
+  arr <- structuralVariantPatterns()
   expect_equal(nrow(arr), 60)
-  expect_equal(anyDuplicated(arr$arrangement), 0)
+  expect_equal(anyDuplicated(arr$pattern), 0)
   expect_equal(length(unique(arr$name)), 30)
   expect_equal(anyDuplicated(paste(arr$name, arr$strand)), 0)
   expect_setequal(arr$name, expectedNames)
 })
 
-test_that("each arrangement of the tables is one event, in both readings", {
+test_that("each pattern of the tables is one event, in both readings", {
   for (reading in list(list(gb = all30, strand = "+"),
                        list(gb = otherReading(all30), strand = "-"))) {
     sv <- findSVs(reading$gb)
     expect_equal(start(sv$index), starts + 1)
-    expect_equal(end(sv$index), starts + lengths(arrangements) - 2)
+    expect_equal(end(sv$index), starts + lengths(patterns) - 2)
     expect_equal(as.character(sv$type), types)
     expect_equal(sv$name, expectedNames)
     expect_equal(as.character(strand(sv)), rep(reading$strand, 30))
@@ -147,8 +147,8 @@ test_that("the names of transpositions are relative to the flanks", {
 })
 
 test_that("swapping the genomes swaps the events", {
-  # The two Dbl arrangements are swapped into each other, and so are the Tpl
-  # arrangements; the types are unchanged.  The junctions of a transposition
+  # The two Dbl patterns are swapped into each other, and so are the Tpl
+  # patterns; the types are unchanged.  The junctions of a transposition
   # are given in a different order.
   key <- function(sv, swapped = FALSE) {
     t <- as.character(granges(sv), ignore.strand = TRUE)

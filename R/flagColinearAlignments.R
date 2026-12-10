@@ -13,7 +13,7 @@
 #' @param gb [`GBreaks`] object of the pairwise alignment.
 #' @param tol Unaligned regions larger than this _tolerance_ threshold will
 #'        interrupt colinearity.
-#' @param details If `TRUE`, adds a `colinearArrangement` column holding the
+#' @param details If `TRUE`, adds a `colinearPattern` column holding the
 #'        name of the window of two ranges (`X Y` or `y x`) on the flagged
 #'        ranges, and `NA` elsewhere.
 #'
@@ -30,7 +30,7 @@
 #'
 #' @return Returns a modified `GBreaks` object with a new `colinear` metadata
 #' column indicating if an alignment is colinear with the next one, and a
-#' `colinearArrangement` column if `details` is `TRUE`.
+#' `colinearPattern` column if `details` is `TRUE`.
 #'
 #' @examples
 #' flagColinearAlignments(exampleColinear3)
@@ -69,15 +69,15 @@ flagColinearAlignments <- function(gb, tol = Inf, details = FALSE) {
     stop ("Can not run on non-sorted objects.")
   if (length(gb) == 0) {
     gb$colinear <- logical(0)
-    if (isTRUE(details)) gb$colinearArrangement <- character(0)
+    if (isTRUE(details)) gb$colinearPattern <- character(0)
     return(gb)
   }
   # Colinear pairs: the window that they form reads "X Y" or "y x" (see
-  # flagPairs.R and flagArrangements.R).
+  # flagPairs.R and flagPatterns.R).
   pairs <- classifyPairs(gb, tol)
   gb$colinear <- pairs$pairs %in% "Col"
   if (isTRUE(details))
-    gb$colinearArrangement <- ifelse(gb$colinear, pairs$name, NA)
+    gb$colinearPattern <- ifelse(gb$colinear, pairs$name, NA)
   gb
 }
 

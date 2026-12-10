@@ -12,13 +12,13 @@ flagInversions(gb, tol = Inf, details = FALSE)
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered adjacent.}
 
-\item{details}{If \code{TRUE}, adds an \code{invArrangement} column holding the name
-of the arrangement found (\verb{X a Y} or \verb{y A x}) on the flagged ranges,
+\item{details}{If \code{TRUE}, adds an \code{invPattern} column holding the name
+of the pattern found (\verb{X a Y} or \verb{y A x}) on the flagged ranges,
 and \code{NA} elsewhere.}
 }
 \value{
 Returns the \code{GBreaks} object with an extra \code{inv} metadata column,
-and an \code{invArrangement} column if \code{details} is \code{TRUE}.
+and an \code{invPattern} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flag ranges that start a triplet that would be colinear if the central pair
@@ -30,7 +30,7 @@ a range on the \code{*} strand are never flagged.
 
 With the three \emph{target} ranges named \verb{X A Y}, the \emph{query} genome reads
 \verb{X a Y}, or \verb{y A x} on its other strand, matched in the same way as the
-arrangements of \code{\link[=flagTripleInversions]{flagTripleInversions()}}.
+patterns of \code{\link[=flagTripleInversions]{flagTripleInversions()}}.
 
 Here is a trivial example of an inversion.
 

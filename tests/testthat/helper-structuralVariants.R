@@ -41,7 +41,7 @@ bruteTranslocations <- function(gb) {
   list(tra = tra, trs = trs)
 }
 
-# Brute-force implementation of the definition of windowArrangements(), for a
+# Brute-force implementation of the definition of windowPatterns(), for a
 # sorted object whose query ranges do not overlap.  The window of w ranges
 # starting at range i has a name when its ranges are consecutive on one target
 # sequence, are on the plus or minus strand, and are consecutive on one query
@@ -73,19 +73,19 @@ bruteWindowNames <- function(gb, w, tol = Inf, ignore.strand = FALSE) {
     if (max(r) - min(r) != w - 1) next
     if (!isTRUE(all(tgap[idx[-w]] <= tol)) ||
         !isTRUE(all(qgapAfterRank[min(r) + seq_len(w - 1) - 1] <= tol))) next
-    out[i] <- arrangementName((r - min(r) + 1) * ifelse(st[idx] == "+", 1, -1))
+    out[i] <- patternName((r - min(r) + 1) * ifelse(st[idx] == "+", 1, -1))
   }
   out
 }
 
-# Brute-force implementation of the definition of flagArrangements(), from
+# Brute-force implementation of the definition of flagPatterns(), from
 # window names computed by bruteWindowNames(): `names` is a list with one
 # vector of names per window width, in increasing order.  Returns the name of
-# the window that starts at each range when it is one of the arrangements, in
-# either reading (see otherStrandArrangement()), or NA.  Shorter windows first.
-bruteArrangements <- function(names, arrangements) {
-  readings <- c(arrangements, lapply(arrangements, otherStrandArrangement))
-  known <- vapply(readings, arrangementName, "")
+# the window that starts at each range when it is one of the patterns, in
+# either reading (see otherStrandReading()), or NA.  Shorter windows first.
+brutePatterns <- function(names, patterns) {
+  readings <- c(patterns, lapply(patterns, otherStrandReading))
+  known <- vapply(readings, patternName, "")
   out   <- rep(NA_character_, length(names[[1]]))
   for (name in names) {
     found <- is.na(out) & name %in% known
@@ -119,13 +119,13 @@ bruteCoalesce <- function(gb, tol = Inf) {
   sort(out, ignore.strand = TRUE)
 }
 
-# One object in which the arrangements follow each other along both genomes:
-# the k-th arrangement uses the blocks following those of the previous ones,
-# so that windows also cross from one arrangement to the next.
-concatenateArrangements <- function(arrangements) {
-  offsets <- cumsum(c(0, head(lengths(arrangements), -1)))
+# One object in which the patterns follow each other along both genomes:
+# the k-th pattern uses the blocks following those of the previous ones,
+# so that windows also cross from one pattern to the next.
+concatenatePatterns <- function(patterns) {
+  offsets <- cumsum(c(0, head(lengths(patterns), -1)))
   permutationVectorToGBreaks(unlist(mapply(\(v, o) sign(v) * (abs(v) + o),
-                                           arrangements, offsets, SIMPLIFY = FALSE)))
+                                           patterns, offsets, SIMPLIFY = FALSE)))
 }
 
 # Combine objects into one, each on target and query sequences of its own, so
@@ -151,7 +151,7 @@ randomQueryStrands <- function(gb) {
 }
 
 # All signed permutation vectors of length n.
-allSignedArrangements <- function(n) {
+allSignedPermutations <- function(n) {
   p <- as.matrix(expand.grid(rep(list(seq_len(n)), n)))
   p <- p[apply(p, 1, \(r) length(unique(r)) == n), , drop = FALSE]
   s <- as.matrix(expand.grid(rep(list(c(-1, 1)), n)))

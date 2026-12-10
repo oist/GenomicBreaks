@@ -1,7 +1,7 @@
 #' Find structural variants
 #'
-#' Finds the structural variants that explain the arrangement of the aligned
-#' ranges of a [`GBreaks`] object, and reports each of them as an _event_: one
+#' Finds the structural variants that explain the order and orientation of the
+#' aligned ranges of a [`GBreaks`] object, and reports each of them as an _event_: one
 #' range that covers the rearranged ranges on each genome, with the regions
 #' where its breakpoints can be.
 #'
@@ -22,7 +22,7 @@
 #'   `Twi a b` (see [`flagTwinInversions()`]).
 #' - `Dbl`: two overlapping inversions, `Dbl b c A` or `Dbl C a b` (see
 #'   [`flagDoubleInversions()`]).
-#' - `Tpl`: three overlapping inversions, in 26 arrangements (see
+#' - `Tpl`: three overlapping inversions, in 26 patterns (see
 #'   [`flagTripleInversions()`]).
 #' - `Tra`: transposition of one range, `Tra A`, or `Tra a` when the moved
 #'   range is also inverted (see [`flagTranslocations()`]).  When a range is
@@ -63,7 +63,7 @@
 #' contain their ranges.
 #'
 #' @section Limitations:
-#' - Colinear neighbours hide the arrangements that they are part of: coalesce
+#' - Colinear neighbours hide the patterns that they are part of: coalesce
 #'   them first with [`coalesce_contigs()`], as `iterateSVs()` does.
 #' - Inversions next to the end of a sequence are not found, as one of their
 #'   flanks is missing.
@@ -225,21 +225,21 @@ eventTable <- function(first = integer(0), last = integer(0), strand = character
 
 # The names of the windows of the tables of inversions, in both readings: one
 # row per reading, with the name of the window as computed by
-# windowArrangements() (`arrangement`), its width, the type and the name of
+# windowPatterns() (`window`), its width, the type and the name of
 # the event, and the strand of the flanks.  The name of the event is the same
 # in both readings.
 
-structuralVariantArrangements <- function() {
-  tables <- list(Inv = inversionArrangements,
-                 Twi = twinInversionArrangements,
-                 Dbl = doubleInversionArrangements,
-                 Tpl = tripleInversionArrangements)
+structuralVariantPatterns <- function() {
+  tables <- list(Inv = inversionPatterns,
+                 Twi = twinInversionPatterns,
+                 Dbl = doubleInversionPatterns,
+                 Tpl = tripleInversionPatterns)
   v     <- unlist(unname(tables), recursive = FALSE)
   type  <- rep(names(tables), lengths(tables))
-  plus  <- vapply(v, arrangementName, "", USE.NAMES = FALSE)
-  minus <- vapply(lapply(v, otherStrandArrangement), arrangementName, "", USE.NAMES = FALSE)
+  plus  <- vapply(v, patternName, "", USE.NAMES = FALSE)
+  minus <- vapply(lapply(v, otherStrandReading), patternName, "", USE.NAMES = FALSE)
   central <- sub("^X (.*) Y$", "\\1", plus)  # The names without the flanks
-  DataFrame(arrangement = c(plus, minus),
+  DataFrame(window      = c(plus, minus),
             width       = rep(lengths(v, use.names = FALSE), 2),
             type        = rep(type, 2),
             name        = rep(paste(type, central), 2),
@@ -251,25 +251,25 @@ structuralVariantArrangements <- function() {
 # target order and in query order.
 
 windowEvents <- function(gb, tol) {
-  arr    <- structuralVariantArrangements()
-  widths <- sort(unique(arr$width))
+  pat    <- structuralVariantPatterns()
+  widths <- sort(unique(pat$width))
   if (length(gb) < min(widths)) return(eventTable())
   # The names of the windows of all widths, in one pass
-  windows <- windowArrangements(gb, widths, tol)
+  windows <- windowPatterns(gb, widths, tol)
   hits <- do.call(rbind, lapply(seq_along(widths), \(k) {
-    i <- which(windows[[k]] %in% arr$arrangement)
-    DataFrame(start = i, width = rep(widths[k], length(i)), arrangement = windows[[k]][i])
+    i <- which(windows[[k]] %in% pat$window)
+    DataFrame(start = i, width = rep(widths[k], length(i)), window = windows[[k]][i])
   }))
-  m <- match(hits$arrangement, arr$arrangement)
+  m <- match(hits$window, pat$window)
   # Positions of the ranges of each window, in target order and in query order
   inTarget <- as(IRanges(hits$start, width = hits$width), "IntegerList")
   qrank    <- rank(unstrand(zeroWidthAsPoints(gb$query)), ties.method = "first")
   inQuery  <- inTarget[order(relist(qrank[unlist(inTarget)], inTarget))]
   eventTable(first  = hits$start + 1L,
              last   = hits$start + hits$width - 2L,
-             strand = arr$strand[m],
-             type   = arr$type[m],
-             name   = arr$name[m],
+             strand = pat$strand[m],
+             type   = pat$type[m],
+             name   = pat$name[m],
              tfrom  = heads(inTarget, -1L), tto = tails(inTarget, -1L),
              qfrom  = heads(inQuery,  -1L), qto = tails(inQuery,  -1L))
 }

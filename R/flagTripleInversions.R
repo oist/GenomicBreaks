@@ -4,8 +4,8 @@
 #' the central ranges, and the two flanking ranges did not move.
 #'
 #' The windows have 4 or 5 central ranges between two flanks `X` and `Y`, and
-#' all their junctions are broken.  Their arrangements, enumerated by
-#' `data-raw/StructuralVariantArrangements.R`, are those that:
+#' all their junctions are broken.  Their patterns, enumerated by
+#' `data-raw/StructuralVariantPatterns.R`, are those that:
 #'
 #' 1. need exactly three inversions;
 #' 2. can not be explained by two events when a transposition of a segment,
@@ -16,19 +16,19 @@
 #'    two of the three pairs of inversions cross (they are neither disjoint
 #'    nor nested).
 #'
-#' There are 8 such arrangements with 4 central ranges (5 breakpoints for 3
+#' There are 8 such patterns with 4 central ranges (5 breakpoints for 3
 #' inversions, so one breakpoint is reused) and 18 with 5 central ranges (6
 #' breakpoints, no reuse), each in two readings, one per strand of the
-#' _query_ genome.  No arrangement with 3 central ranges qualifies: those that
+#' _query_ genome.  No pattern with 3 central ranges qualifies: those that
 #' need three inversions can also be explained by one inversion and one
 #' transposition, except `X a b c Y`, which is three separate inversions.
 #'
 #' The flag is set on range `X`.  All the ranges of the window must be on the
 #' same _target_ sequence, and their strand must be known (not `*`).  The
 #' windows are found by the same look-ahead tests as in
-#' [`flagDoubleInversions()`], generated from the arrangements.
+#' [`flagDoubleInversions()`], generated from the patterns.
 #'
-#' @note The arrangements depend on modelling choices.  A transposition counts
+#' @note The patterns depend on modelling choices.  A transposition counts
 #' as one event, like an inversion: if it counted as two, as a block
 #' interchange does in the double-cut-and-join model, some windows of 4
 #' central ranges would be explained equally well by one inversion and one
@@ -40,8 +40,8 @@
 #' @param gb A [`GBreaks`] object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered adjacent.
-#' @param details Add a `TplArrangement` metadata column with the name of the
-#'        matching arrangement: the ranges of the window in _query_ order,
+#' @param details Add a `TplPattern` metadata column with the name of the
+#'        matching pattern: the ranges of the window in _query_ order,
 #'        where `X` and `Y` are the flanks, `A`, `B`, `C`... are the central
 #'        ranges in _target_ order, and lower case means the minus strand.
 #'
@@ -71,8 +71,8 @@
 flagTripleInversions <- function(gb, tol = Inf, details = FALSE) {
   if (length(gb) >= 6 && isFALSE(isSorted(gb)))
     stop ("Can not run on non-sorted objects.")
-  matched <- flagArrangements(gb, tripleInversionArrangements, tol = tol)
+  matched <- flagPatterns(gb, tripleInversionPatterns, tol = tol)
   gb$Tpl <- Rle(!is.na(matched))
-  if (isTRUE(details)) gb$TplArrangement <- matched
+  if (isTRUE(details)) gb$TplPattern <- matched
   gb
 }

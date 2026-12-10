@@ -21,7 +21,7 @@ test_that("pairs follow the definition", {
                "x y" = "Flp", "Y X" = "Flp")
   set.seed(1)
   sims <- loadSimulations(60)
-  all4 <- concatenateArrangements(allSignedArrangements(4))
+  all4 <- concatenatePatterns(allSignedPermutations(4))
   gb <- combineObjects(c(sims, lapply(sims[1:4], \(g) withStrandedBridges(adjacent(g))),
                          list(all4, jitterGaps(all4))))
   tseq <- as.character(seqnames(gb))
@@ -38,7 +38,7 @@ test_that("pairs follow the definition", {
 
 test_that("the strand of the query ranges is ignored", {
   set.seed(1)
-  all4 <- concatenateArrangements(allSignedArrangements(4))
+  all4 <- concatenatePatterns(allSignedPermutations(4))
   expect_identical(flagPairs(randomQueryStrands(all4))$pairs, flagPairs(all4)$pairs)
 })
 
@@ -49,6 +49,6 @@ test_that("short objects have all the levels", {
 })
 
 test_that("details = TRUE names the windows of two ranges", {
-  expect_equal(flagPairs(exampleInversion, details = TRUE)$pairsArrangement, c("X y", "x Y", NA))
-  expect_null(flagPairs(exampleInversion)$pairsArrangement)
+  expect_equal(flagPairs(exampleInversion, details = TRUE)$pairsPattern, c("X y", "x Y", NA))
+  expect_null(flagPairs(exampleInversion)$pairsPattern)
 })

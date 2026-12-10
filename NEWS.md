@@ -1,9 +1,9 @@
 # GenomicBreaks 0.26.0
 
  * New `flagTripleInversions()` function, which flags windows of 4 or 5
-   central ranges rearranged by three overlapping inversions: 26 arrangements,
+   central ranges rearranged by three overlapping inversions: 26 patterns,
    each in two readings, enumerated by
-   `data-raw/StructuralVariantArrangements.R` under the rule that a
+   `data-raw/StructuralVariantPatterns.R` under the rule that a
    transposition counts as one event, like an inversion.  It is not used by
    `flagAll()`.
  * New `findSVs()` function (experimental), which reports the structural
@@ -22,8 +22,8 @@
    explains the approach.  The flag functions are unchanged.
  * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
    take a `tol` argument, like `flagInversions()`, placed before `details`.
-   With `details = TRUE`, they add a column naming the arrangement found
-   (`DblArrangement`, `twiArrangement`), instead of returning their
+   With `details = TRUE`, they add a column naming the pattern found
+   (`DblPattern`, `twiPattern`), instead of returning their
    intermediate columns.  They now use the matcher of `flagTripleInversions()`,
    which gives the same flags at about the same speed.
  * `flagInversions()` takes a `details` argument, like the other flag
@@ -40,7 +40,7 @@
    when one reading of their strand makes it colinear, as in `flagPairs()`
    (an unstranded range followed in reverse order by a range on the plus
    strand, or in the same order by a range on the minus strand, is no longer
-   colinear), and that with `details = TRUE` it adds a `colinearArrangement`
+   colinear), and that with `details = TRUE` it adds a `colinearPattern`
    column instead of `tfoll`, `qfoll`, `tprev`, `qprev`, `t_col`, `q_col`,
    `tdist` and `qdist`.  `flagPairs()` takes a `tol` argument, gives the same
    classes except when _query_ ranges overlap, and returns all five factor
@@ -49,10 +49,10 @@
    `(gb, tol = Inf, details = FALSE)` and stop on unsorted objects.
    `flagColinearAlignments()` loses its `minwidth` argument, and no longer
    sorts its input nor drops ranges.  With `details = TRUE`, `flagPairs()`
-   adds the name of each window of two ranges (`pairsArrangement`),
+   adds the name of each window of two ranges (`pairsPattern`),
    `flagTranslocations()` the index of the moved range (`traPayload`,
    `trsPayload`), so that a payload region and its site can be paired, and
-   `flagAll()` the name of the arrangement found (`flagArrangement`).
+   `flagAll()` the name of the pattern found (`flagPattern`).
    `flagAll()` passes `tol` to the flag functions.
  * `flagTranslocations()` ignores the strand of the _query_ ranges, and tests
    adjacency on the minus strand with `precede()` instead of `follow()`, like

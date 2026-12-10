@@ -12,13 +12,13 @@ flagDoubleInversions(gb, tol = Inf, details = FALSE)
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered adjacent.}
 
-\item{details}{If \code{TRUE}, adds a \code{DblArrangement} column holding the name
-of the arrangement found (one of the four above) on the flagged
+\item{details}{If \code{TRUE}, adds a \code{DblPattern} column holding the name
+of the pattern found (one of the four above) on the flagged
 ranges, and \code{NA} elsewhere.}
 }
 \value{
 Returns the \code{GBreaks} object with an extra \code{Dbl} metadata column,
-and a \code{DblArrangement} column if \code{details} is \code{TRUE}.
+and a \code{DblPattern} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flag ranges that start a quintuplet in which two overlapping inversions
@@ -40,7 +40,7 @@ genome.  The flanks \code{X} and \code{Y} must be on the strand shown: with flan
 the opposite strand, the same central triplet requires three inversions.
 The flag is set on range \code{X}, as \code{\link[=flagInversions]{flagInversions()}} sets its flag on the
 left flank of an inversion.  The five ranges must be on the same \emph{target}
-sequence, and their strand must be known (not \code{*}).  The arrangements are
+sequence, and their strand must be known (not \code{*}).  The patterns are
 matched in the same way as the ones of \code{\link[=flagTripleInversions]{flagTripleInversions()}}.
 }
 \examples{

@@ -42,7 +42,7 @@ test_that("objects where all ranges are unstranded are coalesced", {
 test_that("coalesce_contigs() follows the definition", {
   set.seed(1)
   sims <- loadSimulations(60)
-  all4 <- concatenateArrangements(allSignedArrangements(4))
+  all4 <- concatenatePatterns(allSignedPermutations(4))
   stranded <- combineObjects(c(sims, lapply(sims[1:4], \(gb) withStrandedBridges(adjacent(gb))),
                                list(all4, jitterGaps(all4), exampleGenomicBreaks)))
   unstranded <- combineObjects(c(lapply(sims, unstrand), list(unstrand(all4), unstrand(jitterGaps(all4)))))
@@ -59,7 +59,7 @@ test_that("coalesce_contigs() follows the definition", {
 
 test_that("the strand of the query ranges is ignored", {
   set.seed(1)
-  all4 <- concatenateArrangements(allSignedArrangements(4))
+  all4 <- concatenatePatterns(allSignedPermutations(4))
   expect_identical(coalesce_contigs(randomQueryStrands(all4)), coalesce_contigs(all4))
   gb <- GBreaks(target = GRanges(c("chrA:100-190:+", "chrA:201-300:+")),
                 query  = GRanges(c("chrB:100-190:-", "chrB:201-300:+")))

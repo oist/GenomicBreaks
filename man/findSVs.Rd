@@ -50,8 +50,8 @@ they were found, with an \code{iteration} column instead of \code{index}, and th
 object that remains after the last iteration in \code{metadata(x)$remaining}.
 }
 \description{
-Finds the structural variants that explain the arrangement of the aligned
-ranges of a \code{\link{GBreaks}} object, and reports each of them as an \emph{event}: one
+Finds the structural variants that explain the order and orientation of the
+aligned ranges of a \code{\link{GBreaks}} object, and reports each of them as an \emph{event}: one
 range that covers the rearranged ranges on each genome, with the regions
 where its breakpoints can be.
 }
@@ -73,7 +73,7 @@ ranges, and the strand of the event is the strand of its flanks:
 \verb{Twi a b} (see \code{\link[=flagTwinInversions]{flagTwinInversions()}}).
 \item \code{Dbl}: two overlapping inversions, \verb{Dbl b c A} or \verb{Dbl C a b} (see
 \code{\link[=flagDoubleInversions]{flagDoubleInversions()}}).
-\item \code{Tpl}: three overlapping inversions, in 26 arrangements (see
+\item \code{Tpl}: three overlapping inversions, in 26 patterns (see
 \code{\link[=flagTripleInversions]{flagTripleInversions()}}).
 \item \code{Tra}: transposition of one range, \verb{Tra A}, or \verb{Tra a} when the moved
 range is also inverted (see \code{\link[=flagTranslocations]{flagTranslocations()}}).  When a range is
@@ -120,7 +120,7 @@ contain their ranges.
 \section{Limitations}{
 
 \itemize{
-\item Colinear neighbours hide the arrangements that they are part of: coalesce
+\item Colinear neighbours hide the patterns that they are part of: coalesce
 them first with \code{\link[=coalesce_contigs]{coalesce_contigs()}}, as \code{iterateSVs()} does.
 \item Inversions next to the end of a sequence are not found, as one of their
 flanks is missing.

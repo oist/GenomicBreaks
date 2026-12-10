@@ -12,13 +12,13 @@ flagTwinInversions(gb, tol = Inf, details = FALSE)
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered adjacent.}
 
-\item{details}{If \code{TRUE}, adds a \code{twiArrangement} column holding the name
-of the arrangement found (\verb{X a b Y} or \verb{y B A x}) on the flagged
+\item{details}{If \code{TRUE}, adds a \code{twiPattern} column holding the name
+of the pattern found (\verb{X a b Y} or \verb{y B A x}) on the flagged
 ranges, and \code{NA} elsewhere.}
 }
 \value{
 Returns the \code{GBreaks} object with an extra \code{twi} metadata column,
-and a \code{twiArrangement} column if \code{details} is \code{TRUE}.
+and a \code{twiPattern} column if \code{details} is \code{TRUE}.
 }
 \description{
 Flag ranges that start a quadruplet that would be colinear if the two central
@@ -26,7 +26,7 @@ pairs were aligned to the opposite strand.  This implies breakpoint reuse.
 The four ranges must be on the same \emph{target} sequence, and their strand must
 be known (not \code{*}).  With the four \emph{target} ranges named \verb{X A B Y}, the
 \emph{query} genome reads \verb{X a b Y}, or \verb{y B A x} on its other strand, matched in
-the same way as the arrangements of \code{\link[=flagTripleInversions]{flagTripleInversions()}}.
+the same way as the patterns of \code{\link[=flagTripleInversions]{flagTripleInversions()}}.
 }
 \details{
 Here is a trivial example of a twin inversion.

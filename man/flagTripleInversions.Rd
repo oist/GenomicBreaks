@@ -12,8 +12,8 @@ flagTripleInversions(gb, tol = Inf, details = FALSE)
 \item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
 genome are not considered adjacent.}
 
-\item{details}{Add a \code{TplArrangement} metadata column with the name of the
-matching arrangement: the ranges of the window in \emph{query} order,
+\item{details}{Add a \code{TplPattern} metadata column with the name of the
+matching pattern: the ranges of the window in \emph{query} order,
 where \code{X} and \code{Y} are the flanks, \code{A}, \code{B}, \code{C}... are the central
 ranges in \emph{target} order, and lower case means the minus strand.}
 }
@@ -26,8 +26,8 @@ the central ranges, and the two flanking ranges did not move.
 }
 \details{
 The windows have 4 or 5 central ranges between two flanks \code{X} and \code{Y}, and
-all their junctions are broken.  Their arrangements, enumerated by
-\code{data-raw/StructuralVariantArrangements.R}, are those that:
+all their junctions are broken.  Their patterns, enumerated by
+\code{data-raw/StructuralVariantPatterns.R}, are those that:
 \enumerate{
 \item need exactly three inversions;
 \item can not be explained by two events when a transposition of a segment,
@@ -39,20 +39,20 @@ two of the three pairs of inversions cross (they are neither disjoint
 nor nested).
 }
 
-There are 8 such arrangements with 4 central ranges (5 breakpoints for 3
+There are 8 such patterns with 4 central ranges (5 breakpoints for 3
 inversions, so one breakpoint is reused) and 18 with 5 central ranges (6
 breakpoints, no reuse), each in two readings, one per strand of the
-\emph{query} genome.  No arrangement with 3 central ranges qualifies: those that
+\emph{query} genome.  No pattern with 3 central ranges qualifies: those that
 need three inversions can also be explained by one inversion and one
 transposition, except \verb{X a b c Y}, which is three separate inversions.
 
 The flag is set on range \code{X}.  All the ranges of the window must be on the
 same \emph{target} sequence, and their strand must be known (not \code{*}).  The
 windows are found by the same look-ahead tests as in
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}}, generated from the arrangements.
+\code{\link[=flagDoubleInversions]{flagDoubleInversions()}}, generated from the patterns.
 }
 \note{
-The arrangements depend on modelling choices.  A transposition counts
+The patterns depend on modelling choices.  A transposition counts
 as one event, like an inversion: if it counted as two, as a block
 interchange does in the double-cut-and-join model, some windows of 4
 central ranges would be explained equally well by one inversion and one

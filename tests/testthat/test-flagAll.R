@@ -1,8 +1,8 @@
-test_that("flagAll() names the arrangements found", {
-  expect_equal(flagAll(exampleInversion, details = TRUE)$flagArrangement, c("X a Y", NA, NA))
-  expect_equal(flagAll(exampleDoubleInversion1, details = TRUE)$flagArrangement,
+test_that("flagAll() names the patterns found", {
+  expect_equal(flagAll(exampleInversion, details = TRUE)$flagPattern, c("X a Y", NA, NA))
+  expect_equal(flagAll(exampleDoubleInversion1, details = TRUE)$flagPattern,
                c("X b c A Y", NA, NA, NA, NA))
-  expect_null(flagAll(exampleInversion)$flagArrangement)
+  expect_null(flagAll(exampleInversion)$flagPattern)
 })
 
 test_that("flagAll() passes tol to the flag functions", {

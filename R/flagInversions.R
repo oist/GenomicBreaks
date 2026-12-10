@@ -8,7 +8,7 @@
 #'
 #' With the three _target_ ranges named `X A Y`, the _query_ genome reads
 #' `X a Y`, or `y A x` on its other strand, matched in the same way as the
-#' arrangements of [`flagTripleInversions()`].
+#' patterns of [`flagTripleInversions()`].
 #'
 #' Here is a trivial example of an inversion.
 #'
@@ -25,12 +25,12 @@
 #' @param gb A `GBreaks()` object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered adjacent.
-#' @param details If `TRUE`, adds an `invArrangement` column holding the name
-#'        of the arrangement found (`X a Y` or `y A x`) on the flagged ranges,
+#' @param details If `TRUE`, adds an `invPattern` column holding the name
+#'        of the pattern found (`X a Y` or `y A x`) on the flagged ranges,
 #'        and `NA` elsewhere.
 #'
 #' @return Returns the `GBreaks` object with an extra `inv` metadata column,
-#' and an `invArrangement` column if `details` is `TRUE`.
+#' and an `invPattern` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Inversion functions
@@ -54,16 +54,16 @@
 flagInversions <- function (gb, tol = Inf, details = FALSE) {
   if (length(gb) >= 2 && isFALSE(isSorted(gb)))
     stop ("Can not run on non-sorted objects.")
-  matched <- flagArrangements(gb, inversionArrangements, tol = tol)
+  matched <- flagPatterns(gb, inversionPatterns, tol = tol)
   gb$inv <- !is.na(matched)
-  if (isTRUE(details)) gb$invArrangement <- matched
+  if (isTRUE(details)) gb$invPattern <- matched
   gb
 }
 
-# The arrangement flagged by flagInversions(), as a permutation vector (see
-# flagArrangements.R).  It is also read on the other strand of the query
+# The pattern flagged by flagInversions(), as a permutation vector (see
+# flagPatterns.R).  It is also read on the other strand of the query
 # (y A x).
-inversionArrangements <- list("X a Y" = c(1L, -2L, 3L))
+inversionPatterns <- list("X a Y" = c(1L, -2L, 3L))
 
 #' Flag double inversions
 #'
@@ -86,18 +86,18 @@ inversionArrangements <- list("X a Y" = c(1L, -2L, 3L))
 #' the opposite strand, the same central triplet requires three inversions.
 #' The flag is set on range `X`, as [`flagInversions()`] sets its flag on the
 #' left flank of an inversion.  The five ranges must be on the same _target_
-#' sequence, and their strand must be known (not `*`).  The arrangements are
+#' sequence, and their strand must be known (not `*`).  The patterns are
 #' matched in the same way as the ones of [`flagTripleInversions()`].
 #'
 #' @param gb A [`GBreaks()`] object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered adjacent.
-#' @param details If `TRUE`, adds a `DblArrangement` column holding the name
-#'        of the arrangement found (one of the four above) on the flagged
+#' @param details If `TRUE`, adds a `DblPattern` column holding the name
+#'        of the pattern found (one of the four above) on the flagged
 #'        ranges, and `NA` elsewhere.
 #'
 #' @return Returns the `GBreaks` object with an extra `Dbl` metadata column,
-#' and a `DblArrangement` column if `details` is `TRUE`.
+#' and a `DblPattern` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Inversion functions
@@ -144,16 +144,16 @@ inversionArrangements <- list("X a Y" = c(1L, -2L, 3L))
 flagDoubleInversions <- function(gb, tol = Inf, details = FALSE) {
   if (length(gb) >= 5 && isFALSE(isSorted(gb)))
     stop ("Can not run on non-sorted objects.")
-  matched <- flagArrangements(gb, doubleInversionArrangements, tol = tol)
+  matched <- flagPatterns(gb, doubleInversionPatterns, tol = tol)
   gb$Dbl <- Rle(!is.na(matched))
-  if (isTRUE(details)) gb$DblArrangement <- matched
+  if (isTRUE(details)) gb$DblPattern <- matched
   gb
 }
 
-# The arrangements flagged by flagDoubleInversions(), as permutation vectors
-# (see flagArrangements.R).  Each is also read on the other strand of the
+# The patterns flagged by flagDoubleInversions(), as permutation vectors
+# (see flagPatterns.R).  Each is also read on the other strand of the
 # query (y B A c x and y a C B x).
-doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
+doubleInversionPatterns <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
                                     "X C a b Y" = c(1L, -3L, -4L,  2L, 5L))
 
 #' Flag twin inversions
@@ -163,7 +163,7 @@ doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
 #' The four ranges must be on the same _target_ sequence, and their strand must
 #' be known (not `*`).  With the four _target_ ranges named `X A B Y`, the
 #' _query_ genome reads `X a b Y`, or `y B A x` on its other strand, matched in
-#' the same way as the arrangements of [`flagTripleInversions()`].
+#' the same way as the patterns of [`flagTripleInversions()`].
 #'
 #' Here is a trivial example of a twin inversion.
 #'
@@ -180,12 +180,12 @@ doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
 #' @param gb A `GBreaks()` object.
 #' @param tol Ranges separated by more than `tol` unaligned bases on either
 #'        genome are not considered adjacent.
-#' @param details If `TRUE`, adds a `twiArrangement` column holding the name
-#'        of the arrangement found (`X a b Y` or `y B A x`) on the flagged
+#' @param details If `TRUE`, adds a `twiPattern` column holding the name
+#'        of the pattern found (`X a b Y` or `y B A x`) on the flagged
 #'        ranges, and `NA` elsewhere.
 #'
 #' @return Returns the `GBreaks` object with an extra `twi` metadata column,
-#' and a `twiArrangement` column if `details` is `TRUE`.
+#' and a `twiPattern` column if `details` is `TRUE`.
 #'
 #' @family Flagging functions
 #' @family Inversion functions
@@ -208,16 +208,16 @@ doubleInversionArrangements <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
 flagTwinInversions <- function(gb, tol = Inf, details = FALSE) {
   if (length(gb) >= 4 && isFALSE(isSorted(gb)))
     stop ("Can not run on non-sorted objects.")
-  matched <- flagArrangements(gb, twinInversionArrangements, tol = tol)
+  matched <- flagPatterns(gb, twinInversionPatterns, tol = tol)
   gb$twi <- Rle(!is.na(matched))
-  if (isTRUE(details)) gb$twiArrangement <- matched
+  if (isTRUE(details)) gb$twiPattern <- matched
   gb
 }
 
-# The arrangement flagged by flagTwinInversions(), as a permutation vector
-# (see flagArrangements.R).  It is also read on the other strand of the query
+# The pattern flagged by flagTwinInversions(), as a permutation vector
+# (see flagPatterns.R).  It is also read on the other strand of the query
 # (y B A x).
-twinInversionArrangements <- list("X a b Y" = c(1L, -2L, -3L, 4L))
+twinInversionPatterns <- list("X a b Y" = c(1L, -2L, -3L, 4L))
 
 #' Show inversions and their flanking blocks.
 #'
