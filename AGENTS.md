@@ -579,6 +579,16 @@ Later the same day, the user asked to remove `flagPairs()`,
   `slidingWindow()` has its own cutting code (_target_ side only), left
   unchanged.  Not done: `makeOxfordPlots()` shows no coordinates on a zoomed
   object (its axes only mark sequence boundaries).
+- `bridgeRegions()` computes its regions with `pgap()` between the two
+  ranges of each colinear pair, like the breakpoint regions of `findSVs()`,
+  instead of `cleanGaps()` on each run of colinear ranges.  The output is
+  the same on stranded objects (359 test objects, and one real alignment of
+  15,086 ranges: 175 s before, 0.5 s after).  It differs, and is now right,
+  where the old code paired the gaps of the two genomes by sorting them:
+  runs of `*` ranges in reverse order on the _query_ genome, and minus-strand
+  runs that contain `*` ranges (50 test objects).  An object without bridge
+  region gives an empty object with the `query` column only, like the other
+  results, instead of the columns of its input.
 
 ### Deferred: regions between colinear flanks (2026-12-10)
 

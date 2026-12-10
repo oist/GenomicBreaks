@@ -54,12 +54,19 @@
    which `flagAll()` flagged.
  * `inv2UCSCData()` finds the inversions with `findSVs()`.
  * `bridgeRegions()` finds colinear ranges with the pattern matcher of
-   `findSVs()` (windows of two ranges that read `X Y` or `y x`).  It ignores
+   `findSVs()` (windows of two ranges that read `X Y` or `y x`), and computes
+   the bridge regions like the breakpoint regions of `findSVs()`, as the bases
+   between the two ranges of each colinear pair on each genome.  It ignores
    the strand of the _query_ ranges, and a pair with a range on the `*`
    strand is colinear when one reading of its strand makes it colinear: an
    unstranded range followed in reverse order by a range on the plus strand,
    or in the same order by a range on the minus strand, is no longer
-   colinear.  The results also differ when _query_ ranges overlap.
+   colinear.  The results also differ when _query_ ranges overlap.  When
+   colinear ranges on the `*` strand, or ranges of the minus strand with
+   unstranded ranges among them, were in reverse order on the _query_ genome,
+   each bridge region was paired with the wrong region of the _query_ genome;
+   this is fixed.  An object without bridge region gives an empty object
+   with the same columns as the other results (`query` only).
  * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
    returns only the columns of its own computation.
  * `coalesce_contigs()` finds colinear ranges with the pattern matcher of

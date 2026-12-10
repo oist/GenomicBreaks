@@ -64,25 +64,56 @@ test_that("bridge regions of the help page examples", {
   br <- bridgeRegions(exampleColinear3)
   expect_equal(as.character(br), c("chrA:201-200", "chrA:301-300"))
   expect_equal(as.character(br$query), c("chrB:201-200", "chrB:301-300"))
-  # No colinear pair, no bridge region
-  expect_length(bridgeRegions(exampleInversion), 0)
-  expect_length(bridgeRegions(exampleColinear3[0]), 0)
 })
 
 test_that("bridge regions are the gaps between colinear neighbours", {
-  objects <- c(loadSimulations(30),
-               list(exampleColinear5, reverse(exampleColinear5) |> sort(ignore.strand = TRUE)))
+  sims <- loadSimulations(30)
+  # Stranded and unstranded objects, and objects that contain mapped regions
+  objects <- c(sims, lapply(sims[1:15], unstrand),
+               lapply(sims[1:10], \(g) withBridges(g)),
+               list(exampleColinear5, reverse(exampleColinear5) |> sort(ignore.strand = TRUE),
+                    unstrand(reverse(exampleColinear5) |> sort(ignore.strand = TRUE))))
+  n <- 0
   for (gb in objects) {
-    col   <- which(colinearWithNext(gb))
-    minus <- as.vector(strand(gb)[col] == "-")
-    q     <- gb$query
-    # On the minus strand, the next range comes first on the query.
+    col <- which(colinearWithNext(gb))
+    q   <- gb$query
+    # The bases between the two ranges of each pair, whatever their order on
+    # the query genome
     target <- GRanges(seqnames(gb)[col], IRanges(end(gb)[col] + 1, start(gb)[col + 1] - 1))
     query  <- GRanges(seqnames(q)[col],
-                      IRanges(ifelse(minus, end(q)[col + 1], end(q)[col]) + 1,
-                              ifelse(minus, start(q)[col], start(q)[col + 1]) - 1))
+                      IRanges(pmin(end(q)[col], end(q)[col + 1]) + 1,
+                              pmax(start(q)[col], start(q)[col + 1]) - 1))
     br <- bridgeRegions(gb)
     expect_equal(as.character(br), as.character(target))
     expect_equal(as.character(br$query), as.character(query))
+    n <- n + length(br)
   }
+  expect_gt(n, 300)
+})
+
+test_that("bridge regions of ranges in reverse order pair the same junctions", {
+  # Target ranges 1 2 3 are in the order 3 2 1 on the query genome: the bridge
+  # between 1 and 2 is the second one on the query genome.
+  gb <- GBreaks(target = GRanges(c("chrA:100-190", "chrA:200-290", "chrA:321-400")),
+                query  = GRanges(c("chrB:321-400", "chrB:200-290", "chrB:100-190")))
+  for (s in c("-", "*")) {
+    strand(gb) <- s
+    br <- bridgeRegions(gb)
+    expect_equal(as.character(br), c("chrA:191-199", "chrA:291-320"))
+    expect_equal(as.character(br$query), c("chrB:291-320", "chrB:191-199"))
+  }
+})
+
+test_that("objects without bridge region give an empty object with the same columns", {
+  # coalesce_contigs() adds a score, which bridge regions do not have.
+  for (gb in list(exampleInversion, exampleColinear3[0], exampleColinear3[1],
+                  coalesce_contigs(exampleInversion))) {
+    br <- bridgeRegions(gb)
+    expect_s4_class(br, "GBreaks")
+    expect_length(br, 0)
+    expect_equal(names(mcols(br)), "query")
+    expect_s4_class(br$query, "GRanges")
+    expect_equal(seqlevels(br), seqlevels(gb))
+  }
+  expect_equal(names(mcols(bridgeRegions(exampleColinear3))), "query")
 })

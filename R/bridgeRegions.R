@@ -42,27 +42,14 @@
 #' @export
 
 bridgeRegions <- function(gb) {
-  # Collect colinear regions and discard the rest: each range that is
-  # colinear with the next one, and that next one
   gb <- sort(gb, ignore.strand = TRUE)
-  colinear <- colinearWithNext(gb)
-  inPair   <- colinear | c(FALSE, head(colinear, -1))
-  colinearRegions <- gb[inPair]
-  colinear <- colinear[inPair]
-  if (length(colinearRegions) == 0) return (colinearRegions)
-  # Turn the runs of [(TRUE)n, FALSE]n into indices identifying each colinear region
-  idx <- c(0, head(cumsum(!colinear), -1))
-  # Split into a GRangesList
-  gbl <- split(colinearRegions, idx)
-  # Collect gap ranges in the target and query genomes of each colinear regions.
-  br <- endoapply(gbl, \(gb) {
-    # Check strand
-    onMinus <- all(strand(gb) == "-")
-    # Need to subtract 1 temporarly because some ranges are adjacent (no gap).
-    GBreaks(target =                            cleanGaps(gb      - 1) -1 ,
-            query  = sort(decreasing = onMinus, cleanGaps(gb$query -1) -1))
-  }) |> unlist()
-  # Remove names and return
-  names(br) <- NULL
-  br
+  # The ranges that are colinear with the next one (see windowPatterns.R)
+  i <- which(colinearWithNext(gb))
+  # The bases between the two ranges of each colinear pair, on each genome, as
+  # a range of width zero when they are adjacent: the same junctions as the
+  # breakpoint regions of findSVs().
+  target <- unstrand(granges(gb))
+  query  <- unstrand(granges(gb$query))
+  GBreaks(target = pgap(target[i], target[i + 1L]),
+          query  = pgap(query[i],  query[i + 1L]))
 }
