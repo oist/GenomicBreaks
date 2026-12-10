@@ -30,7 +30,7 @@ within close proximity on the same strand (user determined).
 Two consecutive ranges are \emph{colinear} when they are consecutive on
 the \emph{query} genome too, in the same orientation: the window that they form
 reads \verb{X Y}, or \verb{y x} on the minus strand, in the notation of
-\code{\link[=flagTripleInversions]{flagTripleInversions()}}.  Gaps wider than \code{tol} on either genome
+\code{\link[=flagPairs]{flagPairs()}}.  Gaps wider than \code{tol} on either genome
 interrupt colinearity, and the strand of the \emph{query} ranges is ignored.
 Each run of colinear ranges becomes one range on each genome, from the
 start of its first range to the end of its last one.  The examples use
@@ -98,15 +98,11 @@ Other Colinearity functions:
 
 Other modifier functions:
 \code{\link[=bridgeRegions]{bridgeRegions()}},
-\code{\link[=flipInversions]{flipInversions()}},
 \code{\link[=forceSeqLengths]{forceSeqLengths()}},
 \code{\link[=guessSeqLengths]{guessSeqLengths()}},
 \code{\link[=keepLongestPair]{keepLongestPair()}},
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},
-\code{\link[=removeDoubleInversions]{removeDoubleInversions()}},
-\code{\link[=removeInversions]{removeInversions()}},
-\code{\link[=removeTranslocations]{removeTranslocations()}},
 \code{\link[=reverse]{reverse()}},
 \code{\link[=splitSeqLevel]{splitSeqLevel()}},
 \code{\link[=swap]{swap()}}

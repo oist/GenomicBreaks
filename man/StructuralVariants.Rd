@@ -69,13 +69,9 @@ exampleJustAClown
 \seealso{
 Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
 }
 \author{
 Charles Plessy

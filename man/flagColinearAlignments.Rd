@@ -68,14 +68,8 @@ flagColinearAlignments(exampleNotColinear)
 }
 \seealso{
 Other Flagging functions:
-\code{\link[=flagAll]{flagAll()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagLongShort]{flagLongShort()}},
-\code{\link[=flagPairs]{flagPairs()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}}
+\code{\link[=flagPairs]{flagPairs()}}
 
 Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},

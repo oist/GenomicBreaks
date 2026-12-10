@@ -32,8 +32,8 @@ test_that("tol bridges gaps of up to tol bases", {
   expect_false(flagColinearAlignments(exampleColinear, tol =  99)$colinear[1])
   expect_length(coalesce_contigs(exampleColinear, tol = 100), 1)
   expect_length(coalesce_contigs(exampleColinear, tol =  99), 2)
-  expect_equal(as.vector(flagInversions(exampleInversion, tol = 19)$inv), c(TRUE,  FALSE, FALSE))
-  expect_equal(as.vector(flagInversions(exampleInversion, tol = 18)$inv), c(FALSE, FALSE, FALSE))
+  expect_length(findSVs(exampleInversion, tol = 19), 1)
+  expect_length(findSVs(exampleInversion, tol = 18), 0)
 })
 
 test_that("tol = 0 coalesces adjacent ranges only", {

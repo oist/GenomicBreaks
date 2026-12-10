@@ -53,7 +53,7 @@ permutationVector <- function(gb) {
 #' # The double inversion of exampleDoubleInversion1
 #' permutationVector(exampleDoubleInversion1)
 #' permutationVectorToGBreaks(c(1, 4, -2, -3, 5))
-#' permutationVectorToGBreaks(c(1, 4, -2, -3, 5)) |> flagDoubleInversions()
+#' permutationVectorToGBreaks(c(1, 4, -2, -3, 5)) |> findSVs()
 #'
 #' # On two target sequences
 #' permutationVectorToGBreaks(c(1, 4, -2, -3, 5), tsplit = c(2, 3))

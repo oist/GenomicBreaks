@@ -38,14 +38,8 @@ flagLongShort(exampleColinear, annot, select = "arbitrary")
 }
 \seealso{
 Other Flagging functions:
-\code{\link[=flagAll]{flagAll()}},
 \code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagPairs]{flagPairs()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}}
+\code{\link[=flagPairs]{flagPairs()}}
 }
 \author{
 Charles Plessy

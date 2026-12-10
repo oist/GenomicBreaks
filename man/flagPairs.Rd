@@ -41,7 +41,7 @@ The flag depends on the order of the two entries on the \emph{query} genome and
 on their strands, which the name of the window of two ranges that they form
 summarises: the ranges, called \code{X} and \code{Y} in \emph{target} order, are listed in
 \emph{query} order, in upper case on the plus strand and in lower case on the
-minus strand (as in \code{\link[=flagTripleInversions]{flagTripleInversions()}}).  \code{Col} (\verb{X Y} or \verb{y x})
+minus strand.  \code{Col} (\verb{X Y} or \verb{y x})
 signals colinearity with the next entry, \code{Inv} (\verb{X y}, \verb{x Y}, \verb{y X} or
 \verb{Y x}) an inversion on either entry, and \code{Flp} (\verb{x y} or \verb{Y X}) that the
 order of the entries is as if one hand jumped over the other one.  When the
@@ -69,27 +69,8 @@ GenomicBreaks:::allPossiblePairClasses
 }
 \seealso{
 Other Flagging functions:
-\code{\link[=flagAll]{flagAll()}},
 \code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagLongShort]{flagLongShort()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}}
-
-Other Inversion functions:
-\code{\link[=filterDoubleInversions]{filterDoubleInversions()}},
-\code{\link[=filterInversions]{filterInversions()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}},
-\code{\link[=flipInversions]{flipInversions()}},
-\code{\link[=leftInversionGaps]{leftInversionGaps()}},
-\code{\link[=removeDoubleInversions]{removeDoubleInversions()}},
-\code{\link[=removeInversions]{removeInversions()}},
-\code{\link[=showInversions]{showInversions()}}
+\code{\link[=flagLongShort]{flagLongShort()}}
 
 Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},
@@ -103,14 +84,9 @@ Other Colinearity functions:
 Other Structural variants:
 \code{\link{StructuralVariants}},
 \code{\link[=findSVs]{findSVs()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
 }
 \concept{Colinearity functions}
 \concept{Flagging functions}
-\concept{Inversion functions}
 \concept{Structural variants}

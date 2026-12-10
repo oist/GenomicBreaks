@@ -1,7 +1,7 @@
 # findSVs(), removeSVs() and iterateSVs(), checked against bruteWindowSV()
 # and bruteGap(), direct implementations of the definitions.
 
-# The patterns of the tables, written out as in test-flagPatterns.R,
+# The patterns of the tables, written out as in test-windowPatterns.R,
 # and the names of their structural variants: the type and the central letters.
 svTables <- list(Inv = list(c(1, -2, 3)),
                  Twi = list(c(1, -2, -3, 4)),
@@ -28,9 +28,9 @@ test_that("the tables hold no colinear neighbours: every junction is a breakpoin
 })
 
 test_that("a structural variant name and a strand designate one reading of one pattern", {
-  arr <- structuralVariantPatterns()
+  arr <- patternReadings()
   expect_equal(nrow(arr), 60)
-  expect_equal(anyDuplicated(arr$pattern), 0)
+  expect_length(unique(arr$window), 60)
   expect_equal(length(unique(arr$name)), 30)
   expect_equal(anyDuplicated(paste(arr$name, arr$strand)), 0)
   expect_setequal(arr$name, expectedNames)
@@ -167,18 +167,13 @@ test_that("swapping the genomes swaps the structural variants", {
   expect_equal(key(findSVs(swap(all30, sort = TRUE)), swapped = TRUE), key(sv))
 })
 
-test_that("the structural variants are those flagged by the flag functions", {
+test_that("the transpositions are the moved ranges of the payload regions and sites", {
   sv <- findSVs(sims)
-  at <- function(type) start(sv$index)[sv$type == type] - 1
-  expect_equal(at("Inv"), which(as.vector(flagInversions(sims)$inv)))
-  expect_equal(at("Twi"), which(as.vector(flagTwinInversions(sims)$twi)))
-  expect_equal(at("Dbl"), which(as.vector(flagDoubleInversions(sims)$Dbl)))
-  expect_equal(at("Tpl"), which(as.vector(flagTripleInversions(sims)$Tpl)))
   # A swap of two neighbours is one structural variant that covers two moved
   # ranges.
-  tr <- flagTranslocations(sims, details = TRUE)
+  tp <- transpositionPlaces(sims)
   expect_equal(unlist(as(sv$index[sv$type == "Tra"], "IntegerList")),
-               sort(unique(c(na.omit(tr$traPayload), na.omit(tr$trsPayload)))))
+               sort(unique(c(na.omit(tp$payload), na.omit(tp$site)))))
   expect_gt(sum(sv$name %in% "Tra B A"), 10)
 })
 

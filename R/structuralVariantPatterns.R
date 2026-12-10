@@ -1,0 +1,124 @@
+#' Patterns of structural variants
+#'
+#' Lists the patterns that [`findSVs()`] matches in windows of consecutive
+#' ranges.
+#'
+#' A pattern is the order and orientation of the ranges of a window on the
+#' _query_ genome, read in the direction of its flanks.  The flanks, `X` and
+#' `Y`, are first and last; the rearranged ranges between them are called `A`,
+#' `B`, `C`... in _target_ order, and are in lower case when they have the
+#' opposite orientation to the flanks.  All the junctions of a window are
+#' breakpoints: colinear neighbours are coalesced first (see
+#' [`coalesce_contigs()`]).  Each pattern has two readings, one for each strand
+#' of the _query_ genome on which the flanks can be.
+#'
+#' - `Inv`, inversion: `X a Y`.
+#' - `Twi`, twin inversions: `X a b Y`, two neighbouring inversions that share
+#'   a breakpoint.
+#' - `Dbl`, two overlapping inversions: `X b c A Y` (`A B C`, then `b a C`,
+#'   then `b c A`) and `X C a b Y` (`A B C`, then `A c b`, then `C a b`).
+#'   With flanks on the opposite strand, the same central ranges need three
+#'   inversions.
+#' - `Tpl`, three overlapping inversions: 26 patterns of 4 or 5 central
+#'   ranges, enumerated by `data-raw/StructuralVariantPatterns.R`, which:
+#'   1. need exactly three inversions;
+#'   2. can not be explained by two rearrangements when a transposition of a
+#'      segment, inverted or not, counts as one rearrangement, like an
+#'      inversion;
+#'   3. do not split into independent rearrangements;
+#'   4. have their three inversions linked by partial overlaps in every minimal
+#'      scenario: at least two of the three pairs of inversions cross (they
+#'      are neither disjoint nor nested).
+#'
+#'   8 patterns have 4 central ranges (5 breakpoints for 3 inversions, so one
+#'   breakpoint is reused) and 18 have 5 (6 breakpoints, no reuse).  No pattern
+#'   of 3 central ranges qualifies: those that need three inversions can also
+#'   be explained by one inversion and one transposition, except `X a b c Y`,
+#'   which is three separate inversions.
+#'
+#' Transpositions are found by two other patterns, which are not windows of
+#' consecutive ranges (see the section _Transpositions_ of [`findSVs()`]).
+#'
+#' @note The patterns depend on modelling choices.  A transposition counts as
+#' one rearrangement, like an inversion: if it counted as two, as a block
+#' interchange does in the double-cut-and-join model, some windows of 4 central
+#' ranges would be explained equally well by one inversion and one
+#' transposition.  The minimal scenarios are not required to keep the
+#' intervals of ranges that are consecutive in both genomes together, and most
+#' of the windows contain such intervals.
+#'
+#' @return A [`S4Vectors::DataFrame`] with one row per pattern and the
+#' columns:
+#'
+#' - `type`: factor, with the levels of the `type` column of [`findSVs()`];
+#' - `name`: the name of the structural variants that match the pattern, such
+#'   as `Dbl b c A`;
+#' - `pattern`: the pattern with its flanks, such as `X b c A Y`;
+#' - `permutation`: an [`IRanges::IntegerList`] of the position of each range
+#'   of the window on the _query_ genome, in _target_ order, negative when it
+#'   has the opposite orientation to the flanks, such as `1 4 -2 -3 5` (see
+#'   [`permutationVectorToGBreaks()`]);
+#' - `rearrangements`: the smallest number of rearrangements that produce the
+#'   pattern.
+#'
+#' @author Charles Plessy; Claude Opus 5.5 (Anthropic), prompted by Charles
+#' Plessy
+#'
+#' @family Structural variants
+#'
+#' @examples
+#' p <- structuralVariantPatterns()
+#' p
+#' table(p$type)
+#'
+#' # The window of one pattern, and the structural variant that it contains
+#' gb <- permutationVectorToGBreaks(p$permutation[[which(p$name == "Dbl b c A")]])
+#' gb
+#' findSVs(gb)
+#'
+#' @importFrom IRanges IntegerList
+#' @importFrom S4Vectors DataFrame
+#' @export
+
+structuralVariantPatterns <- function() {
+  tables  <- list(Inv = inversionPatterns,
+                  Twi = twinInversionPatterns,
+                  Dbl = doubleInversionPatterns,
+                  Tpl = tripleInversionPatterns)
+  v       <- unlist(unname(tables), recursive = FALSE)
+  type    <- rep(names(tables), lengths(tables))
+  pattern <- vapply(v, patternName, "", USE.NAMES = FALSE)
+  DataFrame(type           = factor(type, levels = svTypes),
+            name           = paste(type, sub("^X (.*) Y$", "\\1", pattern)),
+            pattern        = pattern,
+            permutation    = IntegerList(unname(v)),
+            rearrangements = unname(c(Inv = 1L, Twi = 2L, Dbl = 2L, Tpl = 3L)[type]))
+}
+
+# The types of structural variants, in the order of the levels of the `type`
+# columns of findSVs() and structuralVariantPatterns().
+svTypes <- c("Inv", "Tra", "Twi", "Dbl", "Tpl")
+
+# The patterns of inversions, twin inversions and double inversions, as
+# signed permutations read with the flanks on the plus strand (see
+# R/windowPatterns.R).  The patterns of triple inversions are generated in
+# R/tripleInversionPatterns.R.
+inversionPatterns       <- list("X a Y"     = c(1L, -2L, 3L))
+twinInversionPatterns   <- list("X a b Y"   = c(1L, -2L, -3L, 4L))
+doubleInversionPatterns <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
+                                "X C a b Y" = c(1L, -3L, -4L,  2L, 5L))
+
+# The two readings of each pattern, one per row, as findSVs() matches them:
+# the name of the window as computed by windowPatterns() (`window`), its
+# width, the type and the name of the structural variant, and the strand of
+# the flanks.
+
+patternReadings <- function() {
+  p     <- structuralVariantPatterns()
+  minus <- vapply(as.list(p$permutation), \(v) patternName(otherStrandReading(v)), "")
+  DataFrame(window = c(p$pattern, minus),
+            width  = rep(lengths(p$permutation, use.names = FALSE), 2),
+            type   = rep(as.character(p$type), 2),
+            name   = rep(p$name, 2),
+            strand = rep(c("+", "-"), each = nrow(p)))
+}

@@ -16,7 +16,7 @@ test_that("permutationVectorToGBreaks() is the inverse of permutationVector()", 
 test_that("permutationVectorToGBreaks() builds the bundled double inversion", {
   gb <- permutationVectorToGBreaks(c(1, 4, -2, -3, 5))
   expect_equal(permutationVector(gb), permutationVector(exampleDoubleInversion1))
-  expect_equal(as.vector(flagDoubleInversions(gb)$Dbl), as.vector(flagDoubleInversions(exampleDoubleInversion1)$Dbl))
+  expect_equal(findSVs(gb)$name, findSVs(exampleDoubleInversion1)$name)
   expect_false(anyNA(seqlengths(gb)))
 })
 
@@ -52,12 +52,12 @@ test_that("simulateRearrangements() without events is colinear", {
   expect_equal(nrow(metadata(gb)$events), 0)
 })
 
-test_that("one inversion inside the genome is flagged as an inversion", {
+test_that("one inversion inside the genome is found as an inversion", {
   set.seed(3)
   for (k in 1:10) {
     gb <- simulateRearrangements(n = 10, nEvents = 1, types = "inversion")
     seg <- as.integer(strsplit(metadata(gb)$events$segment, " ")[[1]])
     if (1 %in% seg || 10 %in% seg) next  # An inversion at an end has no left or right flank
-    expect_equal(sum(flagInversions(coalesce_contigs(gb))$inv), 1)
+    expect_equal(sum(findSVs(coalesce_contigs(gb))$type == "Inv"), 1)
   }
 })

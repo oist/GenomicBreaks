@@ -16,10 +16,11 @@ iterateSVs(gb, tol = Inf, maxIterations = 10)
 \item{gb}{A \code{\link{GBreaks}} object, sorted (see \code{\link[=isSorted]{isSorted()}}) except for
 \code{iterateSVs()}.}
 
-\item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
-genome are not considered adjacent (see \code{\link[=flagInversions]{flagInversions()}} and
-\code{\link[=flagTranslocations]{flagTranslocations()}}).  \code{removeSVs()} and \code{iterateSVs()} also
-pass it to \code{\link[=coalesce_contigs]{coalesce_contigs()}}.}
+\item{tol}{Ranges separated by more than \code{tol} unaligned bases are not
+considered adjacent: the consecutive ranges of a window, on both
+genomes, and the ranges that must be adjacent in a payload region
+or at a site (see the section \emph{Transpositions}).  \code{removeSVs()} and
+\code{iterateSVs()} also pass it to \code{\link[=coalesce_contigs]{coalesce_contigs()}}.}
 
 \item{sv}{The structural variants found in \code{gb} by \code{findSVs()}.}
 
@@ -69,30 +70,23 @@ lower case otherwise.  For instance, \verb{X a Y} is the pattern of an inversion
 
 The \code{name} of a structural variant is its type followed by the pattern of
 its rearranged ranges, and its strand is the strand of its flanks.  The
-patterns are those of the flag functions, and structural variants without a
-pattern are not found:
+patterns are listed by \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}, and structural
+variants without a pattern are not found:
 \itemize{
-\item \code{Inv}: inversion of one range, \verb{Inv a} (see \code{\link[=flagInversions]{flagInversions()}}).
+\item \code{Inv}: inversion of one range, \verb{Inv a}.
 \item \code{Twi}: twin inversions, two inverted neighbours that share a breakpoint,
-\verb{Twi a b} (see \code{\link[=flagTwinInversions]{flagTwinInversions()}}).
-\item \code{Dbl}: two overlapping inversions, \verb{Dbl b c A} or \verb{Dbl C a b} (see
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}}).
-\item \code{Tpl}: three overlapping inversions, in 26 patterns (see
-\code{\link[=flagTripleInversions]{flagTripleInversions()}}).
+\verb{Twi a b}.
+\item \code{Dbl}: two overlapping inversions, \verb{Dbl b c A} or \verb{Dbl C a b}.
+\item \code{Tpl}: three overlapping inversions, in 26 patterns.
 \item \code{Tra}: transposition of one range, \verb{Tra A}, or \verb{Tra a} when the moved
-range is also inverted (see \code{\link[=flagTranslocations]{flagTranslocations()}}).  When a range is
-moved over a single range (\emph{target} \verb{X A B Y}, \emph{query} \verb{X B A Y}), either
-of them can be seen as moved: the structural variant covers both, and is
-named \verb{Tra B A}.  When the flanks of the two places where the moved range
-is seen are on opposite strands, its orientation relative to its flanks is
-undetermined: the structural variant is on the \code{*} strand, and its name
-is \code{NA}.
+range is also inverted (see the section \emph{Transpositions}).  When a range
+is moved over a single range (\emph{target} \verb{X A B Y}, \emph{query} \verb{X B A Y}),
+either of them can be seen as moved: the structural variant covers both,
+and is named \verb{Tra B A}.  When the flanks of the two places where the moved
+range is seen are on opposite strands, its orientation relative to its
+flanks is undetermined: the structural variant is on the \code{*} strand, and
+its name is \code{NA}.
 }
-
-The flag functions name the windows differently, with the letters in upper
-case when the range is on the plus strand of the \emph{query} genome: the
-structural variant \verb{Inv a} on the minus strand is the window \verb{y A x} of the
-flag functions.
 
 \code{removeSVs()} removes the rearranged ranges of the structural variants found
 by \code{findSVs()}, and coalesces the ranges that become colinear, which can
@@ -116,12 +110,35 @@ from just after \code{X} to just before \code{Y}.
 \item For the other transpositions, they are the junctions of the \emph{payload
 region} (\code{U|A} and \code{A|V} on the \emph{target} genome, \code{U|V} on the \emph{query}
 genome) and of the \emph{site} (\code{X|Y} on the \emph{target} genome, \code{X|A} and \code{A|Y}
-on the \emph{query} genome), when seen (see \code{\link[=flagTranslocations]{flagTranslocations()}}).
+on the \emph{query} genome), when seen (see the section \emph{Transpositions}).
 }
 
 With \code{iterateSVs()}, the breakpoint regions of the structural variants found
 after the first iteration are computed once the earlier ones are removed,
 and can contain their ranges.
+}
+
+\section{Transpositions}{
+
+A range \code{A} that moved between the two genomes is seen at two places:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{Target genome:  X Y . . . U A V
+Query genome:   X A Y . . . U V
+}\if{html}{\out{</div>}}
+\itemize{
+\item Its \emph{payload region} is three consecutive ranges \verb{U A V} on one \emph{target}
+sequence, such that \code{U} and \code{V} are on the same strand and would be
+colinear if \code{A} were removed.
+\item Its \emph{site} is two consecutive ranges \verb{X Y} on one \emph{target} sequence, on
+the same strand, such that \code{A} is between them on the \emph{query} genome, and
+that \verb{X A Y} would be colinear if \code{A} were on the same strand as \code{X} and
+\code{Y}.
+}
+
+The site is the payload region of the \emph{query} genome, and swapping the
+genomes exchanges the two.  \code{A} can be on either strand, and on any
+sequence.  When one genome has no context for \code{A}, for instance when it is
+alone on its sequence, only one of the two places is seen.
 }
 
 \section{Limitations}{
@@ -138,10 +155,15 @@ removes all their rearranged ranges.
 
 \section{Unstranded ranges (experimental)}{
 
-Inversions never involve ranges on the \code{*} strand.  Transpositions can (see
-\code{\link[=flagTranslocations]{flagTranslocations()}}); when the moved range or its flanks are on the \code{*}
-strand, the name of the structural variant is \code{NA}, as the orientation of the
-moved range relative to its flanks is unknown.  This behaviour may change in
+Inversions never involve ranges on the \code{*} strand.  Transpositions can:
+ranges on the \code{*} strand are considered adjacent in either direction.  When
+the moved range or its flanks are on the \code{*} strand, the name of the
+structural variant is \code{NA}, as the orientation of the moved range relative
+to its flanks is unknown.  When orientation is unknown, moving one range
+over a segment can not be told apart from moving the segment over the
+range, so that more ranges are found to be moved: for instance, with the
+\emph{target} genome \verb{X Y U A V} and the \emph{query} genome \verb{X A Y U V}, \code{Y} and \code{U}
+are found to be moved in addition to \code{A}.  This behaviour may change in
 future versions.
 }
 
@@ -155,6 +177,11 @@ findSVs(exampleTranslocation)
 findSVs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
 # Coalescing Y and U leaves A and the merged range exchanged.
 findSVs(coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5))))
+# Moves seen at one place only: the moved range is alone on its query
+# sequence, so that only its payload region is seen, or in the swapped
+# object, only its site.
+findSVs(exampleTranslocation)$tbreaks
+findSVs(swap(exampleTranslocation, sort = TRUE))$tbreaks
 
 # Breakpoint regions
 sv <- findSVs(exampleInversion)
@@ -170,13 +197,9 @@ iterateSVs(exampleNestedInversions)
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
 \code{\link[=flagPairs]{flagPairs()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTripleInversions]{flagTripleInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}
 }
 \author{
 Claude Opus 5.5 (Anthropic), prompted by Charles Plessy

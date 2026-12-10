@@ -1,11 +1,5 @@
 # GenomicBreaks 0.26.0
 
- * New `flagTripleInversions()` function, which flags windows of 4 or 5
-   central ranges rearranged by three overlapping inversions: 26 patterns,
-   each in two readings, enumerated by
-   `data-raw/StructuralVariantPatterns.R` under the rule that a
-   transposition counts as one rearrangement, like an inversion.  It is not
-   used by `flagAll()`.
  * New `findSVs()` function (experimental), which finds structural variants
    by matching patterns and reports them as ranges instead of flags: a
    `GBreaks` object with one range per structural variant, covering its
@@ -14,29 +8,39 @@
    short name made of the type and of the pattern of the rearranged ranges
    (`Inv a`, `Dbl b c A`, `Tra A`...), and the regions where its breakpoints
    can be on each genome (`tbreaks` and `qbreaks`, of width zero when two
-   ranges are adjacent).  A swap of two neighbouring ranges, which
-   `flagTranslocations()` sees as two moved ranges, is one structural variant
-   (`Tra B A`).  `removeSVs()` removes the rearranged ranges of the
-   structural variants and coalesces the rest, and `iterateSVs()` repeats
-   both steps until none is found, which reveals the structural variants
-   that contain others.  The new vignette _Finding structural variants_
-   explains the approach.  The flag functions are unchanged.
+   ranges are adjacent).  A swap of two neighbouring ranges is one
+   structural variant (`Tra B A`).  `removeSVs()` removes the rearranged
+   ranges of the structural variants and coalesces the rest, and
+   `iterateSVs()` repeats both steps until none is found, which reveals the
+   structural variants that contain others.  The new vignette _Finding
+   structural variants_ explains the approach.
+ * New `structuralVariantPatterns()` function, which lists the 30 patterns
+   that `findSVs()` matches in windows of consecutive ranges.  26 of them are
+   patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,
+   enumerated by `data-raw/StructuralVariantPatterns.R` under the rule that a
+   transposition counts as one rearrangement, like an inversion.
+ * **Breaking change:** the functions that flagged structural variants, and
+   those that showed, filtered or removed the flagged ranges, are removed:
+   `flagInversions()`, `flagDoubleInversions()`, `flagTwinInversions()`,
+   `flagTranslocations()`, `flagAll()`, `showInversions()`,
+   `showTranslocations()`, `filterInversions()`, `filterDoubleInversions()`,
+   `filterTranslocations()`, `removeInversions()`, `removeDoubleInversions()`,
+   `removeTranslocations()`, `flipInversions()` and `leftInversionGaps()`.
+   `findSVs()` replaces the flag, show and filter functions: its `type` column
+   replaces the flags, its `index` column gives the positions of the
+   rearranged ranges in the object, and its `tbreaks` and `qbreaks` columns
+   replace `leftInversionGaps()`.  `removeSVs()` and `iterateSVs()` replace
+   the remove functions and `flipInversions()`.  The flags were on the first
+   range of each window (the left flank of an inversion, or the range before
+   a moved range), so that the widths of the flagged ranges were not those of
+   the structural variants; `findSVs()` reports the rearranged ranges.  For
+   colinearity, which `flagAll()` also flagged, use `flagColinearAlignments()`
+   or `flagPairs()`.
  * The _Count Features_ R Markdown template uses `findSVs()`: its
    `inverted_width_target` and `translocated_width_target` statistics now
    measure the inverted and moved ranges, instead of the ranges before them,
    which `flagAll()` flagged.
  * `inv2UCSCData()` finds the inversions with `findSVs()`.
- * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
-   take a `tol` argument, like `flagInversions()`, placed before `details`.
-   With `details = TRUE`, they add a column naming the pattern found
-   (`DblPattern`, `twiPattern`), instead of returning their
-   intermediate columns.  They now use the matcher of `flagTripleInversions()`,
-   which gives the same flags at about the same speed.
- * `flagInversions()` takes a `details` argument, like the other flag
-   functions, and also uses the matcher of `flagTripleInversions()`.
- * `flagDoubleInversions()` and `flagTwinInversions()` ignore the strand of
-   the _query_ ranges, as `flagInversions()` did: they did not flag objects
-   whose _query_ ranges had a strand.
  * **Breaking change:** `flagColinearAlignments()` and `flagPairs()` classify
    each pair of consecutive ranges by the name of the window that it forms:
    `X Y` and `y x` are colinear (`Col`), `X y`, `x Y`, `y X` and `Y x` are
@@ -51,33 +55,22 @@
    `tdist` and `qdist`.  `flagPairs()` takes a `tol` argument, gives the same
    classes except when _query_ ranges overlap, and returns all five factor
    levels for objects of one range.
- * **Breaking change:** all flag functions take the arguments
-   `(gb, tol = Inf, details = FALSE)` and stop on unsorted objects.
+ * **Breaking change:** `flagColinearAlignments()` and `flagPairs()` take the
+   arguments `(gb, tol = Inf, details = FALSE)` and stop on unsorted objects.
    `flagColinearAlignments()` loses its `minwidth` argument, and no longer
    sorts its input nor drops ranges.  With `details = TRUE`, `flagPairs()`
-   adds the name of each window of two ranges (`pairsPattern`),
-   `flagTranslocations()` the index of the moved range (`traPayload`,
-   `trsPayload`), so that a payload region and its site can be paired, and
-   `flagAll()` the name of the pattern found (`flagPattern`).
-   `flagAll()` passes `tol` to the flag functions.
- * `flagTranslocations()` ignores the strand of the _query_ ranges, and tests
-   adjacency on the minus strand with `precede()` instead of `follow()`, like
-   the other flag functions.  The flags are the same, except when _query_
-   ranges have a strand or overlap.
+   adds the name of each window of two ranges (`pairsPattern`).
  * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
    returns only the columns of its own computation.
- * `flagAll()` gives colinearity the precedence over translocations whenever
-   both are found on a range (this can happen when _query_ ranges overlap),
-   instead of stopping with an error.
- * `coalesce_contigs()` finds colinear ranges with the matcher of
-   `flagTripleInversions()` (windows of two ranges that read `X Y` or `y x`),
-   and merges each run of colinear ranges with `range()` on both genomes.  The
-   results are the same, except where it failed: it ignores the strand of the
-   _query_ ranges, with which it stopped with an error or did not merge
-   colinear ranges, and it keeps apart ranges that overlap without being
-   colinear, with which it stopped with an error (overlapping _target_ ranges)
-   or gave them the same merged _query_ range (overlapping _query_ ranges).
-   It is 1.6 to 2 times faster.
+ * `coalesce_contigs()` finds colinear ranges with the pattern matcher of
+   `findSVs()` (windows of two ranges that read `X Y` or `y x`), and merges
+   each run of colinear ranges with `range()` on both genomes.  The results
+   are the same, except where it failed: it ignores the strand of the _query_
+   ranges, with which it stopped with an error or did not merge colinear
+   ranges, and it keeps apart ranges that overlap without being colinear,
+   with which it stopped with an error (overlapping _target_ ranges) or gave
+   them the same merged _query_ range (overlapping _query_ ranges).  It is
+   1.6 to 2 times faster.
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need

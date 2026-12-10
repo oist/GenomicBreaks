@@ -42,15 +42,14 @@ test_that("a range on the * strand is read on each strand", {
   expect_true (colinear(pair(c("*", "*"), reverse)))
 })
 
-test_that("flagAll() gives colinearity the precedence when adjacency is ambiguous", {
+test_that("with ambiguous adjacency, ranges can be colinear and form a payload region", {
   # The query ranges of ranges 2 and 3 overlap, and both immediately precede
   # the query range of range 1: on the minus strand, ranges 1 and 2 are
   # colinear, and ranges 1 2 3 are a payload region.
   gb <- GBreaks(target = GRanges(c("chrA:100-190:-", "chrA:200-290:-", "chrA:300-390:-")),
                 query  = GRanges(c("chrB:210-300",   "chrB:50-190",    "chrB:100-200")))
   expect_true(flagColinearAlignments(gb)$colinear[1])
-  expect_true(as.vector(flagTranslocations(gb)$tra)[1])
-  expect_equal(flagAll(gb)$flag, c("Col", NA, NA))
+  expect_equal(transpositionPlaces(gb)$payload[1], 2L)
 })
 
 test_that("unsorted objects are refused", {

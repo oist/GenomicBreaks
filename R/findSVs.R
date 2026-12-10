@@ -16,29 +16,22 @@
 #'
 #' The `name` of a structural variant is its type followed by the pattern of
 #' its rearranged ranges, and its strand is the strand of its flanks.  The
-#' patterns are those of the flag functions, and structural variants without a
-#' pattern are not found:
+#' patterns are listed by [`structuralVariantPatterns()`], and structural
+#' variants without a pattern are not found:
 #'
-#' - `Inv`: inversion of one range, `Inv a` (see [`flagInversions()`]).
+#' - `Inv`: inversion of one range, `Inv a`.
 #' - `Twi`: twin inversions, two inverted neighbours that share a breakpoint,
-#'   `Twi a b` (see [`flagTwinInversions()`]).
-#' - `Dbl`: two overlapping inversions, `Dbl b c A` or `Dbl C a b` (see
-#'   [`flagDoubleInversions()`]).
-#' - `Tpl`: three overlapping inversions, in 26 patterns (see
-#'   [`flagTripleInversions()`]).
+#'   `Twi a b`.
+#' - `Dbl`: two overlapping inversions, `Dbl b c A` or `Dbl C a b`.
+#' - `Tpl`: three overlapping inversions, in 26 patterns.
 #' - `Tra`: transposition of one range, `Tra A`, or `Tra a` when the moved
-#'   range is also inverted (see [`flagTranslocations()`]).  When a range is
-#'   moved over a single range (_target_ `X A B Y`, _query_ `X B A Y`), either
-#'   of them can be seen as moved: the structural variant covers both, and is
-#'   named `Tra B A`.  When the flanks of the two places where the moved range
-#'   is seen are on opposite strands, its orientation relative to its flanks is
-#'   undetermined: the structural variant is on the `*` strand, and its name
-#'   is `NA`.
-#'
-#' The flag functions name the windows differently, with the letters in upper
-#' case when the range is on the plus strand of the _query_ genome: the
-#' structural variant `Inv a` on the minus strand is the window `y A x` of the
-#' flag functions.
+#'   range is also inverted (see the section _Transpositions_).  When a range
+#'   is moved over a single range (_target_ `X A B Y`, _query_ `X B A Y`),
+#'   either of them can be seen as moved: the structural variant covers both,
+#'   and is named `Tra B A`.  When the flanks of the two places where the moved
+#'   range is seen are on opposite strands, its orientation relative to its
+#'   flanks is undetermined: the structural variant is on the `*` strand, and
+#'   its name is `NA`.
 #'
 #' `removeSVs()` removes the rearranged ranges of the structural variants found
 #' by `findSVs()`, and coalesces the ranges that become colinear, which can
@@ -61,11 +54,32 @@
 #' - For the other transpositions, they are the junctions of the _payload
 #'   region_ (`U|A` and `A|V` on the _target_ genome, `U|V` on the _query_
 #'   genome) and of the _site_ (`X|Y` on the _target_ genome, `X|A` and `A|Y`
-#'   on the _query_ genome), when seen (see [`flagTranslocations()`]).
+#'   on the _query_ genome), when seen (see the section _Transpositions_).
 #'
 #' With `iterateSVs()`, the breakpoint regions of the structural variants found
 #' after the first iteration are computed once the earlier ones are removed,
 #' and can contain their ranges.
+#'
+#' @section Transpositions:
+#' A range `A` that moved between the two genomes is seen at two places:
+#'
+#' ```
+#' Target genome:  X Y . . . U A V
+#' Query genome:   X A Y . . . U V
+#' ```
+#'
+#' - Its _payload region_ is three consecutive ranges `U A V` on one _target_
+#'   sequence, such that `U` and `V` are on the same strand and would be
+#'   colinear if `A` were removed.
+#' - Its _site_ is two consecutive ranges `X Y` on one _target_ sequence, on
+#'   the same strand, such that `A` is between them on the _query_ genome, and
+#'   that `X A Y` would be colinear if `A` were on the same strand as `X` and
+#'   `Y`.
+#'
+#' The site is the payload region of the _query_ genome, and swapping the
+#' genomes exchanges the two.  `A` can be on either strand, and on any
+#' sequence.  When one genome has no context for `A`, for instance when it is
+#' alone on its sequence, only one of the two places is seen.
 #'
 #' @section Limitations:
 #' - Colinear neighbours hide the patterns that they are part of: coalesce
@@ -76,18 +90,24 @@
 #'   removes all their rearranged ranges.
 #'
 #' @section Unstranded ranges (experimental):
-#' Inversions never involve ranges on the `*` strand.  Transpositions can (see
-#' [`flagTranslocations()`]); when the moved range or its flanks are on the `*`
-#' strand, the name of the structural variant is `NA`, as the orientation of the
-#' moved range relative to its flanks is unknown.  This behaviour may change in
+#' Inversions never involve ranges on the `*` strand.  Transpositions can:
+#' ranges on the `*` strand are considered adjacent in either direction.  When
+#' the moved range or its flanks are on the `*` strand, the name of the
+#' structural variant is `NA`, as the orientation of the moved range relative
+#' to its flanks is unknown.  When orientation is unknown, moving one range
+#' over a segment can not be told apart from moving the segment over the
+#' range, so that more ranges are found to be moved: for instance, with the
+#' _target_ genome `X Y U A V` and the _query_ genome `X A Y U V`, `Y` and `U`
+#' are found to be moved in addition to `A`.  This behaviour may change in
 #' future versions.
 #'
 #' @param gb A [`GBreaks`] object, sorted (see [`isSorted()`]) except for
 #'        `iterateSVs()`.
-#' @param tol Ranges separated by more than `tol` unaligned bases on either
-#'        genome are not considered adjacent (see [`flagInversions()`] and
-#'        [`flagTranslocations()`]).  `removeSVs()` and `iterateSVs()` also
-#'        pass it to [`coalesce_contigs()`].
+#' @param tol Ranges separated by more than `tol` unaligned bases are not
+#'        considered adjacent: the consecutive ranges of a window, on both
+#'        genomes, and the ranges that must be adjacent in a payload region
+#'        or at a site (see the section _Transpositions_).  `removeSVs()` and
+#'        `iterateSVs()` also pass it to [`coalesce_contigs()`].
 #' @param sv The structural variants found in `gb` by `findSVs()`.
 #' @param maxIterations Maximal number of iterations.  A warning is issued when
 #'        more structural variants remain to be found after the last one.
@@ -129,6 +149,11 @@
 #' findSVs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5)))
 #' # Coalescing Y and U leaves A and the merged range exchanged.
 #' findSVs(coalesce_contigs(permutationVectorToGBreaks(c(1, 3, 4, 2, 5))))
+#' # Moves seen at one place only: the moved range is alone on its query
+#' # sequence, so that only its payload region is seen, or in the swapped
+#' # object, only its site.
+#' findSVs(exampleTranslocation)$tbreaks
+#' findSVs(swap(exampleTranslocation, sort = TRUE))$tbreaks
 #'
 #' # Breakpoint regions
 #' sv <- findSVs(exampleInversion)
@@ -148,7 +173,7 @@ findSVs <- function(gb, tol = Inf) {
   if (length(gb) >= 2 && isFALSE(isSorted(gb)))
     stop("Can not run on non-sorted objects.")
   svs <- rbind(windowSVs(gb, tol), transpositionSVs(gb, tol))
-  svs$type <- factor(svs$type, levels = c("Inv", "Tra", "Twi", "Dbl", "Tpl"))
+  svs$type <- factor(svs$type, levels = svTypes)
   svs <- svs[order(svs$first, svs$last, svs$type), ]
   target <- unstrand(granges(gb))
   query  <- unstrand(granges(gb$query))
@@ -232,35 +257,12 @@ svTable <- function(first = integer(0), last = integer(0), strand = character(0)
             tfrom = unname(tfrom), tto = unname(tto), qfrom = unname(qfrom), qto = unname(qto))
 }
 
-# The names of the windows of the tables of inversions, in both readings: one
-# row per reading, with the name of the window as computed by
-# windowPatterns() (`window`), its width, the type and the name of
-# the structural variant, and the strand of the flanks.  The name of the
-# structural variant is the same in both readings.
-
-structuralVariantPatterns <- function() {
-  tables <- list(Inv = inversionPatterns,
-                 Twi = twinInversionPatterns,
-                 Dbl = doubleInversionPatterns,
-                 Tpl = tripleInversionPatterns)
-  v     <- unlist(unname(tables), recursive = FALSE)
-  type  <- rep(names(tables), lengths(tables))
-  plus  <- vapply(v, patternName, "", USE.NAMES = FALSE)
-  minus <- vapply(lapply(v, otherStrandReading), patternName, "", USE.NAMES = FALSE)
-  central <- sub("^X (.*) Y$", "\\1", plus)  # The names without the flanks
-  DataFrame(window      = c(plus, minus),
-            width       = rep(lengths(v, use.names = FALSE), 2),
-            type        = rep(type, 2),
-            name        = rep(paste(type, central), 2),
-            strand      = rep(c("+", "-"), each = length(v)))
-}
-
 # Structural variants of the windows of consecutive ranges whose names are in
 # the tables of inversions.  The junctions are between consecutive ranges of the window in
 # target order and in query order.
 
 windowSVs <- function(gb, tol) {
-  pat    <- structuralVariantPatterns()
+  pat    <- patternReadings()
   widths <- sort(unique(pat$width))
   if (length(gb) < min(widths)) return(svTable())
   # The names of the windows of all widths, in one pass
@@ -283,7 +285,7 @@ windowSVs <- function(gb, tol) {
           qfrom  = heads(inQuery,  -1L), qto = tails(inQuery,  -1L))
 }
 
-# Structural variants of the transpositions found by flagTranslocations(): one
+# Structural variants of the transpositions found by transpositionPlaces(): one
 # per moved
 # range `A`, seen at its payload region `U A V`, at its site `X Y`, or at both.
 # Target: X Y . . . U A V  (junctions U|A, A|V and X|Y)
@@ -295,13 +297,13 @@ windowSVs <- function(gb, tol) {
 
 transpositionSVs <- function(gb, tol) {
   if (length(gb) < 3) return(svTable())
-  tr <- flagTranslocations(gb, tol = tol, details = TRUE)
-  U <- which(!is.na(tr$traPayload))
-  X <- which(!is.na(tr$trsPayload))
-  A <- sort(unique(c(tr$traPayload[U], tr$trsPayload[X])))  # The moved ranges
+  tr <- transpositionPlaces(gb, tol)
+  U <- which(!is.na(tr$payload))
+  X <- which(!is.na(tr$site))
+  A <- sort(unique(c(tr$payload[U], tr$site[X])))  # The moved ranges
   if (length(A) == 0) return(svTable())
-  u <- U[match(A, tr$traPayload[U])]  # NA when the payload region is not seen
-  x <- X[match(A, tr$trsPayload[X])]  # NA when the site is not seen
+  u <- U[match(A, tr$payload[U])]  # NA when the payload region is not seen
+  x <- X[match(A, tr$site[X])]     # NA when the site is not seen
   st    <- as.character(decode(strand(gb)))
   tseq  <- as.character(decode(seqnames(gb)))
   qnext <- precedeZW(gb$query, ignore.strand = TRUE)
@@ -335,7 +337,7 @@ transpositionSVs <- function(gb, tol) {
   tJunctions <- junctions(variant[c(which(pu), which(pu), which(px))], ti, tj, pmin(ti, tj))
   qJunctions <- junctions(variant[c(which(pu), which(px), which(px))], qi, qj,
                           pmin(qrank[qi], qrank[qj]))
-  # The strand of the flanks: flagTranslocations() requires the two flanks of
+  # The strand of the flanks: transpositionPlaces() requires the two flanks of
   # a payload region, and the two of a site, to be on the same strand.  When
   # the flanks of the payload region and of the site are on opposite strands,
   # the orientation of the moved range relative to its flanks is undetermined.

@@ -44,7 +44,7 @@
 #' gb
 #' metadata(gb)$events
 #' permutationVector(gb)
-#' flagAll(gb)
+#' iterateSVs(gb)
 #'
 #' # Pre-computed simulations, stored as permutation vectors
 #' sims <- readRDS(system.file("extdata/simulatedRearrangements.rds",

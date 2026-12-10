@@ -73,7 +73,7 @@ flagColinearAlignments <- function(gb, tol = Inf, details = FALSE) {
     return(gb)
   }
   # Colinear pairs: the window that they form reads "X Y" or "y x" (see
-  # flagPairs.R and flagPatterns.R).
+  # flagPairs.R and windowPatterns.R).
   pairs <- classifyPairs(gb, tol)
   gb$colinear <- pairs$pairs %in% "Col"
   if (isTRUE(details))

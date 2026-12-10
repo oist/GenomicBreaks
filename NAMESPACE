@@ -36,20 +36,10 @@ export(correlation_index)
 export(dist2next)
 export(feature_coverage)
 export(filterColinearRegions)
-export(filterDoubleInversions)
-export(filterInversions)
-export(filterTranslocations)
 export(findSVs)
-export(flagAll)
 export(flagColinearAlignments)
-export(flagDoubleInversions)
-export(flagInversions)
 export(flagLongShort)
 export(flagPairs)
-export(flagTranslocations)
-export(flagTripleInversions)
-export(flagTwinInversions)
-export(flipInversions)
 export(flipStrandNames)
 export(forceSeqLengths)
 export(gapProportion)
@@ -74,7 +64,6 @@ export(iterateSVs)
 export(jack_index)
 export(karyotype_index)
 export(keepLongestPair)
-export(leftInversionGaps)
 export(load_genomic_breaks)
 export(logDet_distance)
 export(longestMatchesInTarget)
@@ -93,19 +82,15 @@ export(permutationVectorToGBreaks)
 export(plotApairOfChrs)
 export(rafiki_index)
 export(readTrainFile)
-export(removeDoubleInversions)
-export(removeInversions)
 export(removeSVs)
-export(removeTranslocations)
 export(scaf_align_plot)
 export(scaffoldByFlipAndMerge)
-export(showInversions)
-export(showTranslocations)
 export(simulateRearrangements)
 export(slidingWindow)
 export(splitSeqLevel)
 export(strandNames)
 export(strand_randomisation_index)
+export(structuralVariantPatterns)
 export(swap)
 export(synteny_index)
 export(tan_bp)
@@ -146,6 +131,7 @@ importFrom(GenomicRanges,
 )
 importFrom(IRanges,
   IRanges,
+  IntegerList,
   reverse
 )
 importFrom(Rcpp,evalCpp)
@@ -153,7 +139,6 @@ importFrom(S4Vectors,
   "metadata<-",
   DataFrame,
   Pairs,
-  Rle,
   decode,
   endoapply,
   first,

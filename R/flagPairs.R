@@ -1,5 +1,5 @@
 # Class of a pair of consecutive ranges, from the name of the window of two
-# ranges that they form (see flagPatterns.R): the name lists the ranges,
+# ranges that they form (see windowPatterns.R): the name lists the ranges,
 # called X and Y in target order, in query order, in upper case on the plus
 # strand and in lower case on the minus strand.
 allPossiblePairClasses <- data.frame(
@@ -59,7 +59,7 @@ classifyPairs <- function(gb, tol = Inf) {
 #' on their strands, which the name of the window of two ranges that they form
 #' summarises: the ranges, called `X` and `Y` in _target_ order, are listed in
 #' _query_ order, in upper case on the plus strand and in lower case on the
-#' minus strand (as in [`flagTripleInversions()`]).  `Col` (`X Y` or `y x`)
+#' minus strand.  `Col` (`X Y` or `y x`)
 #' signals colinearity with the next entry, `Inv` (`X y`, `x Y`, `y X` or
 #' `Y x`) an inversion on either entry, and `Flp` (`x y` or `Y X`) that the
 #' order of the entries is as if one hand jumped over the other one.  When the
@@ -90,7 +90,6 @@ classifyPairs <- function(gb, tol = Inf) {
 #' This allows to easily aggregate results from multiple objects.
 #'
 #' @family Flagging functions
-#' @family Inversion functions
 #' @family Colinearity functions
 #' @family Structural variants
 #'

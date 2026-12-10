@@ -89,13 +89,13 @@ findSVs(reverse(exampleInversion, query = TRUE))
 
 ## Types of structural variants
 
-| Type  | Names                       | Structural variant                                               | Rearrangements |
-|-------|-----------------------------|------------------------------------------------------------------|----------------|
-| `Inv` | `Inv a`                     | Inversion of one block                                           | 1              |
-| `Twi` | `Twi a b`                   | Two neighbouring inversions that share a breakpoint              | 2              |
-| `Dbl` | `Dbl b c A`, `Dbl C a b`    | Two overlapping inversions                                       | 2              |
-| `Tpl` | 26 names                    | Three overlapping inversions (see `?flagTripleInversions`)       | 3              |
-| `Tra` | `Tra A`, `Tra a`, `Tra B A` | Transposition of one block, inverted or not                      | 1              |
+| Type  | Names                       | Structural variant                                              | Rearrangements |
+|-------|-----------------------------|-----------------------------------------------------------------|----------------|
+| `Inv` | `Inv a`                     | Inversion of one block                                          | 1              |
+| `Twi` | `Twi a b`                   | Two neighbouring inversions that share a breakpoint             | 2              |
+| `Dbl` | `Dbl b c A`, `Dbl C a b`    | Two overlapping inversions                                      | 2              |
+| `Tpl` | 26 names                    | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
+| `Tra` | `Tra A`, `Tra a`, `Tra B A` | Transposition of one block, inverted or not                     | 1              |
 
 The last column gives the smallest number of rearrangements (inversions or
 transpositions) that produce the pattern.  For example, inverting `A B` in `X A B C Y` gives
@@ -104,6 +104,14 @@ transpositions) that produce the pattern.  For example, inverting `A B` in `X A 
 ```{r doubleInversion}
 plotApairOfChrs(exampleDoubleInversion1, main = "Two overlapping inversions")
 findSVs(exampleDoubleInversion1)[, c("type", "name")]
+```
+
+`structuralVariantPatterns()` lists the patterns of windows, with their flanks:
+
+```{r patterns}
+patterns <- structuralVariantPatterns()
+patterns[patterns$type != "Tpl", c("name", "pattern", "rearrangements")]
+head(patterns$pattern[patterns$type == "Tpl"])
 ```
 
 ### Transpositions
@@ -264,10 +272,14 @@ moved between blocks 1 and 6, where that inversion has its breakpoint.
 
 `findSVs()` matches patterns.  It looks at all the windows of 3 to 7
 consecutive blocks on the _target_ genome, names the pattern of each window
-as above, and looks the names up in a table of the patterns of inversions: 30
-names, each in two readings, one for each strand of the flanks.  It finds
-transpositions with `flagTranslocations()`.  A rearrangement that leaves none
-of these patterns is not found.
+as above, and looks the names up in the table of `structuralVariantPatterns()`:
+30 patterns, each in two readings, one for each strand of the flanks.  It
+finds transpositions with two other patterns, which are not windows of
+consecutive blocks: the _payload region_, where the moved block is between
+two blocks that are neighbours on the _query_ genome, and the _site_, where
+two neighbours on the _target_ genome have the moved block between them on the
+_query_ genome (see the section _Transpositions_ of `?findSVs`).  A
+rearrangement that leaves none of these patterns is not found.
 
 R functions work on whole vectors at once: `x + 1` adds 1 to every element of
 `x`.  `findSVs()` takes advantage of this _vectorisation_ to name the windows
@@ -279,12 +291,3 @@ structural variants form a `GBreaks` object, which is a `GRanges` object, and th
 regions are `GRangesList` objects.  They can therefore be used directly with
 the functions of the `GenomicRanges` package, such as `findOverlaps()` or
 `subsetByOverlaps()`, or exported to a file with the `rtracklayer` package.
-
-## Relation to the flag functions
-
-The flag functions (`flagInversions()`, `flagTwinInversions()`,
-`flagDoubleInversions()`, `flagTripleInversions()` and `flagTranslocations()`)
-find the same patterns, and mark the first block of each window with a metadata
-column.  With `details = TRUE`, they name the window in a different way, with
-upper case for the blocks on the plus strand of the _query_ genome: the
-inversion `Inv a` on the minus strand is the window `y A x`.

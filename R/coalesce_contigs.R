@@ -8,7 +8,7 @@
 #' @details Two consecutive ranges are _colinear_ when they are consecutive on
 #' the _query_ genome too, in the same orientation: the window that they form
 #' reads `X Y`, or `y x` on the minus strand, in the notation of
-#' [`flagTripleInversions()`].  Gaps wider than `tol` on either genome
+#' [`flagPairs()`].  Gaps wider than `tol` on either genome
 #' interrupt colinearity, and the strand of the _query_ ranges is ignored.
 #' Each run of colinear ranges becomes one range on each genome, from the
 #' start of its first range to the end of its last one.  The examples use
@@ -127,7 +127,7 @@ coalesce_contigs <- function(gb, tol = Inf, minwidth = 0) {
 
   # Colinear pairs: two consecutive ranges that form one block on the query
   # genome, read in the same orientation as on the target genome: "X Y" on
-  # the plus strand and "y x" on the minus strand (see flagPatterns.R).
+  # the plus strand and "y x" on the minus strand (see windowPatterns.R).
   # When all ranges are on the `*` strand, the orientation is unknown, and two
   # ranges that form one block on the query genome in either order are
   # colinear.

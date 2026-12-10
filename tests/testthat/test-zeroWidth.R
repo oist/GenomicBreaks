@@ -7,8 +7,7 @@ test_that("zero-width bridges are colinear with their flanks", {
     expect_true(any(width(gb) == 0))
     expect_equal(as.vector(flagColinearAlignments(gb)$colinear), c(TRUE, TRUE, TRUE, TRUE, FALSE))
     expect_equal(as.character(flagPairs(gb)$pairs), c("Col", "Col", "Col", "Col", "Bnd"))
-    f <- flagTranslocations(gb)
-    expect_false(any(f$tra) || any(f$trs))
+    expect_length(findSVs(gb), 0)
     expect_length(coalesce_contigs(gb), 1)
   }
 })
@@ -24,32 +23,37 @@ test_that("mapped regions of width zero on one genome are colinear with their fl
   }
 })
 
-test_that("zero-width bridges do not change the flags of the alignments", {
+test_that("zero-width bridges change neither the flags nor the structural variants", {
   flags <- function(gb) {
-    f <- flagTranslocations(gb)
     data.frame(col = as.vector(flagColinearAlignments(gb)$colinear),
-               inv = as.vector(flagInversions(gb)$inv),
-               dbl = as.vector(flagDoubleInversions(gb)$Dbl),
-               twi = as.vector(flagTwinInversions(gb)$twi),
-               tra = as.vector(f$tra),
-               trs = as.vector(f$trs),
                pairs = as.character(flagPairs(gb)$pairs))
   }
+  # The structural variants, without their positions in the object
+  svs <- function(gb) {
+    sv <- findSVs(gb)
+    paste(as.character(granges(sv)), as.character(sv$query), sv$type, sv$name,
+          vapply(as.list(sv$tbreaks), \(g) paste(as.character(g), collapse = " "), ""),
+          vapply(as.list(sv$qbreaks), \(g) paste(as.character(g), collapse = " "), ""))
+  }
+  nSVs <- 0
   for (gb in loadSimulations(8)) {
     gb <- adjacent(gb)
     ref <- flags(gb)
+    refSVs <- svs(gb)
+    nSVs <- nSVs + length(refSVs)
     for (b in list(withBridges(gb), withStrandedBridges(gb))) {
       isBridge <- width(b) == 0
       expect_equal(sum(!isBridge), length(gb))
       fb <- flags(b)
       expect_equal(fb[!isBridge, ], ref, ignore_attr = TRUE)
-      # Bridges are colinear with the next range, and carry no other flag.
+      # Bridges are colinear with the next range.
       expect_true(all(fb$col[isBridge]))
       expect_true(all(fb$pairs[isBridge] == "Col"))
-      expect_false(any(as.matrix(fb[isBridge, c("inv", "dbl", "twi", "tra", "trs")])))
+      expect_equal(svs(b), refSVs)
       expect_equal(as.character(coalesce_contigs(b)), as.character(coalesce_contigs(gb)))
     }
   }
+  expect_gt(nSVs, 0)
 })
 
 test_that("precedeZW() and followZW() equal precede() and follow() without zero-width ranges", {

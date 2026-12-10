@@ -31,9 +31,9 @@ which came from human review.
 An R package built on the **Bioconductor** ecosystem (but not part of it) for
 analysing **pairwise whole-genome alignments** where evolution has scrambled
 gene order. It loads alignments (GFF3 / MAF), coalesces colinear fragments,
-flags structural variants (inversions, translocations, double/twin inversions),
-computes synteny and nucleotide-distance metrics, and plots macrosynteny /
-Oxford / pair-of-chromosome figures.
+finds structural variants (inversions, transpositions, twin, double and triple
+inversions) by pattern matching, computes synteny and nucleotide-distance
+metrics, and plots macrosynteny / Oxford / pair-of-chromosome figures.
 
 ## Core data model
 
@@ -136,7 +136,7 @@ GitHub Actions currently only builds/deploys the pkgdown site
 - Keep roxygen `@examples` runnable on the bundled example data — they are
   currently a primary form of verification.
 
-## Structural-variant flags
+## Structural variants
 
 ### Conventions
 
@@ -153,22 +153,27 @@ GitHub Actions currently only builds/deploys the pkgdown site
   flank) is not found.  "Arrangement" (a k-permutation in combinatorics)
   is no longer used, and "event" only in `simulateRearrangements()`, where
   it means one rearrangement.
-- **Flags are set on the first range of a pattern** in _target_ order (for
-  example the left flank of an inversion triplet).  The `filter*`, `remove*`,
-  `show*` and `flip*` helpers find the other ranges by their offset from the
-  flag.  This has confused users and may change later; keep it for now.
+- **Structural variants are ranges, not flags.**  `findSVs()` returns one
+  range per structural variant, located by its coordinates on both genomes,
+  with the positions of its rearranged ranges in `gb` in the `index` column.
+  The functions that flagged the first range of each pattern (the left flank
+  of an inversion, the range before a moved range), and their `show*`,
+  `filter*`, `remove*` and `flip*` helpers, were removed on 2026-12-10 (see
+  "Removal of the flag functions" below).  `flagPairs()` and
+  `flagColinearAlignments()` remain: they classify pairs of ranges.
 - **The strand of _query_ ranges carries no information**: the orientation of
   an alignment is the strand of its _target_ range, and `swap()` sets the
   _query_ strand to `*`.  Adjacency tests on the _query_ must therefore use
-  `ignore.strand = TRUE`.  All flag functions do (since 2026-12), as do
-  `coalesce_contigs()` and `GOC()`.
+  `ignore.strand = TRUE`.  `findSVs()`, `flagPairs()`,
+  `flagColinearAlignments()`, `coalesce_contigs()` and `GOC()` do.
 - **Use `precedeZW()` and `followZW()`** (internal, in `R/dist2next.R`)
   instead of `GenomicRanges::precede()` and `follow()` for adjacency tests:
   the latter report a zero-width range as adjacent to itself.
 - **Look-ahead coding pattern** (written once in `windowLookAhead()` and
-  `nameWindows()`, `R/flagPatterns.R`; `flagTranslocations()` still
-  writes it out by hand, as below; in the matcher, the values of ranges `i` to
-  `i + w - 1` are the row `i` of a `DataFrame` of `List` columns, built with
+  `nameWindows()`, `R/windowPatterns.R`; `transpositionPlaces()`,
+  `R/transpositions.R`, still writes it out by hand, as below; in the
+  matcher, the values of ranges `i` to `i + w - 1` are the row `i` of a
+  `DataFrame` of `List` columns, built with
   `extractList(x, IRanges(seq_len(n), width = w))`):
   - `qnext0 <- precedeZW(gb$query) - seq_along(gb$query)` is the offset, in
     _target_ order, of the range that range `i` immediately precedes on the
@@ -182,32 +187,29 @@ GitHub Actions currently only builds/deploys the pkgdown site
     not tested.  Write this line as a comment above each pattern.
   - All ranges of a pattern must be on one _target_ sequence; the _query_
     adjacencies already imply one _query_ sequence.
-- **Generic matcher** (internal, `R/flagPatterns.R`): a _pattern_ is
+- **Generic matcher** (internal, `R/windowPatterns.R`): a _pattern_ is
   given as the signed permutation of a window read with its flanks on the
   plus strand (for instance `c(1, 4, -2, -3, 5)` for `X b c A Y`).  `windowPatterns(gb, widths, tol)` names the pattern
   of every window of the given widths in one pass (a `DataFrame` with one
   column per width, `NA` when the window is not one block on the _query_):
   in _query_ order (`qrank`), each range of a named window is immediately
   followed by the next one (`qnext`).  The name is the code of the window:
-  `flagPatterns(gb, patterns, tol)` looks the names up among those of
-  the patterns, in both readings, shorter windows first.
-  `flagInversions()`, `flagTwinInversions()`, `flagDoubleInversions()` and
-  `flagTripleInversions()` are wrappers around it, each with its table
-  (`inversionPatterns`, `twinInversionPatterns` and
-  `doubleInversionPatterns`, written by hand next to the functions;
-  `tripleInversionPatterns`, generated); with `details = TRUE` they add a
-  `<flag>Pattern` column.  The tests compare the names of all windows
-  with `bruteWindowNames()` (test helper), which implements the definition
-  with sorted _query_ ranks instead of `precede()`, on one object combining
-  examples, simulations and all signed permutations of 4 and 5 ranges
-  (`combineObjects()`, `concatenatePatterns()`).  `oneBlockWindows()` is
-  the block test without strands; `coalesce_contigs()` uses windows of 2
+  `windowSVs()` (`R/findSVs.R`) looks the names up among the readings of
+  the patterns (`patternReadings()`), from the tables `inversionPatterns`,
+  `twinInversionPatterns` and `doubleInversionPatterns`, written by hand in
+  `R/structuralVariantPatterns.R`, and `tripleInversionPatterns`, generated;
+  `structuralVariantPatterns()` exports them.  The tests compare the names of
+  all windows with `bruteWindowNames()` (test helper), which implements the
+  definition with sorted _query_ ranks instead of `precede()`, on one object
+  combining examples, simulations and all signed permutations of 4 and 5
+  ranges (`combineObjects()`, `concatenatePatterns()`).  `oneBlockWindows()`
+  is the block test without strands; `coalesce_contigs()` uses windows of 2
   ranges (tested with `bruteCoalesce()`), and `classifyPairs()` classifies
-  them for `flagPairs()` and `flagColinearAlignments()`.  Each call costs about
-  0.1 s on small objects: test many cases in one object rather than one call
-  per case.  Use the matcher for new patterns.  `flagTranslocations()` does
-  not fit: a moved segment can have any length and move over any distance, so
-  it is not a window of fixed length.
+  them for `flagPairs()` and `flagColinearAlignments()`.  Each call costs
+  about 0.1 s on small objects: test many cases in one object rather than one
+  call per case.  Use the matcher for new patterns.  Transpositions do not fit:
+  a moved segment can have any length and move over any distance, so it is
+  not a window of fixed length (see `transpositionPlaces()`).
   Faster versions, if speed becomes a concern (measured 2026-12, four tables
   on 30,376 ranges and on one object of 6 ranges): the current `List` version
   takes 0.7 s and 0.35 s in one call, and 0.11 to 0.17 s per table on the
@@ -243,6 +245,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
    number of rearrangements, so that each window gets the most parsimonious label;
    and the `show*`, `filter*` and `remove*` helpers could become generic,
    since the window length is known from the pattern.
+   Superseded (2026-12-10): `findSVs()` matches all the tables in one pass,
+   and the flag functions, `flagAll()` and the helpers were removed.
    Done (2026-12): `coalesce_contigs()` uses the matcher: colinear pairs are
    the windows of 2 ranges named `X Y` or `y x` (or, in unstranded objects,
    that are one block on the _query_ in either order), and each run of
@@ -287,7 +291,8 @@ GitHub Actions currently only builds/deploys the pkgdown site
    Done (2026-12): `data-raw/StructuralVariantPatterns.R` enumerates
    windows of 3 to 5 central ranges with transpositions of a segment of any
    length (inverted or not) as one rearrangement, and `flagTripleInversions()`
-   flags the 26 patterns that need three inversions, have no explanation by
+   (now the type `Tpl` of `findSVs()`) flagged the 26 patterns that need
+   three inversions, have no explanation by
    two rearrangements, do not split into independent rearrangements, and whose
    inversions are linked by partial overlaps (at least 2 crossing pairs) in
    every minimal scenario: 8 with 4 central ranges, 18 with 5, none with 3
@@ -300,13 +305,20 @@ GitHub Actions currently only builds/deploys the pkgdown site
    windows of 3 and 4 central ranges would tie; and the minimal scenarios
    are not required to keep common intervals together (20 of the 26
    patterns contain one), unlike "perfect sorting" (Bérard et al. 2007).
-5. Deferred: a function returning, for each inversion, both breakpoint
-   regions on both genomes, computed from the coordinates of the triplet.
-   `leftInversionGaps()` only returns the left one on the _target_ genome.
+5. Done (2026-12): the `tbreaks` and `qbreaks` columns of `findSVs()` give
+   the breakpoint regions of each structural variant on both genomes
+   (`leftInversionGaps()` only returned the left one on the _target_ genome,
+   and was removed).
 6. The `show*`, `filter*` and `remove*` helpers must work well and
-   consistently for all structural variants (see the known issues below).
+   consistently for all structural variants.  Superseded (2026-12-10):
+   removed; `findSVs()` and `removeSVs()` work for all structural variants.
 
-### Proposal: rationalising the flags (2026-12, not yet agreed)
+### Proposal: rationalising the flags (2026-12, superseded)
+
+Outcome (2026-12-10): step A was done; `findSVs()` realised C in another form
+(see below), and the flag functions of the table below were removed, except
+`flagPairs()` and `flagColinearAlignments()`.  The proposal is kept as a
+record.
 
 Breaking changes to the flags are acceptable (few applications use them
 directly, and they can be upgraded).  State after the work of 2026-12:
@@ -420,7 +432,9 @@ user then asked (2026-12-10) to add the functions to the branch for review,
 with the canonical names, keeping the flag functions until the review (they
 will be deleted later), and a vignette for end users that explains the
 concept without performance details, but mentions R's vectorisation and
-Bioconductor classes (`vignettes/FindingStructuralVariants.Rmd`).
+Bioconductor classes (`vignettes/FindingStructuralVariants.Rmd`).  The flag
+functions were removed on the same day, at the user's request (see
+"Removal of the flag functions" below).
 
 Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 
@@ -429,9 +443,11 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   strand of the flanks, type, name, and the ranges on each side of each
   junction on each genome (`IntegerList` columns `tfrom`, `tto`, `qfrom`,
   `qto`).  `windowSVs()` looks the names of `windowPatterns()`
-  (widths 3 to 7, one pass) up in `structuralVariantPatterns()`, the 60
-  readings of the four tables of inversions.  `transpositionSVs()` builds
-  on `flagTranslocations(details = TRUE)`.
+  (widths 3 to 7, one pass) up in `patternReadings()`, the 60 readings of
+  the 30 patterns of `structuralVariantPatterns()`.  `transpositionSVs()`
+  builds on `transpositionPlaces()` (`R/transpositions.R`), which gives the
+  position of the moved range on the `U` of each payload region and on the
+  `X` of each site.
 - Output: a `GBreaks` object with one range per structural variant, covering its
   rearranged ranges on each genome (`range()` of `extractList()`), on the
   strand of the flanks.  Columns: `type` (factor `Inv`, `Tra`, `Twi`, `Dbl`,
@@ -443,7 +459,7 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   have the same columns.
 - Swaps: after coalescing, a move of one range over a colinear segment is a
   swap of two neighbours (_target_ `X A B Y`, _query_ `X B A Y`), and
-  `flagTranslocations()` reports both ranges as moved, with the same
+  `transpositionPlaces()` reports both ranges as moved, with the same
   junctions.  `transpositionSVs()` merges such pairs into one structural
   variant,
   `Tra B A`, also at the end of a sequence, where one flank is missing.
@@ -465,10 +481,10 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 - Tests: brute-force definitions of the spans and of the gaps
   (`bruteWindowSV()`, `bruteGap()`), the 30 patterns in both readings
   with jittered gaps and with gaps of width zero, transpositions in all
-  configurations, symmetry under `swap()` and agreement with the flag
-  functions on the 200 stored simulations (combined in one object, as they
-  share no sequence), _query_ strand, `tol`, `*` ranges, empty results,
-  iteration.
+  configurations, symmetry under `swap()` and agreement with the places
+  found by `transpositionPlaces()` on the 200 stored simulations (combined
+  in one object, as they share no sequence), _query_ strand, `tol`, `*`
+  ranges, empty results, iteration.
 - On the 200 stored simulations (one object of 2,800 ranges, 3.8 s): 1 to 3
   iterations (none in 30); 39 `Inv`, 258 `Tra` (90 `Tra A`, 113 `Tra a`, 43
   `Tra B A`, 12 `NA`; the prototype counted 301), 3 `Twi`, 2 `Dbl`, 1 `Tpl`;
@@ -485,35 +501,65 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 Open decisions: how to choose between overlapping structural variants of
 one iteration (all are reported, and `removeSVs()` removes all their
 ranges); structural variants at sequence ends (inversions next to an end
-have no pattern and are not found); which flag
-functions remain (`flagPairs()` counts pair classes for statistics); the
+have no pattern and are not found); the
 breakpoint region of two ranges that overlap, which `pgap()` gives as a
 range of width zero after the end of the first one (this does not happen in
 one-to-one alignments; the overlap itself could be used instead).
 
+### Removal of the flag functions (2026-12-10)
+
+At the user's request, the functions made redundant by `findSVs()` were
+removed: `flagInversions()`, `flagDoubleInversions()`,
+`flagTwinInversions()`, `flagTripleInversions()`, `flagTranslocations()`,
+`flagAll()`, `showInversions()`, `showTranslocations()`,
+`filterInversions()`, `filterDoubleInversions()`, `filterTranslocations()`,
+`removeInversions()`, `removeDoubleInversions()`, `removeTranslocations()`,
+`flipInversions()` and `leftInversionGaps()`.
+
+- `structuralVariantPatterns()` (exported, `R/structuralVariantPatterns.R`)
+  lists the 30 window patterns, and carries the help text of the removed
+  pages on the definitions of `Twi`, `Dbl` and `Tpl` and on the enumeration.
+- `transpositionPlaces()` (internal, `R/transpositions.R`) replaces
+  `flagTranslocations(details = TRUE)`.  `R/flagPatterns.R` became
+  `R/windowPatterns.R`, without `flagPatterns()`.
+- The tests of the removed functions were ported to `findSVs()`,
+  `transpositionPlaces()` and `structuralVariantPatterns()`
+  (`test-structuralVariantPatterns.R`, `test-transpositions.R`).
+- `inv2UCSCData()` uses `findSVs()`.  The _Count Features_ template
+  (`inst/rmarkdown/templates/countFeatures`) uses `findSVs()`: its
+  `inverted_width_target` and `translocated_width_target` statistics were the
+  widths of the left flanks, and are now those of the rearranged ranges.
+- `plessy_nf_GenomicBreaks` calls `flagAll()`, but pins the 0.24.0
+  container: when it upgrades, it should replace `flagAll()` and
+  `coa$flag == "Inv"` by `findSVs()` and `sv$type == "Inv"`, as in the
+  template.
+
 ### Known issues
 
-**Flags are relative to the _target_ side, and fragile.**  A flag is a
-metadata column of the _target_ ranges, and its meaning depends on the row
-order of the object.  Any transformation of a `GBreaks` object (subsetting,
-`sort()`, `c()`, `coalesce_contigs()`, `reverse()`, `swap()`) can invalidate
-the flags or drop them, without warning.  `swap()` drops the _target_
-metadata columns, flags included, and the `remove*` helpers drop them through
-`coalesce_contigs()`.  Flags should be recomputed after a transformation.
+**Flags and positions depend on the row order.**  The flags of `flagPairs()`
+and `flagColinearAlignments()` are metadata columns of the _target_ ranges,
+and the `index` column of `findSVs()` gives positions in the object that it
+was given.  Any transformation of a `GBreaks` object (subsetting, `sort()`,
+`c()`, `coalesce_contigs()`, `reverse()`, `swap()`) can invalidate them
+without warning, and `swap()` drops the _target_ metadata columns.  Recompute
+them after a transformation; `removeSVs()` checks that `index` matches the
+object.
 
-**Translocations** (`flagTranslocations()`; tested against a brute-force
-implementation of its definition on the stored simulations):
+**Transpositions** (`transpositionPlaces()`, internal, `R/transpositions.R`;
+tested against a brute-force implementation of its definition on the stored
+simulations):
 
-- The function finds transpositions (moves of one range, possibly inverted,
-  on the same sequence or not) rather than translocations; do not rename it
-  for now.
+- Transpositions are moves of one range, possibly inverted, on the same
+  sequence or not; the type `Tra` of `findSVs()` covers both, and the
+  vignettes still call them translocations in places.
 - A move of range `A` is seen in two places of the _target_ order, both
-  flagged on the _target_ ranges, without `swap()`:
+  found on the _target_ ranges, without `swap()`:
   - the **payload region** `U A V`: three consecutive _target_ ranges, with
-    `U` and `V` adjacent and colinear on the _query_.  `tra` flag, on `U`;
-    the payload is the next range.
+    `U` and `V` adjacent and colinear on the _query_.  `payload` column, on
+    `U`: the position of the next range.
   - the **site** `X Y`: two consecutive _target_ ranges between which `A` is
-    found on the _query_ (`X A Y`).  `trs` flag, on `X`.  The pattern uses
+    found on the _query_ (`X A Y`).  `site` column, on `X`: the position of
+    `A`.  The pattern uses
     one indirect lookup: on the plus strand, the payload is `i + qnext0[i]`
     and the test is `qnext0[i] != 1 & qnext0[i] + qnext0[i + qnext0[i]] == 1`;
     on the minus strand (`Y A X` on the _query_), the payload is
@@ -522,10 +568,8 @@ implementation of its definition on the stored simulations):
     2026-12; `follow()` was used on the minus strand before).
   When both are seen, they point to the same payload; either can be missing,
   for instance when `A` is alone on its sequence in one genome.  Structural
-  variants are built by pairing the two flags through their payload (see
-  `transpositionSVs()`).
-- `flagAll()` only uses `tra`, on purpose for now: the `X` of a site can
-  carry another flag, which would make its `stopifnot()` checks fail.
+  variants are built by pairing the two places through the position of the
+  moved range (see `transpositionSVs()`).
 - Before 0.25.0, the site was flagged with `both = TRUE`, by a `tra` flag on
   the _query_ ranges computed through `swap()`; that flag was on `Y` for
   minus-strand sites, and on the wrong row when _target_ ranges were
@@ -533,8 +577,6 @@ implementation of its definition on the stored simulations):
 - `tol` limits the distances between the ranges that must be adjacent:
   `U A V` on the _target_ and `U V` on the _query_ for payload regions,
   `X Y` on the _target_ and `X A Y` on the _query_ for sites.
-- The `show*`, `filter*` and `remove*` helpers use both flags; the moved
-  ranges are computed by the internal `translocationPayloads()`.
 
 **Strandless ranges** (strand `*`).  They come from (1) objects that are
 unoriented as a whole, for instance made from reciprocal best hits, and (2)
@@ -546,8 +588,8 @@ all functions on such ranges is **experimental** (stated in `NEWS.md` and in
 an "Unstranded ranges (experimental)" section of the help pages), so that it
 can change without a breaking change.  State (decided 2026-10-24):
 
-- Inversions (simple, double, twin) are never flagged when a range of the
-  pattern is unstranded.
+- Inversions (`Inv`, `Twi`, `Dbl`, `Tpl`) are never found when a range of
+  the pattern is unstranded.
 - Colinearity treats `*` as compatible with both strands, as
   `GenomicRanges` does, and adjacency in either direction counts for `*`
   pairs.  Works on unoriented objects and on mapped regions of non-zero
@@ -555,16 +597,16 @@ can change without a breaking change.  State (decided 2026-10-24):
 - `coalesce_contigs()` merges unoriented objects.  In mixed objects, it
   coalesces the oriented ranges and absorbs the mapped regions that they
   contain on both genomes; other mapped regions are returned unchanged.
-- `flagTranslocations()` tests `*` ranges in both directions.  Extra ranges
-  are then flagged as moved (target `X Y U A V`, query `X A Y U V`: `Y` and
-  `U` too, because moving `A` over `Y U` is also moving `Y U` over `A`);
-  this was accepted and documented.  A stricter criterion for unoriented
-  data could require the moved range not to be adjacent to the flanks on the
-  other genome.  `flagAll()` gives colinearity precedence over `Tra` where
-  the two coincide: on `*` ranges, and when _query_ ranges overlap (on the
-  minus strand, two overlapping ranges can both immediately precede the same
-  range, making it colinear with one and the start of a payload region with
-  the other).
+- `transpositionPlaces()` tests `*` ranges in both directions.  Extra
+  ranges are then found as moved (target `X Y U A V`, query `X A Y U V`: `Y`
+  and `U` too, because moving `A` over `Y U` is also moving `Y U` over `A`);
+  this was accepted and documented in `?findSVs`.  A stricter criterion for
+  unoriented data could require the moved range not to be adjacent to the
+  flanks on the other genome.  A range can be both colinear with the next
+  one and the `U` of a payload region: on `*` ranges, and when _query_ ranges
+  overlap (on the minus strand, two overlapping ranges can both immediately
+  precede the same range, making it colinear with one and the start of a
+  payload region with the other).
 - `flagPairs()`: pairs that involve `*` are `Col`, `Scr`, or `NA` when
   undetermined; the factor levels must not change.
 - `permutationVector()` stops with an error on `*` ranges, which also stops
@@ -573,22 +615,8 @@ can change without a breaking change.  State (decided 2026-10-24):
   itself (and `follow()` as following itself), and breaks ties by index.  The
   adjacency tests use `precedeZW()` and `followZW()`, which place zero-width
   ranges between the bases that surround them (done; tested by adding
-  zero-width bridges to simulations, which must not change the flags of the
-  alignments).
-
-**Helpers** (`show*`, `filter*`, `remove*`, `flip*`):
-
-- Double inversions: there is no `showDoubleInversions()`.
-- Twin inversions: there are no `show*`, `filter*` or `remove*` functions.
-- Triple inversions: there are no `show*`, `filter*` or `remove*` functions
-  either; they can find the window length from `details = TRUE`.
-- `filterColinearRegions()` has no `detect` argument.
-- The `detect` argument is documented as "reuse the flag or fail if it is
-  absent", but the helpers return an empty object instead of failing; for
-  the `remove*` functions, an empty object is especially misleading.
-- Only `show*` and `filter*` have a `rename` argument.
-- `removeDoubleInversions()` returns early for objects of fewer than 3
-  ranges, instead of 5.
+  zero-width bridges to simulations, which must change neither the flags of
+  the alignments nor the structural variants).
 
 ## Testing (please help here)
 
@@ -602,7 +630,7 @@ For structural variants, `simulateRearrangements()` and
 `permutationVectorToGBreaks()` build test objects from known rearrangements or
 signed permutations, and the simulations in
 `inst/extdata/simulatedRearrangements.rds` can be compared with an
-independent, brute-force implementation of a flag's definition.
+independent, brute-force implementation of a definition.
 
 **Use the lazy-loaded `example*` objects in the tests as much as possible.**
 Build an object by hand only when no example fits, and in that case propose
@@ -618,7 +646,7 @@ objects of the current tests:
 - an unoriented object (all ranges on the `*` strand), as made from
   reciprocal best hits;
 - an inversion triplet whose query adjacency is interrupted by range 1
-  (regression test for `flagInversions()` and `flagPairs()`).
+  (regression test for the inversions of `findSVs()` and for `flagPairs()`).
 
 Lift existing `@examples` into `expect_*` assertions. High-value candidates
 include the colinearity/coalescing functions and the nucleotide-distance

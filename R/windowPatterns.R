@@ -1,4 +1,5 @@
-# Generic matcher for patterns of structural variants (internal functions).
+# Pattern matching for findSVs(), flagPairs() and coalesce_contigs()
+# (internal functions).
 #
 # A _pattern_ describes a window of `w` consecutive ranges in _target_
 # order, from a left flank `X` to a right flank `Y`, as a permutation vector
@@ -9,9 +10,10 @@
 # otherStrandReading().  Each pattern has a name, such as
 # "X b c A Y" (see patternName()).
 #
-# The matcher names the pattern of every window, then looks the names up
-# in a table of patterns.  It generalises the look-ahead coding pattern,
-# first written for flagDoubleInversions(): `qnext` is the offset of the range
+# The matcher names the pattern of every window; findSVs() then looks the
+# names up in the table of patterns (see structuralVariantPatterns()).  It
+# generalises the look-ahead coding pattern, first written for the double
+# inversions of earlier versions: `qnext` is the offset of the range
 # that a range immediately precedes on the _query_ genome, so it does not
 # depend on where the window is in the object.  A window has a name when its
 # ranges form one block on the _query_ genome: in _query_ order, each range is
@@ -147,21 +149,4 @@ windowPatterns <- function(gb, widths, tol = Inf) {
   names <- lapply(widths, \(w) nameWindows(la, w, tol))
   names(names) <- paste0("w", widths)
   DataFrame(names)
-}
-
-# For each range, the name of the pattern of a list (in either reading)
-# that matches the window starting at this range, or NA.  When windows of
-# several widths match, the shortest one is reported.
-
-flagPatterns <- function(gb, patterns, tol = Inf) {
-  readings <- c(patterns, lapply(patterns, otherStrandReading))
-  known    <- vapply(readings, patternName, "")
-  matched  <- rep(NA_character_, length(gb))
-  if (length(gb) == 0) return(matched)
-  windows  <- windowPatterns(gb, sort(unique(lengths(patterns))), tol)
-  for (name in as.list(windows)) {  # Shorter windows first
-    found <- is.na(matched) & name %in% known
-    matched[found] <- name[found]
-  }
-  matched
 }

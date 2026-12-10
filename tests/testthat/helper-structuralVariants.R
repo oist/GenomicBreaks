@@ -9,8 +9,10 @@ loadSimulations <- function(n = Inf) {
   lapply(sims, \(s) permutationVectorToGBreaks(s$v, s$tsplit, s$qsplit))
 }
 
-# Brute-force implementation of the definition of flagTranslocations(), for
-# a sorted object.  Returns the expected `tra` and `trs` flags.
+# Brute-force implementation of the definitions of the payload regions and
+# sites of transpositions (see transpositionPlaces()), for a sorted object.
+# Returns two logical vectors: `tra`, true on the U of each payload region, and
+# `trs`, true on the X of each site.
 #  - tra: U A V consecutive on one target sequence, U and V on the same
 #    strand, and V immediately after U on the query, in the direction of the
 #    strand.
@@ -74,22 +76,6 @@ bruteWindowNames <- function(gb, w, tol = Inf, ignore.strand = FALSE) {
     if (!isTRUE(all(tgap[idx[-w]] <= tol)) ||
         !isTRUE(all(qgapAfterRank[min(r) + seq_len(w - 1) - 1] <= tol))) next
     out[i] <- patternName((r - min(r) + 1) * ifelse(st[idx] == "+", 1, -1))
-  }
-  out
-}
-
-# Brute-force implementation of the definition of flagPatterns(), from
-# window names computed by bruteWindowNames(): `names` is a list with one
-# vector of names per window width, in increasing order.  Returns the name of
-# the window that starts at each range when it is one of the patterns, in
-# either reading (see otherStrandReading()), or NA.  Shorter windows first.
-brutePatterns <- function(names, patterns) {
-  readings <- c(patterns, lapply(patterns, otherStrandReading))
-  known <- vapply(readings, patternName, "")
-  out   <- rep(NA_character_, length(names[[1]]))
-  for (name in names) {
-    found <- is.na(out) & name %in% known
-    out[found] <- name[found]
   }
   out
 }

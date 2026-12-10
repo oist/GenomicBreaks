@@ -1,13 +1,13 @@
-# The generic pattern matcher and the flag functions built on it, checked
-# against bruteWindowNames() and brutePatterns(), a direct implementation
-# of the definition.
+# The window pattern matcher, and the structural variants of findSVs() that
+# it finds, checked against bruteWindowNames(), a direct implementation of the
+# definition.
 
-# The patterns of the flag functions, written out independently of the
-# tables of the package.
+# The patterns of findSVs(), written out independently of the tables of the
+# package (except for the triple inversions).
 invPatterns <- list(c(1, -2, 3))              # X a Y
 twiPatterns <- list(c(1, -2, -3, 4))          # X a b Y
 dblPatterns <- list(c(1, 4, -2, -3, 5),       # X b c A Y
-                        c(1, -3, -4, 2, 5))       # X C a b Y
+                    c(1, -3, -4, 2, 5))       # X C a b Y
 
 test_that("patterns are named and read on the other strand", {
   expect_equal(patternName(c(1, 4, -2, -3, 5)), "X b c A Y")
@@ -52,15 +52,7 @@ test_that("windows of several widths are named in one pass", {
   expect_equal(windowPatterns(gb, 3, tol = 10)$w3, names$w3)
 })
 
-test_that("the matcher finds the bundled double inversions", {
-  for (gb in list(exampleDoubleInversion1, exampleDoubleInversion2,
-                  exampleDoubleInversion3, exampleDoubleInversion4))
-    expect_equal(which(!is.na(flagPatterns(gb, dblPatterns))), 1)
-  expect_equal(flagPatterns(exampleDoubleInversion1, dblPatterns)[1], "X b c A Y")
-  expect_equal(flagPatterns(exampleDoubleInversion4, dblPatterns)[1], "y a C B x")
-})
-
-# Objects on which the matcher and the flag functions are compared with the
+# Objects on which the matcher and findSVs() are compared with the
 # brute-force implementation, combined in one object.
 set.seed(1)
 sims <- loadSimulations(60)
@@ -98,61 +90,57 @@ test_that("the names of all windows follow the definition", {
   expect_true(all(named[, "tol15"] < named[, "all"]))
 })
 
-tables <- list(inv = invPatterns, twi = twiPatterns, Dbl = dblPatterns,
-               Tpl = tripleInversionPatterns)
-# Expected names of the matched patterns, with tol = Inf and tol = 15
-expected <- lapply(tables, \(arr) list(all   = brutePatterns(bruteNames$all,   arr),
-                                       tol15 = brutePatterns(bruteNames$tol15, arr)))
+# The structural variant expected for each window whose name is one of the
+# patterns, in either reading: its first rearranged range and its width,
+# then its name (the type and the central letters of the pattern read with
+# the flanks on the plus strand).
+tables <- list(Inv = invPatterns, Twi = twiPatterns, Dbl = dblPatterns,
+               Tpl = unname(tripleInversionPatterns))
+readingNames <- unlist(lapply(names(tables), \(type) lapply(tables[[type]], \(v) {
+  name <- paste(type, sub("^X (.*) Y$", "\\1", patternName(v)))
+  setNames(c(name, name), c(patternName(v), patternName(otherStrandReading(v))))
+})))
+expectedSVs <- lapply(bruteNames, \(names) sort(unlist(lapply(seq_along(widths), \(k) {
+  i <- which(names[[k]] %in% names(readingNames))
+  paste(i + 1, widths[k], readingNames[names[[k]][i]])
+}))))
+foundSVs <- function(gb, tol) {
+  sv <- findSVs(gb, tol = tol)
+  sv <- sv[sv$type != "Tra"]
+  sort(paste(start(sv$index), width(sv$index) + 2, sv$name))
+}
 
-test_that("the matcher follows the definition of the patterns", {
-  for (t in names(tables)) {
-    expect_equal(flagPatterns(combined, tables[[t]]),           expected[[t]]$all)
-    expect_equal(flagPatterns(combined, tables[[t]], tol = 15), expected[[t]]$tol15)
-  }
+test_that("findSVs() reports the windows whose names are patterns", {
+  expect_equal(foundSVs(combined, Inf), expectedSVs$all)
+  expect_equal(foundSVs(combined, 15),  expectedSVs$tol15)
 })
 
-test_that("the flag functions follow the definition of the patterns", {
-  e <- lapply(expected, \(x) lapply(x, \(y) !is.na(y)))
-  expect_equal(as.vector(flagInversions(combined)$inv),                 e$inv$all)
-  expect_equal(as.vector(flagInversions(combined, tol = 15)$inv),       e$inv$tol15)
-  expect_equal(as.vector(flagTwinInversions(combined)$twi),             e$twi$all)
-  expect_equal(as.vector(flagTwinInversions(combined, tol = 15)$twi),   e$twi$tol15)
-  expect_equal(as.vector(flagDoubleInversions(combined)$Dbl),           e$Dbl$all)
-  expect_equal(as.vector(flagDoubleInversions(combined, tol = 15)$Dbl), e$Dbl$tol15)
-  expect_equal(as.vector(flagTripleInversions(combined)$Tpl),           e$Tpl$all)
-  expect_equal(as.vector(flagTripleInversions(combined, tol = 15)$Tpl), e$Tpl$tol15)
-})
-
-test_that("the comparisons are not made only of FALSE values", {
-  count <- function(t, tol = "all") sum(!is.na(expected[[t]][[tol]]))
+test_that("the comparisons are not made of a few windows", {
+  count <- function(type, tol = "all") sum(grepl(paste0(" ", type, " "), expectedSVs[[tol]]))
   # The signed permutations of 4 (counted as they are, with jittered gaps and
   # with stranded query ranges) and of 5 contain 20 and 160 inversions, 5 and
   # 22 twin inversions, and 2 and 8 double inversions; the double inversion
   # examples add 4.
-  expect_gte(count("inv"), 3 * 20 + 160)
-  expect_gte(count("twi"), 3 * 5 + 22)
+  expect_gte(count("Inv"), 3 * 20 + 160)
+  expect_gte(count("Twi"), 3 * 5 + 22)
   expect_gte(count("Dbl"), 3 * 2 + 8 + 4)
   # Each pattern in both readings, as they are, with jittered gaps and
   # with stranded query ranges
   expect_gte(count("Tpl"), 3 * 2 * 26)
-  expect_gt(count("inv", "tol15"), 0)
-  expect_lt(count("inv", "tol15"), count("inv"))
-  expect_gt(count("twi", "tol15"), 0)
-  expect_lt(count("twi", "tol15"), count("twi"))
-  expect_gt(count("Dbl", "tol15"), 0)
-  expect_lt(count("Dbl", "tol15"), count("Dbl"))
-  expect_gt(count("Tpl", "tol15"), 0)
-  expect_lt(count("Tpl", "tol15"), count("Tpl"))
+  for (type in c("Inv", "Twi", "Dbl", "Tpl")) {
+    expect_gt(count(type, "tol15"), 0)
+    expect_lt(count(type, "tol15"), count(type))
+  }
 })
 
 test_that("tol limits the gaps on both genomes", {
   # Gaps of 10 bases between consecutive blocks on both genomes
   gb <- permutationVectorToGBreaks(c(1, 4, -2, -3, 5))
-  expect_true (!is.na(flagPatterns(gb, dblPatterns, tol = 10)[1]))
-  expect_false(!is.na(flagPatterns(gb, dblPatterns, tol =  9)[1]))
+  expect_equal(findSVs(gb, tol = 10)$name, "Dbl b c A")
+  expect_length(findSVs(gb, tol = 9), 0)
 })
 
-test_that("short objects return a vector of the right length", {
-  for (n in 0:4)
-    expect_length(flagPatterns(exampleDoubleInversion1[seq_len(n)], dblPatterns), n)
+test_that("short objects return windows of the right length", {
+  for (n in 1:4)
+    expect_equal(nrow(windowPatterns(exampleDoubleInversion1[seq_len(n)], 3:5)), n)
 })
