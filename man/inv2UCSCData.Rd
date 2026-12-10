@@ -7,13 +7,15 @@
 inv2UCSCData(gb)
 }
 \arguments{
-\item{gb}{A \code{GBreaks} object.}
+\item{gb}{A \code{GBreaks} object, sorted.}
 }
 \value{
 Returns a \code{UCSCData} object.
 }
 \description{
-Scan a \code{\link{GBreaks}} object for inversions and return UCSC track object
-in \code{\link[rtracklayer:UCSCData-class]{rtracklayer::UCSCData}} format for export in BED12 format with
-a command such as \code{rtracklayer::export(x, "test.bed", "BED")}.
+Scan a \code{\link{GBreaks}} object for inversions (structural variants of type \code{Inv},
+see \code{\link[=findSVs]{findSVs()}}) and return UCSC track object in
+\code{\link[rtracklayer:UCSCData-class]{rtracklayer::UCSCData}} format for export in BED12 format with
+a command such as \code{rtracklayer::export(x, "test.bed", "BED")}.  Each
+inversion is shown with its flanks.
 }

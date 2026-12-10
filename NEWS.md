@@ -25,6 +25,7 @@
    `inverted_width_target` and `translocated_width_target` statistics now
    measure the inverted and moved ranges, instead of the ranges before them,
    which `flagAll()` flagged.
+ * `inv2UCSCData()` finds the inversions with `findSVs()`.
  * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
    take a `tol` argument, like `flagInversions()`, placed before `details`.
    With `details = TRUE`, they add a column naming the pattern found
