@@ -5,6 +5,11 @@
 #   GENOMICBREAKS_TEST_MAF=/path/to/alignment.maf.gz \
 #     Rscript -e 'devtools::test(filter = "realAlignment")'
 #
+# The BreakpointsData package holds such alignments in GFF3 format (see
+# https://github.com/oist/plessy_oikgenomes_drat), for instance
+# system.file("extdata/Oidioi_pairwise_v3/OKI2018_I69_1.0__KUM-M3-7f.gff.gz",
+#             package = "BreakpointsData").
+#
 # On thousands of alignments, with gaps of all widths and many sequences, they
 # compare the functions with definitions written out by brute force, and check
 # symmetries and invariants that the examples and the simulations are too
@@ -15,7 +20,12 @@ realAlignment <- local({
   function() {
     file <- Sys.getenv("GENOMICBREAKS_TEST_MAF")
     skip_if(file == "", "No real alignment: set GENOMICBREAKS_TEST_MAF to run these tests.")
-    if (is.null(gb)) gb <<- load_genomic_breaks(file)
+    if (is.null(gb)) {
+      gb <<- load_genomic_breaks(file)
+      # Some GFF3 files have their alignment blocks in `match` rows only.
+      if (length(gb) == 0) gb <<- load_genomic_breaks(file, type = "match")
+    }
+    skip_if(length(gb) == 0, "No alignment was loaded from the file.")
     # The brute-force definitions are for one-to-one alignments.
     skip_if(any(countOverlaps(gb$query, gb$query, ignore.strand = TRUE) > 1) ||
               any(countOverlaps(granges(gb), granges(gb), ignore.strand = TRUE) > 1),

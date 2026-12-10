@@ -1121,8 +1121,129 @@ are reported.
   conclusion on the patterns that are not listed.
 - `BreakpointsData` (suggested by the user as a source of more alignments,
   `https://oist.github.io/plessy_oikgenomes_drat/`) could not be installed
-  in the session of 2026-12-10: the host was refused by the session's
-  network settings.
+  from that address in the session of 2026-12-10: the host was refused by
+  the session's network settings.  The user then gave the GitHub repository
+  behind it (see the next section).
+
+### The windows of 44 alignments (BreakpointsData, 2026-12-10)
+
+`BreakpointsData` 3.11.0 was installed from the tarball of the drat
+repository cloned from GitHub (`oist/plessy_oikgenomes_drat`,
+`docs/src/contrib/`; the MD5 sum matches the `PACKAGES` index), and
+`rtracklayer` from the distribution's packages, which `load_genomic_breaks()`
+needs for GFF3 files.
+
+- The package holds 44 pairwise alignments in GFF3 format: _Oikopleura
+  dioica_ (18), _Ciona_ and other tunicates (14), _Drosophila_ (4),
+  _Caenorhabditis_ (6), muntjacs (1), human and mouse chromosome 18 (1).
+  5 are alignments of a genome to itself.  1,296,415 alignment blocks,
+  204,309 ranges once coalesced (5 to 10,015 per alignment).  All are
+  one-to-one and stranded.  The files of the nematodes and the muntjacs have
+  their blocks in `match` rows only: `load_genomic_breaks()` needs
+  `type = "match"` for them, and returns an empty object without warning
+  with the default `match_part`.
+- `Oidioi_pairwise_v3/OKI2018_I69_1.0__KUM-M3-7f.gff.gz` is the alignment of
+  the MAF file used for the sanity checks: the same 15,086 target and query
+  ranges and strands.  The two loaders order the sequence levels
+  differently (alphabetically for MAF, by appearance for GFF3).  The opt-in
+  tests therefore need no private file: set `GENOMICBREAKS_TEST_MAF` to
+  `system.file("extdata/Oidioi_pairwise_v3/OKI2018_I69_1.0__KUM-M3-7f.gff.gz",
+  package = "BreakpointsData")`.  `realAlignment()` retries with
+  `type = "match"` when the default type loads nothing.
+- Invariants, on each of the 44 alignments, all satisfied (440 of 440): the
+  windows with a name are those in which `findSVs()` finds inversions; two
+  windows share a flank at most; each listed window gives 1, 2, 2 or 3 rows;
+  each inversion goes from its first to its last breakpoint region; windows
+  and structural variants are the same when the genomes are swapped;
+  nothing more to find and no colinear pair in what remains after
+  `iterateSVs()`; every range is in what remains or in a structural variant;
+  no listed window in what remains.  The opt-in test file was also run on
+  five alignments of other clades (see the end of this section).
+- Patterns that a minimal window can have, by enumeration: 1, 4, 23, 188,
+  1,930, 23,784, 340,779 and 5,558,156 for 1 to 8 central ranges.
+- Census (`findWindows()`, up to 8 central ranges, on the coalesced object
+  and on what remains after the default `iterateSVs()`): 16,324 windows and
+  477 patterns in the coalesced objects, of which 4,951 windows and 473
+  patterns are not in the list; 1,842 windows and 299 patterns in what
+  remains.  With `maxCentral = 23`: 16,515 windows, 191 of more than 8
+  central ranges, 5 of 22 or 23 (the limit of the names).  The alignments
+  of one set share genomes, and many pairs are present in both directions:
+  the counts over alignments are not counts of independent events.
+- Families, in the coalesced objects (windows of up to 23 central ranges,
+  39 alignments of distinct genomes):
+
+  | Family                                       | Windows | Mostly in                     |
+  |----------------------------------------------|---------|-------------------------------|
+  | 1 inversion (`X a Y`)                        | 10,195  | all sets                      |
+  | 2 neighbouring inversions (`X a b Y`)        | 1,152   | _Oikopleura_ 913              |
+  | 3 or more neighbouring inversions            | 273     | _Oikopleura_ 245              |
+  | Overlapping inversions, `Dbl`                | 26      | _Oikopleura_ 21               |
+  | Overlapping inversions, `Tpl`                | 0       |                               |
+  | 2 exchanged neighbours (`X B A Y`)           | 1,698   | nematodes 713, _Ciona_ 546    |
+  | 2 exchanged neighbours, one inverted         | 1,089   | _Oikopleura_ 469, nematodes   |
+  | 3 or more in reverse order, none inverted    | 55      | _Ciona_, nematodes            |
+  | 2 interleaved colinear series                | 149     | _Ciona_ 102, nematodes 34     |
+  | No inversion, other order                    | 163     | _Ciona_, nematodes            |
+  | Inversions and changes of order              | 1,715   | _Oikopleura_ 1,418            |
+
+- The listed patterns of overlapping inversions are rarer than the average
+  pattern of their size: 26 `Dbl` windows among the 916 windows of 3 central
+  ranges (79.7 expected if the 23 possible patterns were equally frequent),
+  and no `Tpl` window among the 635 and 316 windows of 4 and 5 central
+  ranges (27.0 and 2.9 expected).  `iterateSVs()` finds 6 `Tpl` patterns in
+  the 44 alignments (18 rows), all after the first iteration, 44 `Dbl` and
+  1,409 `Twi`.
+- Patterns that are not in the list and are above chance in one alignment
+  at least (expected number of patterns at least as frequent below 0.05):
+  22 in the coalesced objects and 16 in what remains with the first model,
+  22 and 20 with the second one, 17 and 14 with both.  The second model can
+  not test `X a b c Y`, the only pattern of 3 central ranges that needs
+  three rearrangements.  The main candidates:
+  - Runs of 3 or more neighbouring inversions (`X a b c Y`, `X a b c d Y`,
+    `X a b c d e Y`): 199, 43 and 30 windows in the coalesced objects (20, 10
+    and 13 alignments; _Oikopleura_, _Drosophila_, nematodes), 247, 54 and
+    35 in what remains, where they are the most frequent windows that
+    `findSVs()` does not explain.  The ranges are short in _Oikopleura_
+    (median span of a single inversion 278 bases, of a run of three 1,878).
+    Runs of 3 or more are 1.2 to 2.1 times more frequent than a geometric
+    series fitted on the runs of 1 and 2 predicts in the 12 comparisons
+    between _Oikopleura_ lineages (for instance 31 for 15.5 expected), and
+    as frequent as predicted in _Drosophila_ (16 for 17.5).
+  - Ranges in reverse order, none inverted (`X C B A Y`: 53 windows in the
+    coalesced objects, 103 in what remains, 4 sets; `X D C B A Y`: 11 in
+    what remains).
+  - Interleaved colinear series (`X B D A C Y` 64, `X C A D B Y` 42,
+    `X B D F A C E Y` 14, up to 14 central ranges), mostly in _Ciona_.  In
+    the windows looked at, one region of a genome is aligned in alternation
+    to two neighbouring regions of the other: the signature of a region in
+    two copies in one of the assemblies, under a one-to-one alignment.
+    `X B A Y` is the smallest member of this family, and `findSVs()`
+    explains them all by transpositions.
+  - Exchanged neighbours of which one is inverted (`X B a Y`, `X b A Y`):
+    explained by a transposition when alone, but 395 windows remain after
+    `iterateSVs()`: only the inverted range matches the pattern of a moved
+    range, and it is not reported when it is the larger of the two.
+- Explained or not: each pattern seen was given alone to `iterateSVs()`,
+  with ranges of equal sizes.  In the coalesced objects, 886 of the 16,324
+  windows have a pattern that is not explained even alone: the 273 runs of 3
+  or more neighbouring inversions, the 55 reverse orders, 530 windows of
+  198 patterns that mix inversions and changes of order, and 28 others.  The
+  142 interleaved windows of up to 8 central ranges are all explained.  In
+  what remains, 728 of the 1,842 windows have a pattern that is explained
+  when alone (395 of them are exchanged neighbours of which one is
+  inverted): in the alignment, the rule on larger moved ranges, or their
+  neighbours, keep them from being found.
+- The opt-in test file, on five alignments of other clades
+  (`Dmel__Dmau_ASM438214v1`, `hg38_chr18__mm10_chr18`, `Bar2_p4__AOM-5-5f`,
+  `nigoni_inopinata`, `C_rob_HT__C_int_P`): no failure (249 expectations
+  each, 94 to 170 s).  One check is skipped with GFF3 files, which give no
+  sequence lengths: reversing the _query_ sequences.
+- `inv2UCSCData()` could be run once `rtracklayer` was installed: one record
+  for `exampleInversion`, four for the yeast example of the package, and the
+  error "No inversion found!" for a double inversion alone, as only the
+  inversions of one range are displayed.
+- Not done: no pattern was added to the list (the user decides), and no
+  model of chance is in the package.
 
 ### Deferred: regions between colinear flanks (2026-12-10)
 
