@@ -590,6 +590,85 @@ Later the same day, the user asked to remove `flagPairs()`,
   region gives an empty object with the `query` column only, like the other
   results, instead of the columns of its input.
 
+### Exploration: large inversions in a real alignment (2026-12-10)
+
+The user gave a one-to-one alignment (LAST, MAF; 15,086 alignments; the
+_target_ genome has 5 chromosome-scale sequences, the _query_ genome is 51
+contigs of KUM-M3) and asked how to detect the largest inversions seen on its
+Oxford plot with the iterative approach.  The computations are not in the
+repository; the numbers below are from that session.
+
+- `iterateSVs()` finds 2,044 structural variants in 9 iterations (132 `Inv`,
+  1,909 `Tra`, 3 `Twi`; 8 s) and leaves 426 ranges.  Two inversions are
+  100 kb or more (545 kb and 121 kb); three larger ones (1.02 Mb, 798 kb and
+  752 kb) are missed.
+- Cause: small alignments that match no pattern keep the pieces of an
+  inverted segment, or its flanks, apart.  The patterns of transpositions
+  explain one range between two ranges that are colinear without it, or one
+  range between two neighbours.  Two ranges from elsewhere in the same gap,
+  or one in the gap on each genome, block each other.  After the default
+  iteration the three inversions were in 3, 6 and 2 pieces, with 7, 11 and 0
+  other ranges between the pieces on the _target_ genome (153 bases to
+  10 kb) and 0, 2 and 2 ranges from elsewhere in their span on the _query_
+  genome.
+- Prototype (`iterateSVsAtScales()`, a script sent to the user; not in the
+  package): when `iterateSVs()` has stopped, drop the remaining ranges that
+  are narrower than a scale on either genome, coalesce, iterate again, then
+  raise the scale; each structural variant records the scale at which it was
+  found.  With the scales 0, 250, 500, 1000, 2000, 4000 and 8000: 2,132
+  structural variants (28 s), among which five inversions of 100 kb or more,
+  the three missed ones at the scales 500, 1000 and 4000.  The ladders
+  (0, 1000, 10000), (0, 300, 3000, 30000) and (0, 10000) give the same five
+  with the same coordinates.  Dropping before the first iteration is worse:
+  coalescing then dropping the ranges under 10 kb gives the five with
+  narrower coordinates, dropping the alignments under 10 kb first gives
+  three, and coalescing then dropping under 100 kb gives none, as the
+  inverted segments are in pieces.  Above 8 kb nothing more was found, and
+  the ranges dropped are pieces of contigs.
+- What no pattern explains (52 ranges remain after the scale 8000): strand
+  switches whose other breakpoint is beyond the end of a contig (in
+  contig_43_1, 531 kb on the minus strand next to 268 kb on the plus strand;
+  the ends of contig_90_1 and contig_91_1), a region of five blocks at the
+  start of XSR, a segment of 73 kb that is on chr2 in the _target_ genome and
+  in PAR in the _query_ genome, cut in two by a contig boundary (a moved
+  segment of two ranges), and contigs that join two chromosomes.  Whole
+  contigs on the minus strand are not inversions: the orientation of a
+  contig is arbitrary.
+- Pair classes (the removed `flagPairs()`, run from the tree of 5326661): 244
+  `Inv`, 35 `Flp` and 5,140 `Scr` on the coalesced object; 3 `Inv`, 1 `Flp`
+  and 43 `Scr` on what remains after the scales.  The 3 `Inv` pairs are the
+  three strand switches at contig ends above: the pair classes report the
+  half patterns that `findSVs()` can not name.  History of `flagPairs()`:
+  written by the user on 2021-11-09 (987d21a) to "exhaustively flag windows
+  of 2 successive entries"; in `oist/LuscombeU_OikScrambling` it is called
+  only in one unfinished chunk (`ColinearityInterruptors.Rmd`, copied in
+  `RegionsOfInterest.Rmd`), which tabulates the classes of each pair of
+  genomes and does not use the table.  The same vignette removes
+  translocations and coalesces again (`coa2` objects), and
+  `CoalescingCutoffs.Rmd` compares `minwidth` cutoffs applied before
+  coalescing: earlier forms of the iteration and of the scales.
+- Widths of `Tra`: a `Tra` says that a range and its neighbours are in
+  another order on the two genomes, not which of them moved.  When two
+  neighbours are exchanged and another range lies between them on the
+  _query_ genome, they are not merged as `Tra B A`.  Either each is reported
+  as moved (133 pairs at scale 0; in one of them, 147 kb next to 374 bases),
+  or only the one that fits a pattern, which can be the large one: at the
+  scale 500, a block of 800 kb is reported as moved between a range of
+  102 kb and a range of 1.4 kb, when the range of 1.4 kb is the one out of
+  place (a second small range hides its site).  Wide transpositions are to
+  be read with care.  Proposed to the user: a rule on sizes, by which the
+  smaller range of an exchange is the moved one.  Coalesced blocks also span
+  large gaps: a `Tra` can be 62 kb wide on the _target_ genome and 1.2 kb on
+  the _query_ genome.
+- `NA` names: 364 of the 1,909 `Tra`, all on the `*` strand and all seen at
+  both places, with flanks on opposite strands.  For 353 of them the two
+  places are on different sequences of one of the genomes, where the
+  relative orientation of the flanks is arbitrary (contigs).
+
+Open questions put to the user: scales as an argument of `iterateSVs()`; the
+smaller range of an exchange as the moved one; `flagPairs()` restored as a
+report of the junctions that remain.
+
 ### Deferred: regions between colinear flanks (2026-12-10)
 
 The user asked about a concept between _bridge region_ and _breakpoint
