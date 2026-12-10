@@ -374,9 +374,12 @@ F. `flagAll()` rebuilt on C: one call, one factor column with the most
    parsimonious label of each range, including `Tpl` and `Flp`.
 
 Suggested order: A, then C with the column views of B, then F.  D is a
-decision to make before writing the views of C.
+decision to make before writing the views of C.  `findSVs()` (see below)
+realises C in another form: events located by their coordinates and named
+with the canonical names, rather than windows located by `first` and
+`width`.
 
-### Structural variants as events (2026-12-10, prototype, not agreed)
+### Structural variants as events (2026-12-10, in the package for review)
 
 Input from the user (2026-12-10) on steps B and C above:
 
@@ -397,53 +400,80 @@ Input from the user (2026-12-10) on steps B and C above:
   the left flanks as the width of inversions, because `flagAll()` flags the
   left flank.
 
-Prototype (`sv_prototype.R`, sent to the user, not in the package; it uses
-`windowArrangements()` and `flagTranslocations(details = TRUE)`):
+A prototype (`sv_prototype.R`, sent to the user) compared two naming
+schemes.  In the user's scheme (upper case on the plus strand of the _query_
+genome), a range moved without inversion between minus-strand flanks and a
+range moved and inverted between plus-strand flanks both read `Tra a`.  The
+user then asked (2026-12-10) to add the functions to the branch for review,
+with the canonical names, keeping the flag functions until the review (they
+will be deleted later), and a vignette for end users that explains the
+concept without performance details, but mentions R's vectorisation and
+Bioconductor classes (`vignettes/FindingStructuralVariants.Rmd`).
 
-- `findSVs(gb, tol)` returns one `GBreaks` object with one range per SV: on
-  each genome, the span of the rearranged ranges (the central ranges of a
-  window, or the moved range of a transposition), on the strand of the
-  flanks.  Metadata columns: `name` (the user's scheme), `canonical` (the
-  name in the reading with the flanks on the plus strand), `tbreaks` and
-  `qbreaks` (a `GRangesList` of the gaps at each junction on each genome,
-  from `pgap()` on unstranded ranges: width zero when the ranges are adjacent
-  or overlap, whatever their order; `range()` of them is the region from
-  just after `X` to just before `Y`), and `index` (the rearranged ranges, as
-  indices in `gb`; `ranges` is a reserved column name in `GRanges`).  In the
-  windows of the tables every junction is a breakpoint, as the tables hold
-  no colinear neighbours.  A transposition has the junctions of its payload
-  region (`U|A` and `A|V` on the _target_, `U|V` on the _query_) and of its
-  site (`X|Y` on the _target_, `X|A` and `A|Y` on the _query_), when seen.
-- `removeSVs(gb, sv)` drops the rearranged ranges and coalesces;
-  `iterateSVs(gb)` repeats until nothing more is found, and returns the
-  events of all iterations, with an `iteration` column.  On
-  `exampleNestedInversions`, the inner inversion is found first (`Inv A`,
-  canonical `Inv a` on the minus strand), then the outer one, which contains
-  it.
-- Names: both schemes give unique names to the 60 readings of the four
-  tables.  In the user's scheme, a range moved without inversion between
-  minus-strand flanks and a range moved and inverted between plus-strand
-  flanks both read `Tra a`.  The canonical scheme (`Tra A` or `Tra a`, the
-  reading being the strand of the event) keeps them apart, with 30 names
-  instead of 60.
-- On the 200 stored simulations (1 to 4 events: inversions, transpositions,
-  inverted transpositions; 99 with two _target_ sequences, 92 with two
-  _query_ sequences), in 290 s: no error; 1 to 3 iterations (none found in
-  30); 301 transpositions, 39 inversions, 3 twin, 2 double and 1 triple
-  inversions; events overlap on the _target_ in 18 simulations.  126
-  simulations are fully explained (only sequence ends, or junctions between
-  _query_ sequences, remain): 42 of 47 with one event, 37 of 55 with two, 30
-  of 53 with three, 17 of 45 with four.  When explained, the cost of the
-  events found (1 for `Inv` and `Tra`, 2 for `Dbl` and `Twi`, 3 for `Tpl`)
-  equals the number of simulated events in 68, is higher in 34 and lower in
-  24.  The unexplained single events are inversions next to the end of a
-  _target_ or _query_ sequence: one flank is missing, so no window matches.
+Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 
-Open decisions: the naming scheme; a list of junctions or one broader region
-per genome; which flag functions remain (`flagPairs()` counts pair classes
-for statistics); how to choose between overlapping events of one iteration
-(parsimony); events at sequence ends; function names; iteration as an
-argument of the detection function or as a function of its own.
+- `findSVs(gb, tol)` binds two internal tables of events, `DataFrame`s with
+  one row per event: positions of the rearranged ranges (`first`, `last`),
+  strand of the flanks, type, name, and the ranges on each side of each
+  junction on each genome (`IntegerList` columns `tfrom`, `tto`, `qfrom`,
+  `qto`).  `windowEvents()` looks the names of `windowArrangements()`
+  (widths 3 to 7, one pass) up in `structuralVariantArrangements()`, the 60
+  readings of the four tables of inversions.  `transpositionEvents()` builds
+  on `flagTranslocations(details = TRUE)`.
+- Output: a `GBreaks` object with one range per event, covering its
+  rearranged ranges on each genome (`range()` of `extractList()`), on the
+  strand of the flanks.  Columns: `type` (factor `Inv`, `Tra`, `Twi`, `Dbl`,
+  `Tpl`), `name` (canonical: the letters in _query_ order read in the
+  direction of the flanks, in lower case when opposite to the flanks),
+  `tbreaks` and `qbreaks` (`GRangesList` of `pgap()` between the two ranges
+  of each junction, sorted along each genome), `index` (`IRanges` of the
+  positions in `gb`; `ranges` is a reserved column name).  Empty results
+  have the same columns.
+- Swaps: after coalescing, a move of one range over a colinear segment is a
+  swap of two neighbours (_target_ `X A B Y`, _query_ `X B A Y`), and
+  `flagTranslocations()` reports both ranges as moved, with the same
+  junctions.  `transpositionEvents()` merges such pairs into one event,
+  `Tra B A`, also at the end of a sequence, where one flank is missing.
+  The prototype counted these twice.
+- A moved range seen at both places, with the flanks of its payload region
+  and of its site on opposite strands (another rearrangement inverted one
+  of the two contexts): the orientation of the move is undetermined, so the
+  event is on the `*` strand and its name is `NA`.  Taking one of the two
+  contexts made the results depend on which genome is the _target_.
+- `removeSVs(gb, sv, tol)` checks that `sv` comes from `findSVs(gb)` (an
+  `index` column whose positions match the starts of the events), removes
+  the rearranged ranges, and runs `coalesce_contigs(tol = tol)`.
+- `iterateSVs(gb, tol, maxIterations = 10)` coalesces `gb` first, then
+  alternates both; it warns when events remain after `maxIterations`, drops
+  `index`, adds `iteration`, and keeps the remaining object in
+  `metadata(x)$remaining`.
+- Tests: brute-force definitions of the spans and of the gaps
+  (`bruteWindowEvent()`, `bruteGap()`), the 30 arrangements in both readings
+  with jittered gaps and with gaps of width zero, transpositions in all
+  configurations, symmetry under `swap()` and agreement with the flag
+  functions on the 200 stored simulations (combined in one object, as they
+  share no sequence), _query_ strand, `tol`, `*` ranges, empty results,
+  iteration.
+- On the 200 stored simulations (one object of 2,800 ranges, 3.8 s): 1 to 3
+  iterations (none in 30); 39 `Inv`, 258 `Tra` (90 `Tra A`, 113 `Tra a`, 43
+  `Tra B A`, 12 `NA`; the prototype counted 301), 3 `Twi`, 2 `Dbl`, 1 `Tpl`;
+  events overlap in 19 simulations.  126 simulations are explained (only
+  sequence ends, or junctions between _query_ sequences, remain): 42 of 47
+  with one event, 37 of 55 with two, 30 of 53 with three, 17 of 45 with
+  four.  When explained, the cost of the events found (1 for `Inv` and
+  `Tra`, 2 for `Twi` and `Dbl`, 3 for `Tpl`) equals the number of simulated
+  events in 92, is higher in 5 and lower in 29 (prototype: 68, 34 and 24).
+- Speed: about 0.5 s per call on small objects (`windowArrangements()` 0.3 s,
+  `coalesce_contigs()` 0.2 s, mostly the cost of `List` operations).
+  Objects that share no sequence are processed faster in one combined object.
+
+Open decisions: how to choose between overlapping events of one iteration
+(all are reported, and `removeSVs()` removes all their ranges); events at
+sequence ends (inversions next to an end are not found); which flag
+functions remain (`flagPairs()` counts pair classes for statistics); the
+breakpoint region of two ranges that overlap, which `pgap()` gives as a
+range of width zero after the end of the first one (this does not happen in
+one-to-one alignments; the overlap itself could be used instead).
 
 ### Known issues
 
