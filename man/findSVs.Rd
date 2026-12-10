@@ -10,7 +10,7 @@ findSVs(gb, tol = Inf)
 
 removeSVs(gb, sv, tol = Inf)
 
-iterateSVs(gb, tol = Inf, maxIterations = 10)
+iterateSVs(gb, tol = Inf, maxIterations = 10, scales = 0)
 }
 \arguments{
 \item{gb}{A \code{\link{GBreaks}} object, sorted (see \code{\link[=isSorted]{isSorted()}}) except for
@@ -24,8 +24,12 @@ or at a site (see the section \emph{Transpositions}).  \code{removeSVs()} and
 
 \item{sv}{The structural variants found in \code{gb} by \code{findSVs()}.}
 
-\item{maxIterations}{Maximal number of iterations.  A warning is issued when
-more structural variants remain to be found after the last one.}
+\item{maxIterations}{Maximal number of iterations at each scale.  A warning
+is issued when more structural variants remain to be found after the
+last one.}
+
+\item{scales}{Numbers of bases, in increasing order (see the section
+\emph{Scales}).}
 }
 \value{
 \code{findSVs()} returns a \code{GBreaks} object with one range per structural
@@ -49,10 +53,14 @@ rearranged range.
 \code{removeSVs()} returns \code{gb} without the rearranged ranges of the structural
 variants, coalesced.
 
-\code{iterateSVs()} returns the structural variants of all iterations, in the
-order in which they were found, with an \code{iteration} column instead of
-\code{index}, and the object that remains after the last iteration in
-\code{metadata(x)$remaining}.
+\code{iterateSVs()} returns the structural variants of all scales and
+iterations, in the order in which they were found, with the columns
+\code{iteration} (counted from 1 at each scale) and \code{scale} instead of \code{index}.
+Its metadata holds the object that remains after the last iteration
+(\code{metadata(x)$remaining}) and the ranges dropped at each scale
+(\code{metadata(x)$dropped}, a \code{GBreaks} object with a \code{scale} column).  Both
+hold ranges of the coalesced object, which can span several alignments of
+\code{gb}.
 }
 \description{
 Finds the structural variants that explain the order and orientation of the
@@ -97,6 +105,24 @@ alternates \code{findSVs()} and \code{removeSVs()} until no structural variant i
 found.  The structural variants of a later iteration can contain those of
 earlier ones.
 }
+\section{Scales}{
+
+Alignments that match no pattern, for instance two short alignments from
+elsewhere in the same gap, keep larger ranges apart, and hide the structural
+variants that these ranges form.  With several \code{scales}, \code{iterateSVs()}
+iterates at each scale in turn: before the iterations of a scale, the ranges
+that remain and are narrower than the scale on either genome are dropped,
+and the rest is coalesced.  Ranges are therefore dropped only once the
+patterns have failed to explain them, and the structural variants narrower
+than a scale are still found at the lower scales.  The \code{scale} column gives
+the scale at which each structural variant was found, and
+\code{metadata(x)$dropped} holds the dropped ranges.  The default scale, \code{0},
+drops nothing.  A range that remains because no pattern explains it is
+dropped like the others when it is narrower than a later scale, whatever
+it is: the remaining object is the one to look at before raising the
+scales.
+}
+
 \section{Breakpoint regions}{
 
 Each junction between two ranges of a structural variant that are neighbours
@@ -197,6 +223,17 @@ sv <- iterateSVs(exampleNestedInversions)
 sv
 # The score is the width on the target genome: the widest first
 sv[order(score(sv), decreasing = TRUE)]
+
+# Scales: two short alignments that match no pattern keep the two halves
+# of an inversion apart.
+gb <- permutationVectorToGBreaks(c(1, -3, 5, 6, -2, 4), qsplit = c(4, 1, 1))
+gb[3:4]       <- resize(gb[3:4], 20)
+gb$query[3:4] <- resize(gb$query[3:4], 20)
+gb
+iterateSVs(gb)
+sv <- iterateSVs(gb, scales = c(0, 50))
+sv
+metadata(sv)$dropped
 
 }
 \seealso{

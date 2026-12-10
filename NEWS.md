@@ -15,6 +15,13 @@
    structural variants that contain others.  The `score` of a structural
    variant is its width on the _target_ genome.  The new vignette _Finding
    structural variants_ explains the approach.
+ * `iterateSVs()` can iterate at several `scales`: before the iterations of
+   each scale, the ranges that remain and are narrower than the scale on
+   either genome are dropped, and the rest is coalesced.  Short alignments
+   that match no pattern otherwise keep larger ranges apart and hide the
+   structural variants that they form.  The `scale` column gives the scale at
+   which each structural variant was found, and the dropped ranges are in
+   `metadata(x)$dropped`.  The default, `scales = 0`, drops nothing.
  * New `zoomOn()` function, which subsets a `GBreaks` object to a region of
    both genomes, such as a structural variant and its surroundings, and cuts
    the alignments at the borders of the region, so that the plot functions

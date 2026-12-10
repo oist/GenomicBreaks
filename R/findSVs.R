@@ -40,6 +40,22 @@
 #' found.  The structural variants of a later iteration can contain those of
 #' earlier ones.
 #'
+#' @section Scales:
+#' Alignments that match no pattern, for instance two short alignments from
+#' elsewhere in the same gap, keep larger ranges apart, and hide the structural
+#' variants that these ranges form.  With several `scales`, `iterateSVs()`
+#' iterates at each scale in turn: before the iterations of a scale, the ranges
+#' that remain and are narrower than the scale on either genome are dropped,
+#' and the rest is coalesced.  Ranges are therefore dropped only once the
+#' patterns have failed to explain them, and the structural variants narrower
+#' than a scale are still found at the lower scales.  The `scale` column gives
+#' the scale at which each structural variant was found, and
+#' `metadata(x)$dropped` holds the dropped ranges.  The default scale, `0`,
+#' drops nothing.  A range that remains because no pattern explains it is
+#' dropped like the others when it is narrower than a later scale, whatever
+#' it is: the remaining object is the one to look at before raising the
+#' scales.
+#'
 #' @section Breakpoint regions:
 #' Each junction between two ranges of a structural variant that are neighbours
 #' on one genome is a breakpoint.  The DNA breakpoint is in the bases between
@@ -109,8 +125,11 @@
 #'        or at a site (see the section _Transpositions_).  `removeSVs()` and
 #'        `iterateSVs()` also pass it to [`coalesce_contigs()`].
 #' @param sv The structural variants found in `gb` by `findSVs()`.
-#' @param maxIterations Maximal number of iterations.  A warning is issued when
-#'        more structural variants remain to be found after the last one.
+#' @param maxIterations Maximal number of iterations at each scale.  A warning
+#'        is issued when more structural variants remain to be found after the
+#'        last one.
+#' @param scales Numbers of bases, in increasing order (see the section
+#'        _Scales_).
 #'
 #' @return `findSVs()` returns a `GBreaks` object with one range per structural
 #' variant.  Its _target_ range and its `query` range cover the rearranged
@@ -132,10 +151,14 @@
 #' `removeSVs()` returns `gb` without the rearranged ranges of the structural
 #' variants, coalesced.
 #'
-#' `iterateSVs()` returns the structural variants of all iterations, in the
-#' order in which they were found, with an `iteration` column instead of
-#' `index`, and the object that remains after the last iteration in
-#' `metadata(x)$remaining`.
+#' `iterateSVs()` returns the structural variants of all scales and
+#' iterations, in the order in which they were found, with the columns
+#' `iteration` (counted from 1 at each scale) and `scale` instead of `index`.
+#' Its metadata holds the object that remains after the last iteration
+#' (`metadata(x)$remaining`) and the ranges dropped at each scale
+#' (`metadata(x)$dropped`, a `GBreaks` object with a `scale` column).  Both
+#' hold ranges of the coalesced object, which can span several alignments of
+#' `gb`.
 #'
 #' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 #'
@@ -169,6 +192,17 @@
 #' sv
 #' # The score is the width on the target genome: the widest first
 #' sv[order(score(sv), decreasing = TRUE)]
+#'
+#' # Scales: two short alignments that match no pattern keep the two halves
+#' # of an inversion apart.
+#' gb <- permutationVectorToGBreaks(c(1, -3, 5, 6, -2, 4), qsplit = c(4, 1, 1))
+#' gb[3:4]       <- resize(gb[3:4], 20)
+#' gb$query[3:4] <- resize(gb$query[3:4], 20)
+#' gb
+#' iterateSVs(gb)
+#' sv <- iterateSVs(gb, scales = c(0, 50))
+#' sv
+#' metadata(sv)$dropped
 #'
 #' @importFrom S4Vectors decode metadata metadata<- splitAsList
 #' @importFrom methods as
@@ -219,26 +253,55 @@ removeSVs <- function(gb, sv, tol = Inf) {
 #' @rdname findSVs
 #' @export
 
-iterateSVs <- function(gb, tol = Inf, maxIterations = 10) {
+iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
+  if (!is.numeric(scales) || length(scales) == 0 || anyNA(scales) ||
+      any(scales < 0) || is.unsorted(scales, strictly = TRUE))
+    stop("'scales' must be non-negative numbers in increasing order.")
   gb <- coalesce_contigs(gb, tol = tol)
-  found <- list()
-  sv <- findSVs(gb, tol)
-  while (length(sv) > 0 && length(found) < maxIterations) {
-    sv$iteration <- length(found) + 1L
-    found <- c(found, list(sv))
-    gb <- removeSVs(gb, sv, tol)
+  found   <- list()
+  dropped <- list()
+  search  <- TRUE   # Could the object hold structural variants not yet found?
+  for (scale in scales) {
+    # Drop the ranges that remain and are narrower than the scale.
+    small <- width(gb) < scale | width(gb$query) < scale
+    if (any(small)) {
+      narrow <- gb[small]
+      narrow$scale <- rep(scale, length(narrow))
+      dropped <- c(dropped, list(narrow))
+      gb <- coalesce_contigs(gb[!small], tol = tol)
+      search <- TRUE
+    }
+    if (!search) next
+    iteration <- 0L
     sv <- findSVs(gb, tol)
+    while (length(sv) > 0 && iteration < maxIterations) {
+      iteration <- iteration + 1L
+      sv$iteration <- rep(iteration, length(sv))
+      sv$scale     <- rep(scale, length(sv))
+      found <- c(found, list(sv))
+      gb <- removeSVs(gb, sv, tol)
+      sv <- findSVs(gb, tol)
+    }
+    if (length(sv) > 0)
+      warning("More structural variants remain after ", maxIterations,
+              " iterations at scale ", scale, ".")
+    search <- length(sv) > 0
   }
-  if (length(sv) > 0)
-    warning("More structural variants remain after ", maxIterations, " iterations.")
   if (length(found) > 0) {
     sv <- do.call(c, found)
   } else {
     sv <- sv[0]
     sv$iteration <- integer(0)
+    sv$scale     <- scales[0]
   }
   sv$index <- NULL
-  metadata(sv)$remaining <- gb
+  if (length(dropped) > 0) {
+    dropped <- do.call(c, dropped)
+  } else {
+    dropped <- gb[0]
+    dropped$scale <- scales[0]
+  }
+  metadata(sv) <- list(remaining = gb, dropped = dropped)
   sv
 }
 

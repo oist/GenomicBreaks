@@ -270,6 +270,110 @@ test_that("iterations stop at maxIterations, with a warning", {
 test_that("iterating on objects without structural variants gives an empty result", {
   sv <- iterateSVs(exampleColinear3)
   expect_length(sv, 0)
-  expect_equal(names(mcols(sv)), c("query", "score", "type", "name", "tbreaks", "qbreaks", "iteration"))
+  expect_equal(names(mcols(sv)),
+               c("query", "score", "type", "name", "tbreaks", "qbreaks", "iteration", "scale"))
   expect_equal(metadata(sv)$remaining, coalesce_contigs(exampleColinear3))
+  expect_length(metadata(sv)$dropped, 0)
+  expect_equal(names(mcols(metadata(sv)$dropped)), c("query", "score", "scale"))
+})
+
+# Scales.  An inversion whose two halves are kept apart by two short alignments
+# that match no pattern: each of them is alone on its query sequence.
+hiddenInversion <- permutationVectorToGBreaks(c(1, -3, 5, 6, -2, 4), qsplit = c(4, 1, 1))
+hiddenInversion[3:4]       <- resize(hiddenInversion[3:4], 20)
+hiddenInversion$query[3:4] <- resize(hiddenInversion$query[3:4], 20)
+
+test_that("scales reveal the structural variants hidden by ranges that match no pattern", {
+  sv <- iterateSVs(hiddenInversion)
+  expect_length(sv, 0)
+  expect_length(metadata(sv)$remaining, 6)
+  sv <- iterateSVs(hiddenInversion, scales = c(0, 50))
+  expect_equal(sv$name, "Inv a")
+  expect_equal(sv$scale, 50)
+  expect_equal(sv$iteration, 1L)
+  expect_equal(as.character(granges(sv)), "chrT1:200-589:+")
+  expect_equal(as.character(sv$query), "chrQ1:200-389")
+  expect_length(metadata(sv)$remaining, 1)
+  dropped <- metadata(sv)$dropped
+  expect_s4_class(dropped, "GBreaks")
+  expect_equal(as.character(granges(dropped)), c("chrT1:300-319:+", "chrT1:400-419:+"))
+  expect_equal(dropped$scale, c(50, 50))
+  # A scale that drops nothing changes nothing.
+  expect_length(iterateSVs(hiddenInversion, scales = c(0, 20)), 0)
+  # When the first scale is above 0, ranges are dropped before the first iteration.
+  expect_equal(iterateSVs(hiddenInversion, scales = 50)$name, "Inv a")
+})
+
+test_that("with the default scale, nothing is dropped", {
+  sv <- iterateSVs(exampleNestedInversions)
+  expect_equal(sv$scale, c(0, 0))
+  expect_length(metadata(sv)$dropped, 0)
+})
+
+test_that("structural variants narrower than a scale are found at the lower scales", {
+  # Inversions of 91 and 291 bases.  At scale 1000, the range that remains is
+  # dropped: it is narrower.
+  sv <- iterateSVs(exampleNestedInversions, scales = c(0, 1000))
+  expect_equal(sv$name, c("Inv a", "Inv a"))
+  expect_equal(sv$scale, c(0, 0))
+  expect_equal(sv$iteration, 1:2)
+  expect_length(metadata(sv)$remaining, 0)
+  expect_equal(metadata(sv)$dropped$scale, 1000)
+  expect_equal(as.character(granges(metadata(sv)$dropped)), "chrA:100-590:+")
+})
+
+test_that("iterating at several scales follows its definition", {
+  # Definition: at each scale, coalesce, drop the ranges narrower than the
+  # scale on either genome, and iterate at scale 0 on the rest.
+  # as.character() omits the strand of objects that are entirely unstranded.
+  txt <- function(gr) {
+    if (length(gr) == 0) return(character(0))
+    paste0(seqnames(gr), ":", start(gr), "-", end(gr), ":", strand(gr))
+  }
+  describe <- function(sv)
+    paste(sv$scale, sv$iteration, txt(sv), txt(sv$query), sv$name)
+  reference <- function(gb, scales) {
+    found <- character(0)
+    for (scale in scales) {
+      gb <- coalesce_contigs(gb)
+      gb <- gb[!(width(gb) < scale | width(gb$query) < scale)]
+      sv <- iterateSVs(gb)
+      gb <- metadata(sv)$remaining
+      sv$scale <- rep(scale, length(sv))
+      found <- c(found, describe(sv))
+    }
+    list(found = found, remaining = txt(gb))
+  }
+  set.seed(1)
+  scales <- c(0, 20, 40, 60, 80, 200)
+  above0 <- 0
+  for (gb in loadSimulations(20)) {
+    # Simulated blocks all have the same width: narrow them at random.
+    w <- sample(c(10, 30, 50, 70, 90), length(gb), replace = TRUE)
+    gb <- resize(gb, w)
+    gb$query <- resize(gb$query, w)
+    sv  <- iterateSVs(gb, scales = scales)
+    ref <- reference(gb, scales)
+    expect_equal(describe(sv), ref$found)
+    expect_equal(txt(metadata(sv)$remaining), ref$remaining)
+    dropped <- metadata(sv)$dropped
+    expect_true(all(width(dropped) < dropped$scale | width(dropped$query) < dropped$scale))
+    above0 <- above0 + sum(sv$scale > 0)
+  }
+  # Structural variants are found at the scales above 0 too.
+  expect_gt(above0, 0)
+})
+
+test_that("the number of iterations is limited at each scale", {
+  expect_warning(sv <- iterateSVs(exampleNestedInversions, maxIterations = 1, scales = c(0, 50)),
+                 "1 iterations at scale 0")
+  # The search goes on at the next scale, even if nothing is dropped.
+  expect_equal(sv$scale, c(0, 50))
+  expect_equal(sv$iteration, c(1L, 1L))
+  expect_length(metadata(sv)$remaining, 1)
+})
+
+test_that("wrong scales are refused", {
+  for (scales in list(-1, c(10, 0), c(0, 0), NA_real_, "a", numeric(0)))
+    expect_error(iterateSVs(exampleInversion, scales = scales), "increasing order")
 })

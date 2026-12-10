@@ -252,6 +252,44 @@ of the structural variants of the first one, and can contain their blocks.  Here
 region of the second inversion on the _query_ genome spans block 8, which was
 moved between blocks 1 and 6, where that inversion has its breakpoint.
 
+## Iterating at several scales
+
+In alignments of real genomes, short ranges that match no pattern, such as
+alignments of repeats, stay between larger blocks.  The blocks then can not be
+coalesced, and the structural variants that they form with their neighbours
+are not found.  In the object below, an inversion is in two blocks (2 and 5),
+with two short alignments to other sequences between them:
+
+```{r scales_object}
+hidden <- permutationVectorToGBreaks(c(1, -3, 5, 6, -2, 4), qsplit = c(4, 1, 1))
+hidden[3:4]       <- resize(hidden[3:4], 20)
+hidden$query[3:4] <- resize(hidden$query[3:4], 20)
+hidden
+iterateSVs(hidden)[, c("type", "name")]
+```
+
+With several `scales`, `iterateSVs()` iterates at each scale in turn.  Before
+the iterations of a scale, it drops the ranges that remain and are narrower
+than the scale on either genome, and coalesces the rest.  The ranges are
+dropped only once the patterns have failed to explain them, so that the
+structural variants narrower than a scale are still found, at the lower
+scales:
+
+```{r scales}
+sv2 <- iterateSVs(hidden, scales = c(0, 50))
+sv2
+metadata(sv2)$dropped
+```
+
+The `scale` column gives the scale at which each structural variant was found,
+and the dropped ranges are kept in the metadata.  A dropped range is a range
+that the patterns did not explain: it can be an alignment of repeats, or the
+only trace of a rearrangement that no pattern describes.  Look at the
+remaining ranges of the default scale before choosing the scales, and at the
+dropped ranges afterwards.  Scales that increase in steps drop the shortest
+ranges first, and let the patterns explain the others before their turn
+comes.
+
 ## Looking at a structural variant
 
 The structural variants of the later iterations are found in objects from
@@ -280,6 +318,8 @@ from the inversion.
 
 - Colinear neighbours hide patterns: coalesce the object before calling
   `findSVs()`, or use `iterateSVs()`.
+- Ranges that match no pattern hide the structural variants of their
+  neighbours until they are dropped (see _Iterating at several scales_).
 - An inversion at the end of a sequence has only one flank: no pattern
   describes it, so it is not found.
 - The structural variants are one explanation of the order and orientation of

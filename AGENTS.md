@@ -611,8 +611,9 @@ repository; the numbers below are from that session.
   other ranges between the pieces on the _target_ genome (153 bases to
   10 kb) and 0, 2 and 2 ranges from elsewhere in their span on the _query_
   genome.
-- Prototype (`iterateSVsAtScales()`, a script sent to the user; not in the
-  package): when `iterateSVs()` has stopped, drop the remaining ranges that
+- Prototype (`iterateSVsAtScales()`, a script sent to the user; since
+  replaced by the `scales` argument of `iterateSVs()`, see below): when
+  `iterateSVs()` has stopped, drop the remaining ranges that
   are narrower than a scale on either genome, coalesce, iterate again, then
   raise the scale; each structural variant records the scale at which it was
   found.  With the scales 0, 250, 500, 1000, 2000, 4000 and 8000: 2,132
@@ -665,9 +666,35 @@ repository; the numbers below are from that session.
   places are on different sequences of one of the genomes, where the
   relative orientation of the flanks is arbitrary (contigs).
 
-Open questions put to the user: scales as an argument of `iterateSVs()`; the
-smaller range of an exchange as the moved one; `flagPairs()` restored as a
-report of the junctions that remain.
+Questions put to the user, who answered yes to the three: scales as an
+argument of `iterateSVs()`; the smaller range of an exchange as the moved
+one; `flagPairs()` restored as a report of the junctions that remain.  The
+user also asked for a name for the transpositions seen at both places whose
+name was `NA`, and for sanity checks on this alignment that the package data
+do not allow (the alignment must not be added to the package data).
+
+### Scales in `iterateSVs()` (2026-12-10)
+
+`iterateSVs(gb, tol, maxIterations, scales = 0)` replaces the prototype.
+
+- For each scale, in increasing order: drop the ranges that remain and are
+  narrower than the scale on either genome, coalesce, then alternate
+  `findSVs()` and `removeSVs()`.  `maxIterations` and the `iteration` column
+  count from 1 at each scale.
+- The `scale` column is always present (one structure for all calls), and
+  `metadata(x)$dropped` is one `GBreaks` object with a `scale` column, empty
+  when nothing was dropped.  `remaining` and `dropped` hold ranges of the
+  coalesced object, not the original alignments.
+- A scale that drops nothing after a search that ended without structural
+  variant is skipped, as the object did not change.  When `maxIterations`
+  stopped the search of a scale, the next scale goes on with it.
+- On the real alignment, `iterateSVs(gb, scales = c(0, 250, 500, 1000, 2000,
+  4000, 8000))` gives the structural variants and the remaining object of the
+  prototype (2,132 structural variants, 23 s), and the default call gives the
+  2,044 structural variants found before the change.
+- The tests compare with the definition (coalesce, drop, iterate at scale 0)
+  on simulated objects whose ranges are narrowed at random, because the
+  simulated blocks all have the same width.
 
 ### Deferred: regions between colinear flanks (2026-12-10)
 
