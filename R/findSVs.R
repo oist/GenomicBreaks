@@ -29,10 +29,11 @@
 #'   is moved over a single range (_target_ `X A B Y`, _query_ `X B A Y`),
 #'   either of them can be seen as moved: the smaller one is reported.  When
 #'   they have the same size, the structural variant covers both, and is named
-#'   `Tra B A`.  When the flanks of the two places where the moved
-#'   range is seen are on opposite strands, its orientation relative to its
-#'   flanks is undetermined: the structural variant is on the `*` strand, and
-#'   its name is `NA`.
+#'   `Tra B A`.  When the flanks of the two places where the moved range is
+#'   seen are on opposite strands, the moved range has the orientation of its
+#'   flanks at one place and the opposite one at the other: the structural
+#'   variant is named `Tra Aa`, and is on the `*` strand (see the section
+#'   _Transpositions_).
 #'
 #' `removeSVs()` removes the rearranged ranges of the structural variants found
 #' by `findSVs()`, and coalesces the ranges that become colinear, which can
@@ -108,6 +109,19 @@
 #' reported, as one structural variant (`Tra B A`) when they are neighbours
 #' on both genomes.
 #'
+#' The name of a transposition compares the strand of the moved range with
+#' the strand of its flanks: `Tra A` when they are the same, `Tra a` when the
+#' moved range is inverted.  When both places are seen, the flanks of the
+#' payload region and the flanks of the site can be on opposite strands: the
+#' moved range then reads `A` at one place and `a` at the other, and the
+#' transposition is named `Tra Aa`.  This happens when another rearrangement
+#' inverted one of the two places, and whenever the two places are on
+#' different sequences that are aligned in opposite orientations.  As the
+#' orientation of a sequence such as a contig is arbitrary, the names of the
+#' transpositions between sequences (`Tra A`, `Tra a` or `Tra Aa`) tell
+#' nothing on the orientation of the move, unless the sequences were
+#' oriented.
+#'
 #' @section Limitations:
 #' - Colinear neighbours hide the patterns that they are part of: coalesce
 #'   them first with [`coalesce_contigs()`], as `iterateSVs()` does.
@@ -127,7 +141,8 @@
 #' ranges on the `*` strand are considered adjacent in either direction.  When
 #' the moved range or its flanks are on the `*` strand, the name of the
 #' structural variant is `NA`, as the orientation of the moved range relative
-#' to its flanks is unknown.  When orientation is unknown, moving one range
+#' to its flanks is unknown: this is the only case where a structural variant
+#' has no name.  When orientation is unknown, moving one range
 #' over a segment can not be told apart from moving the segment over the
 #' range, so that more ranges are found to be moved: for instance, with the
 #' _target_ genome `X Y U A V` and the _query_ genome `X A Y U V`, `Y` and `U`
@@ -467,18 +482,26 @@ transpositionSVs <- function(gb, tol) {
   # The strand of the flanks: transpositionPlaces() requires the two flanks of
   # a payload region, and the two of a site, to be on the same strand.  When
   # the flanks of the payload region and of the site are on opposite strands,
-  # the orientation of the moved range relative to its flanks is undetermined.
+  # the moved range has the orientation of its flanks at one place and the
+  # opposite one at the other: the strand of the flanks is undetermined, and
+  # the structural variant is named `Tra Aa`.
   sPayload <- st[u]
   sSite    <- st[x]
+  opposite <- (sPayload == "+" & sSite == "-") | (sPayload == "-" & sSite == "+")
+  opposite <- opposite %in% TRUE     # FALSE when one of the places is not seen
   flanks   <- ifelse(is.na(u), sSite, ifelse(is.na(x) | sPayload == sSite, sPayload, "*"))
   # Structural variants are described by their first moved range.
-  first  <- A[! duplicated(variant)]
-  last   <- A[! duplicated(variant, fromLast = TRUE)]
-  flanks <- flanks[! duplicated(variant)]
-  moved  <- st[first]
-  name   <- ifelse(first != last, "Tra B A",
-                   ifelse(flanks == "*" | moved == "*", NA_character_,
-                          ifelse(flanks == moved, "Tra A", "Tra a")))
+  first    <- A[! duplicated(variant)]
+  last     <- A[! duplicated(variant, fromLast = TRUE)]
+  flanks   <- flanks[! duplicated(variant)]
+  opposite <- opposite[! duplicated(variant)]
+  moved    <- st[first]
+  # No name when the moved range or its flanks are on the `*` strand.
+  name <- ifelse(first != last, "Tra B A",
+          ifelse(moved == "*",  NA_character_,
+          ifelse(opposite,      "Tra Aa",
+          ifelse(flanks == "*", NA_character_,
+          ifelse(flanks == moved, "Tra A", "Tra a")))))
   svTable(first = first, last = last, strand = flanks, type = rep("Tra", nVariants),
           name = as.character(name),
           tfrom = tJunctions$from, tto = tJunctions$to,

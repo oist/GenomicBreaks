@@ -10,7 +10,9 @@
    can be on each genome (`tbreaks` and `qbreaks`, of width zero when two
    ranges are adjacent).  Of two exchanged ranges, either of which can be
    seen as moved over the other, the smaller one is reported; two exchanged
-   neighbours of the same size are one structural variant (`Tra B A`).
+   neighbours of the same size are one structural variant (`Tra B A`).  A
+   moved range seen at two places whose flanks are on opposite strands is
+   named `Tra Aa`: it has the orientation of its flanks at one place only.
    `removeSVs()` removes the rearranged
    ranges of the structural variants and coalesces the rest, and
    `iterateSVs()` repeats both steps until none is found, which reveals the

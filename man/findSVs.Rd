@@ -93,10 +93,11 @@ range is also inverted (see the section \emph{Transpositions}).  When a range
 is moved over a single range (\emph{target} \verb{X A B Y}, \emph{query} \verb{X B A Y}),
 either of them can be seen as moved: the smaller one is reported.  When
 they have the same size, the structural variant covers both, and is named
-\verb{Tra B A}.  When the flanks of the two places where the moved
-range is seen are on opposite strands, its orientation relative to its
-flanks is undetermined: the structural variant is on the \code{*} strand, and
-its name is \code{NA}.
+\verb{Tra B A}.  When the flanks of the two places where the moved range is
+seen are on opposite strands, the moved range has the orientation of its
+flanks at one place and the opposite one at the other: the structural
+variant is named \verb{Tra Aa}, and is on the \code{*} strand (see the section
+\emph{Transpositions}).
 }
 
 \code{removeSVs()} removes the rearranged ranges of the structural variants found
@@ -178,6 +179,19 @@ widths on the two genomes; the larger one is colinear with its flanks once
 the smaller one is removed.  Exchanged ranges of the same size are both
 reported, as one structural variant (\verb{Tra B A}) when they are neighbours
 on both genomes.
+
+The name of a transposition compares the strand of the moved range with
+the strand of its flanks: \verb{Tra A} when they are the same, \verb{Tra a} when the
+moved range is inverted.  When both places are seen, the flanks of the
+payload region and the flanks of the site can be on opposite strands: the
+moved range then reads \code{A} at one place and \code{a} at the other, and the
+transposition is named \verb{Tra Aa}.  This happens when another rearrangement
+inverted one of the two places, and whenever the two places are on
+different sequences that are aligned in opposite orientations.  As the
+orientation of a sequence such as a contig is arbitrary, the names of the
+transpositions between sequences (\verb{Tra A}, \verb{Tra a} or \verb{Tra Aa}) tell
+nothing on the orientation of the move, unless the sequences were
+oriented.
 }
 
 \section{Limitations}{
@@ -204,7 +218,8 @@ Inversions never involve ranges on the \code{*} strand.  Transpositions can:
 ranges on the \code{*} strand are considered adjacent in either direction.  When
 the moved range or its flanks are on the \code{*} strand, the name of the
 structural variant is \code{NA}, as the orientation of the moved range relative
-to its flanks is unknown.  When orientation is unknown, moving one range
+to its flanks is unknown: this is the only case where a structural variant
+has no name.  When orientation is unknown, moving one range
 over a segment can not be told apart from moving the segment over the
 range, so that more ranges are found to be moved: for instance, with the
 \emph{target} genome \verb{X Y U A V} and the \emph{query} genome \verb{X A Y U V}, \code{Y} and \code{U}

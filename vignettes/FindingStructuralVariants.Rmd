@@ -90,13 +90,13 @@ findSVs(reverse(exampleInversion, query = TRUE))
 
 ## Types of structural variants
 
-| Type  | Names                       | Structural variant                                              | Rearrangements |
-|-------|-----------------------------|-----------------------------------------------------------------|----------------|
-| `Inv` | `Inv a`                     | Inversion of one block                                          | 1              |
-| `Twi` | `Twi a b`                   | Two neighbouring inversions that share a breakpoint             | 2              |
-| `Dbl` | `Dbl b c A`, `Dbl C a b`    | Two overlapping inversions                                      | 2              |
-| `Tpl` | 26 names                    | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
-| `Tra` | `Tra A`, `Tra a`, `Tra B A` | Transposition of one block, inverted or not                     | 1              |
+| Type  | Names                                 | Structural variant                                              | Rearrangements |
+|-------|---------------------------------------|-----------------------------------------------------------------|----------------|
+| `Inv` | `Inv a`                               | Inversion of one block                                          | 1              |
+| `Twi` | `Twi a b`                             | Two neighbouring inversions that share a breakpoint             | 2              |
+| `Dbl` | `Dbl b c A`, `Dbl C a b`              | Two overlapping inversions                                      | 2              |
+| `Tpl` | 26 names                              | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
+| `Tra` | `Tra A`, `Tra a`, `Tra Aa`, `Tra B A` | Transposition of one block (see _Transpositions_ below)         | 1              |
 
 The last column gives the smallest number of rearrangements (inversions or
 transpositions) that produce the pattern.  For example, inverting `A B` in `X A B C Y` gives
@@ -136,6 +136,29 @@ was inverted, its name is `Tra a`:
 ```{r translocationInverted}
 findSVs(exampleTranslocation2)[, c("type", "name")]
 ```
+
+When both places are seen, the moved block is compared with two pairs of
+flanks.  In the object below, block 4 is between blocks 3 and 5 on the
+_target_ genome, and between blocks 2 and 1 on the _query_ genome.  Blocks 3
+and 5 are on the plus strand like block 4, but blocks 1 and 2 are on the
+minus strand: the moved block has the orientation of its flanks at one place
+(`A`), and the opposite orientation at the other (`a`).  Such a transposition
+is named `Tra Aa`, and is on the `*` strand, as its flanks have no common
+strand:
+
+```{r translocationOpposite}
+opposite <- permutationVectorToGBreaks(c(-3, -1, 4, 2, 5))
+opposite
+plotApairOfChrs(opposite, main = "A transposition between places in opposite orientations")
+findSVs(opposite)[, c("type", "name")]
+```
+
+Here, another rearrangement inverted one of the two places.  The same name is
+given when the two places are on different sequences that are aligned in
+opposite orientations.  As the orientation of a contig or a scaffold is
+arbitrary, the names of the transpositions between sequences (`Tra A`,
+`Tra a` or `Tra Aa`) tell nothing on the orientation of the move, unless the
+sequences were oriented.
 
 A block moved over a single block exchanges their places: _target_ `X A B Y`,
 _query_ `X B A Y`.  Either block can be seen as the one that moved.  When they
@@ -371,9 +394,9 @@ from the inversion.
   smaller block, the larger one alone is seen as moved, and is reported: read
   the wide transpositions with care.
 - When the flanks of the two places where a moved block is seen are on
-  opposite strands, another rearrangement inverted one of them, and whether the
-  moved block was inverted is unknown: the structural variant is on the `*`
-  strand, and its name is `NA`.
+  opposite strands (`Tra Aa`), whether the moved block was inverted is
+  unknown.  For the transpositions between sequences of unknown orientation,
+  it is unknown whatever the name.
 - Blocks on the `*` strand (unknown orientation) never take part in inversions.
   Their treatment in transpositions is experimental.
 

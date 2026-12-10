@@ -226,13 +226,34 @@ test_that("the names of transpositions are relative to the flanks", {
   expect_equal(sv(c(1, 3, 4, -2, 5))$name, "Tra a")
   expect_equal(sv(c(1, 3, 4, -2, 5), otherReading)$name, "Tra a")
   # Flanks on opposite strands at the payload region (U V, plus strand) and
-  # at the site (X Y, minus strand): target X Y U A V, query Y A X U V.
+  # at the site (X Y, minus strand): target X Y U A V, query Y A X U V.  The
+  # moved range has the orientation of the flanks of one place only.
   for (reading in list(identity, otherReading, \(gb) swap(gb, sort = TRUE))) {
     x <- sv(c(-3, -1, 4, 2, 5), reading)
     expect_equal(as.character(x$type), "Tra")
     expect_equal(as.character(strand(x)), "*")
-    expect_true(is.na(x$name))
+    expect_equal(x$name, "Tra Aa")
+    # The same with the moved range on the other strand
+    x <- sv(c(-3, -1, 4, -2, 5), reading)
+    expect_equal(as.character(strand(x)), "*")
+    expect_equal(x$name, "Tra Aa")
   }
+})
+
+test_that("only unstranded ranges give transpositions without name", {
+  # Target X Y U A V, query Y A X U V: flanks on opposite strands
+  gb <- permutationVectorToGBreaks(c(-3, -1, 4, 2, 5))
+  expect_equal(findSVs(gb)$name, "Tra Aa")
+  # Unstranded moved range
+  g <- gb; strand(g)[4] <- "*"
+  expect_true(is.na(findSVs(g)$name[start(findSVs(g)$index) == 4]))
+  # Stranded objects have no structural variant without name.
+  expect_false(anyNA(findSVs(sims)$name))
+  expect_false(anyNA(findSVs(all30)$name))
+  expect_gt(sum(findSVs(sims)$name == "Tra Aa"), 5)
+  # The names of transpositions are the same when the genomes are swapped.
+  tra <- function(gb) { sv <- findSVs(gb); sort(sv$name[sv$type == "Tra"]) }
+  expect_equal(tra(swap(sims, sort = TRUE)), tra(sims))
 })
 
 test_that("swapping the genomes swaps the structural variants", {

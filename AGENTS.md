@@ -476,8 +476,11 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   The prototype counted these twice.
 - A moved range seen at both places, with the flanks of its payload region
   and of its site on opposite strands (another rearrangement inverted one
-  of the two contexts): the orientation of the move is undetermined, so the
-  structural variant is on the `*` strand and its name is `NA`.  Taking one of the two
+  of the two contexts, or the places are on sequences aligned in opposite
+  orientations): the orientation of the move is undetermined, so the
+  structural variant is on the `*` strand; it is named `Tra Aa` (it was `NA`
+  until 2026-12-10, see "Name of the transpositions between opposite
+  strands" below).  Taking one of the two
   contexts made the results depend on which genome is the _target_.
 - `removeSVs(gb, sv, tol)` checks that `sv` comes from `findSVs(gb)` (an
   `index` column whose positions match the starts of the structural
@@ -756,6 +759,31 @@ the moved range.
   swapping the genomes, exchanged ranges apart on one genome, chains, the
   size as the sum of both widths, and a brute-force version of the rule on
   the coalesced simulations (31 larger ranges not reported, 10 `Tra B A`).
+
+### Name of the transpositions between opposite strands (2026-12-10)
+
+The user asked why some names were `NA`, then asked for a name for this
+class and for its explanation in the documentation.
+
+- The class: transpositions seen at both places, with stranded flanks, on
+  opposite strands at the payload region and at the site.  Read with the
+  flanks of one place, the moved range is `A`; with those of the other, `a`.
+  Name: `Tra Aa`, on the `*` strand as before.  A name with the two readings
+  in a fixed order (payload region, then site) would change when the genomes
+  are swapped.
+- `NA` remains only when the moved range or its flanks are on the `*`
+  strand: stranded objects give no structural variant without name (tested
+  on the simulations).
+- In the alignment explored above, 364 of the 1,864 `Tra` of the default
+  call are `Tra Aa`; for 353 of them the two places are on different
+  sequences of one of the genomes.  Documented: for a transposition between
+  sequences, the three relative orientations that the name compares depend
+  on how the sequences were oriented at assembly, so `Tra A`, `Tra a` and
+  `Tra Aa` tell nothing on the move unless the sequences were oriented.
+- Documented in `?findSVs` (Details, section _Transpositions_, section
+  _Unstranded ranges_), in the vignette _Finding structural variants_ (types
+  table, _Transpositions_ with an example and a plot, _Limitations_) and in
+  NEWS.
 
 ### Scales in `iterateSVs()` (2026-12-10)
 
