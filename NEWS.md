@@ -11,6 +11,8 @@
    ranges are adjacent).  Of two exchanged ranges, either of which can be
    seen as moved over the other, the smaller one is reported; two exchanged
    neighbours of the same size are one structural variant (`Tra B A`).  A
+   moved range that is larger than the ranges between its two places is not
+   reported.  A
    moved range seen at two places whose flanks are on opposite strands is
    named `Tra Aa`: it has the orientation of its flanks at one place only.
    `removeSVs()` removes the rearranged

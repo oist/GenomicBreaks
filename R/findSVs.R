@@ -109,6 +109,16 @@
 #' reported, as one structural variant (`Tra B A`) when they are neighbours
 #' on both genomes.
 #'
+#' More generally, moving `A` from one place to the other and moving the
+#' ranges that lie between its two places the other way explain the same
+#' difference.  A moved range that is larger than the ranges between its two
+#' places is therefore not reported: which of them moved is in doubt.  It
+#' remains in the object, where it can become colinear with its flanks, or
+#' be exchanged with a single range, once the ranges between its places are
+#' removed.  The ranges between the two places are known on the _target_
+#' genome when the site is on the sequence of `A`, and on the _query_ genome
+#' when the flanks of the payload region are on the _query_ sequence of `A`.
+#'
 #' The name of a transposition compares the strand of the moved range with
 #' the strand of its flanks: `Tra A` when they are the same, `Tra a` when the
 #' moved range is inverted.  When both places are seen, the flanks of the
@@ -131,10 +141,10 @@
 #' - The structural variants found in one call can overlap.  `removeSVs()`
 #'   removes all their rearranged ranges.
 #' - A transposition tells that a range and its flanks are in different
-#'   orders on the two genomes, not which of them moved.  The smaller of two
-#'   exchanged ranges is reported, but when other differences hide both places
-#'   of the smaller range, the larger one alone is seen as moved, and is
-#'   reported: read the wide transpositions with care.
+#'   orders on the two genomes, not which of them moved.  A moved range is
+#'   compared with the ranges between its two places only when both places
+#'   are seen on one sequence: the others are reported whatever their size.
+#'   Read the wide transpositions with care.
 #'
 #' @section Unstranded ranges (experimental):
 #' Inversions never involve ranges on the `*` strand.  Transpositions can:
@@ -420,6 +430,48 @@ largerOfExchanged <- function(gb, A, u, x) {
   larger
 }
 
+# Moved ranges that are larger than the ranges between their two places.
+# Moving a range from one place to the other and moving the ranges that lie
+# between the two places the other way explain the same difference between
+# the genomes; when the range is the larger of the two, calling it the moved
+# one is doubtful, and it is not reported.  With one range between the two
+# places, this is the rule on exchanged ranges (see largerOfExchanged()).
+# The ranges between the two places are known:
+#  - on the target genome when the site `X Y` is seen on the sequence of the
+#    moved range `A`: the ranges from `Y` to the one before `A`, or from the
+#    one after `A` to `X`;
+#  - on the query genome when the payload region `U A V` is seen and `U V`
+#    are on the query sequence of `A`: the ranges between `A` and the
+#    junction `U|V`, in query order.
+# Returns, for each moved range, whether it is larger than the ranges between
+# its two places on one genome at least.  The size of a range is its width on
+# both genomes, so that the answer is the same when the genomes are swapped.
+
+largerThanCrossed <- function(gb, A, u, x) {
+  size  <- as.numeric(width(gb)) + as.numeric(width(gb$query))
+  tseq  <- as.character(decode(seqnames(gb)))
+  qseq  <- as.character(decode(seqnames(gb$query)))
+  # Sum of the sizes of the ranges at positions from..to of an order
+  sums  <- function(cum, from, to) cum[to + 1L] - cum[from]
+  # On the target genome
+  onTarget <- (tseq[x] == tseq[A]) %in% TRUE
+  from     <- ifelse(x < A, x + 1L, A + 1L)
+  to       <- ifelse(x < A, A - 1L, x)
+  crossedT <- ifelse(onTarget, sums(c(0, cumsum(size)), from, to), NA)
+  # On the query genome, where the ranges of one sequence have consecutive
+  # ranks
+  qrank   <- rank(unstrand(zeroWidthAsPoints(gb$query)), ties.method = "first")
+  onQuery <- (qseq[u] == qseq[A]) %in% TRUE
+  rankU   <- qrank[u]
+  rankV   <- qrank[u + 2L]
+  rankA   <- qrank[A]
+  before  <- rankA < pmin(rankU, rankV)
+  from    <- ifelse(before, rankA + 1L,          pmax(rankU, rankV))
+  to      <- ifelse(before, pmin(rankU, rankV),  rankA - 1L)
+  crossedQ <- ifelse(onQuery, sums(c(0, cumsum(size[order(qrank)])), from, to), NA)
+  (size[A] > crossedT) %in% TRUE | (size[A] > crossedQ) %in% TRUE
+}
+
 # Structural variants of the transpositions found by transpositionPlaces(): one
 # per moved
 # range `A`, seen at its payload region `U A V`, at its site `X Y`, or at both.
@@ -441,11 +493,13 @@ transpositionSVs <- function(gb, tol) {
   if (length(A) == 0) return(svTable())
   u <- U[match(A, tr$payload[U])]  # NA when the payload region is not seen
   x <- X[match(A, tr$site[X])]     # NA when the site is not seen
-  # Of two exchanged ranges, the smaller one is the moved range.
-  larger <- largerOfExchanged(gb, A, u, x)
+  # Of two exchanged ranges, the smaller one is the moved range.  A range
+  # that is larger than the ranges between its two places is not reported.
+  larger <- largerOfExchanged(gb, A, u, x) | largerThanCrossed(gb, A, u, x)
   A <- A[!larger]
   u <- u[!larger]
   x <- x[!larger]
+  if (length(A) == 0) return(svTable())
   st    <- as.character(decode(strand(gb)))
   tseq  <- as.character(decode(seqnames(gb)))
   qnext <- precedeZW(gb$query, ignore.strand = TRUE)

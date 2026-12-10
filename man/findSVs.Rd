@@ -180,6 +180,16 @@ the smaller one is removed.  Exchanged ranges of the same size are both
 reported, as one structural variant (\verb{Tra B A}) when they are neighbours
 on both genomes.
 
+More generally, moving \code{A} from one place to the other and moving the
+ranges that lie between its two places the other way explain the same
+difference.  A moved range that is larger than the ranges between its two
+places is therefore not reported: which of them moved is in doubt.  It
+remains in the object, where it can become colinear with its flanks, or
+be exchanged with a single range, once the ranges between its places are
+removed.  The ranges between the two places are known on the \emph{target}
+genome when the site is on the sequence of \code{A}, and on the \emph{query} genome
+when the flanks of the payload region are on the \emph{query} sequence of \code{A}.
+
 The name of a transposition compares the strand of the moved range with
 the strand of its flanks: \verb{Tra A} when they are the same, \verb{Tra a} when the
 moved range is inverted.  When both places are seen, the flanks of the
@@ -205,10 +215,10 @@ the junctions that remain after \code{iterateSVs()}.
 \item The structural variants found in one call can overlap.  \code{removeSVs()}
 removes all their rearranged ranges.
 \item A transposition tells that a range and its flanks are in different
-orders on the two genomes, not which of them moved.  The smaller of two
-exchanged ranges is reported, but when other differences hide both places
-of the smaller range, the larger one alone is seen as moved, and is
-reported: read the wide transpositions with care.
+orders on the two genomes, not which of them moved.  A moved range is
+compared with the ranges between its two places only when both places
+are seen on one sequence: the others are reported whatever their size.
+Read the wide transpositions with care.
 }
 }
 

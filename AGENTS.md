@@ -768,6 +768,28 @@ the moved range.
   swapping the genomes, exchanged ranges apart on one genome, chains, the
   size as the sum of both widths, and a brute-force version of the rule on
   the coalesced simulations (31 larger ranges not reported, 10 `Tra B A`).
+- Follow-up, the same day.  Asked whether to hold back a moved range in
+  such cases, the user answered: "Transpositions larger than transposons are
+  suspicious but interesting.  But in doubt, I prefer be conservative."
+  `largerThanCrossed()` (`R/findSVs.R`) therefore generalises the rule: a
+  moved range that is larger than the ranges between its two places is not
+  reported, whether or not other structural variants are found among them.
+  The ranges between the places are those between the site and the moved
+  range on the _target_ genome (site on the same sequence), and those
+  between the moved range and the junction `U|V` on the _query_ genome
+  (payload region on the same _query_ sequence); one genome is enough.  With
+  one range between the places this is the rule on exchanged ranges, which
+  is kept because it also covers exchanged ranges that have other ranges
+  between them on the other genome.  Effect on the alignment: default call,
+  1,999 structural variants before and 1,988 after, 426 and 452 remaining
+  ranges; with the seven scales, 2,084 and 2,075 (147 and 150 inversions),
+  52 and 51 remaining ranges; no `Tra` of 100 kb or more is left (the widest
+  is 82 kb), and the five inversions of 100 kb or more are unchanged.  The
+  14-kb range of the example above is now the reported one, and three
+  ranges that were reported as moved and inverted (`Tra a`) are found as
+  inversions once the short ranges next to them are removed.  A `Tra` seen
+  at one place, or with places on different sequences, can not be compared
+  and is still reported: 39 `Tra` of 10 kb or more remain.
 
 ### Name of the transpositions between opposite strands (2026-12-10)
 

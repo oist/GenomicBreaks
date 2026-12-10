@@ -297,12 +297,70 @@ test_that("the transpositions are the moved ranges of the payload regions and si
     partners <- partners[vapply(partners, \(b) a %in% flanksOf(b), TRUE)]
     any(size[partners] < size[a])
   }, TRUE)
+  # A moved range that is larger than the ranges between its two places is
+  # not reported either.  The ranges between the two places are those between
+  # the site and the moved range on the target genome, and those between the
+  # moved range and the junction of the flanks of its payload region on the
+  # query genome.
+  tseq <- as.character(seqnames(sims))
+  qseq <- as.character(seqnames(sims$query))
+  byQuery <- order(qseq, start(sims$query))
+  qpos <- integer(length(sims))
+  qpos[byQuery] <- seq_along(sims)
+  crossed <- vapply(moved, \(a) {
+    x <- which(tp$site %in% a)
+    u <- which(tp$payload %in% a)
+    onTarget <- onQuery <- FALSE
+    if (length(x) == 1 && tseq[x] == tseq[a]) {
+      between  <- if (x < a) (x + 1):(a - 1) else (a + 1):x
+      onTarget <- size[a] > sum(size[between])
+    }
+    if (length(u) == 1 && qseq[u] == qseq[a]) {
+      junction <- sort(qpos[c(u, u + 2)])
+      between  <- if (qpos[a] < junction[1]) byQuery[(qpos[a] + 1):junction[1]]
+                  else                       byQuery[junction[2]:(qpos[a] - 1)]
+      onQuery  <- size[a] > sum(size[between])
+    }
+    onTarget || onQuery
+  }, TRUE)
   # A swap of two neighbours of the same size is one structural variant that
   # covers two moved ranges.
-  expect_equal(unlist(as(sv$index[sv$type == "Tra"], "IntegerList")), moved[!larger])
+  expect_equal(unlist(as(sv$index[sv$type == "Tra"], "IntegerList")), moved[!(larger | crossed)])
   # The test is not void.
   expect_gt(sum(larger), 10)
+  expect_gt(sum(crossed & !larger), 0)
   expect_gt(sum(sv$name %in% "Tra B A"), 5)
+})
+
+test_that("a moved range larger than the ranges between its two places is not reported", {
+  # Target X Y s A t W, query X A Y W; s and t are alone on other query
+  # sequences.  A is seen at its site X Y only, and Y at no place: its query
+  # neighbours A and W are apart on the target genome.
+  object <- function(wA) {
+    GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:200-289:+", "chrA:300-329:+",
+                               paste0("chrA:400-", 399 + wA, ":+"), "chrA:800-829:+", "chrA:900-989:+")),
+            query  = GRanges(c("chrB:100-189",   paste0("chrB:", 300 + wA, "-", 389 + wA), "chrC:100-129",
+                               paste0("chrB:200-", 199 + wA), "chrD:100-129", paste0("chrB:", 400 + wA, "-", 489 + wA))))
+  }
+  # A (90 bases) is smaller than Y and s together (120 bases): it is reported.
+  sv <- findSVs(object(90))
+  expect_equal(as.character(granges(sv)), "chrA:400-489:+")
+  expect_equal(sv$name, "Tra A")
+  # A (300 bases) is larger: it is not, on either genome.
+  wide <- object(300)
+  expect_length(findSVs(wide), 0)
+  expect_length(findSVs(swap(wide, sort = TRUE)), 0)
+  expect_length(metadata(iterateSVs(wide))$remaining, 6)
+  # Without s and t, Y and A are exchanged, and Y is the smaller one.
+  sv <- findSVs(wide[-c(3, 5)])
+  expect_equal(as.character(granges(sv)), "chrA:200-289:+")
+  expect_equal(sv$name, "Tra A")
+  # The same once a scale has dropped s and t.
+  sv <- iterateSVs(wide, scales = c(0, 50))
+  moved <- sv[sv$type == "Tra"]
+  expect_equal(as.character(granges(moved)), "chrA:200-289:+")
+  expect_equal(moved$scale, 50)
+  expect_length(metadata(sv)$remaining, 1)
 })
 
 test_that("the strand of the query ranges is ignored", {

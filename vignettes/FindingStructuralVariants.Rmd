@@ -184,6 +184,12 @@ uneven
 findSVs(uneven)[, c("type", "name")]
 ```
 
+For the same reason, a moved block that is larger than the blocks between its
+two places is not reported: moving these blocks the other way explains the
+same difference, and which of them moved is in doubt.  The block remains in
+the object, and can become colinear with its flanks once the blocks between
+its places are removed.
+
 ## Breakpoint regions
 
 A breakpoint is a junction between two blocks that are neighbours on one genome
@@ -389,10 +395,10 @@ from the inversion.
   the most parsimonious one.  Structural variants found in the same iteration
   can overlap; `removeSVs()` removes all their blocks.
 - A transposition tells that a block and its flanks are in different orders
-  on the two genomes, not which of them moved.  The smaller of two exchanged
-  blocks is reported, but when other differences hide both places of the
-  smaller block, the larger one alone is seen as moved, and is reported: read
-  the wide transpositions with care.
+  on the two genomes, not which of them moved.  A moved block is compared
+  with the blocks between its two places only when both places are seen on
+  one sequence: the others are reported whatever their size.  Read the wide
+  transpositions with care.
 - When the flanks of the two places where a moved block is seen are on
   opposite strands (`Tra Aa`), whether the moved block was inverted is
   unknown.  For the transpositions between sequences of unknown orientation,
