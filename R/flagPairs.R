@@ -31,7 +31,7 @@ classifyPairs <- function(gb, tol = Inf) {
   minus <- nameAs("-")
   # The name of the pair: the same in both readings, or the colinear one
   name <- rep(NA_character_, length(plus))
-  same <- plus %in% minus
+  same <- (plus == minus) %in% TRUE
   name[same] <- plus[same]
   colinearAsPlus  <- classOf[plus]  %in% "Col"
   colinearAsMinus <- classOf[minus] %in% "Col"

@@ -216,7 +216,8 @@ bruteGapRows <- function(df, i, j) {
   stopifnot(df$seq[i] == df$seq[j])
   if (df$start[j] < df$start[i]) { tmp <- i; i <- j; j <- tmp }
   stopifnot(df$end[i] < df$start[j])
-  paste0(df$seq[i], ":", df$end[i] + 1, "-", df$start[j] - 1)
+  # Integer arithmetic: paste0() writes the number 500000 as "5e+05".
+  paste0(df$seq[i], ":", df$end[i] + 1L, "-", df$start[j] - 1L)
 }
 bruteGap <- function(a, b) bruteGapRows(rbind(asTable(a), asTable(b)), 1, 2)
 

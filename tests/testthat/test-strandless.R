@@ -113,4 +113,32 @@ test_that("flagPairs() leaves undetermined pairs as NA", {
   expect_equal(levels(p$pairs), c("Col", "Inv", "Flp", "Scr", "Bnd"))
   expect_equal(as.character(p$pairs), c(NA, "Bnd"))
   expect_equal(p$pairsPattern, c(NA_character_, NA_character_))
+  # Whatever the other pairs of the object: here a pair of stranded ranges
+  # has the name that the first pair has when its unstranded range is read on
+  # the plus strand ("Y X").  Found on a real alignment where one range in
+  # ten was unstranded: the two readings were compared as sets.
+  other <- GBreaks(target = GRanges(c("chrC:100-190:+", "chrC:200-290:+")),
+                   query  = GRanges(c("chrD:200-290",   "chrD:100-190")))
+  both <- suppressWarnings(c(gb, other))
+  p <- flagPairs(both, details = TRUE)
+  expect_equal(as.character(p$pairs), c(NA, "Bnd", "Flp", "Bnd"))
+  expect_equal(p$pairsPattern, c(NA, NA, "Y X", NA))
+})
+
+test_that("the classes of pairs with unstranded ranges are those of the help page", {
+  # Col when adjacent in an order compatible with colinearity, Scr when not
+  # adjacent, NA otherwise; never Inv or Flp.  All signed permutations of 4
+  # ranges, with ranges unstranded at random.
+  set.seed(1)
+  gb <- concatenatePatterns(allSignedPermutations(4))
+  stranded <- as.character(flagPairs(gb)$pairs)
+  unstrandedRange <- sample(c(TRUE, FALSE), length(gb), replace = TRUE, prob = c(0.2, 0.8))
+  strand(gb)[unstrandedRange] <- "*"
+  classes <- as.character(flagPairs(gb)$pairs)
+  withUnstranded <- unstrandedRange | c(unstrandedRange[-1], FALSE)
+  expect_true(all(classes[withUnstranded] %in% c("Col", "Scr", "Bnd", NA)))
+  expect_gt(sum(is.na(classes[withUnstranded])), 50)
+  # The other pairs keep their class, and adjacency does not depend on strand.
+  expect_equal(classes[!withUnstranded], stranded[!withUnstranded])
+  expect_equal(classes %in% c("Scr", "Bnd"), stranded %in% c("Scr", "Bnd"))
 })
