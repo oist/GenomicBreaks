@@ -183,6 +183,9 @@
 #' @section Limitations:
 #' - Colinear neighbours hide the patterns that they are part of: coalesce
 #'   them first with [`coalesce_contigs()`], as `iterateSVs()` does.
+#' - The windows whose pattern is not in the list are not found.
+#'   [`findWindows()`] reports the windows of an object whatever their
+#'   pattern.
 #' - Inversions next to the end of a sequence are not found: as one of their
 #'   flanks is missing, no pattern describes them.  [`flagPairs()`] classifies
 #'   the junctions that remain after `iterateSVs()`.
@@ -214,7 +217,8 @@
 #'        genomes, and the ranges that must be adjacent in a payload region
 #'        or at a site (see the section _Transpositions_).  `removeSVs()` and
 #'        `iterateSVs()` also pass it to [`coalesce_contigs()`].
-#' @param sv The structural variants found in `gb` by `findSVs()`.
+#' @param sv The structural variants found in `gb` by `findSVs()`, or the
+#'        windows found in `gb` by [`findWindows()`].
 #' @param maxIterations Maximal number of iterations at each scale.  A warning
 #'        is issued when more structural variants remain to be found after the
 #'        last one.

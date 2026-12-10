@@ -1040,6 +1040,90 @@ which keeps track of their breakpoint regions.
   a width of zero; median width 1,690 (_target_) and 3,674 (_query_).
   Unexplained ranges cover 165,034 bases of the _target_ genome.
 
+### Bottom-up: the windows of an object, whatever their pattern (2026-12-10)
+
+Input from the user (2026-12-10): a bottom-up approach, possibly on a larger
+dataset or through the `nf_GenomicBreaks` pipeline, where the patterns that
+are not on the generated list but are more frequent than expected by chance
+are reported.
+
+- `findWindows(gb, maxCentral = 8, tol = Inf)` (`R/findWindows.R`,
+  experimental) reports the windows of consecutive ranges that are one block
+  on both genomes, have colinear flanks (the window reads `X ... Y`, or
+  `y ... x` on the minus strand), hold no colinear neighbours and contain no
+  smaller window with these properties.  No list is involved.  Output: a
+  `GBreaks` object like that of `findSVs()` before the resolution of the
+  composite inversions (span of the central ranges, strand of the flanks,
+  `score`, all the junctions in `tbreaks` and `qbreaks`, `index`), with the
+  `pattern` (flanks included, read in the direction of the flanks) and the
+  `name` of the pattern in `structuralVariantPatterns()`, or `NA`.
+- These windows are the irreducible conserved intervals of the two
+  arrangements: two of them are disjoint or share a flank.  A window that
+  contains another one is found after `removeSVs(gb, windows)`, which works
+  because the output has the `index` and the ranges that `removeSVs()`
+  checks.
+- Code: `windowTable()` takes the names of the windows of all widths, and of
+  the pairs, from one call to `windowPatterns()`; a window is kept when no
+  pair in it reads `X Y` or `y x` (cumulative sum) and when no smaller kept
+  window is within it (`findOverlaps(type = "within")`).
+  `otherStrandName()` (`R/windowPatterns.R`) gives the name of a window on
+  the other strand: reversed order, other case.
+- When the genomes are swapped, a window on the plus strand has the inverse
+  pattern; a window on the minus strand is also read from its other end
+  (mirror image of the inverse).  `X b c A Y` and `X C a b Y` are mirror
+  images of each other, and inverses of each other.
+- Not explained does not follow from not listed: `X B A Y` (two exchanged
+  neighbours) is not a pattern of the list, and `findSVs()` reports it as a
+  transposition.  The sizes of the ranges matter too: a window that
+  `findSVs()` explains when its ranges have equal sizes can stay in a real
+  alignment, where the rule on moved ranges larger than what they moved
+  over holds the transposition back.
+- Chance is not modelled in the package (the choice is the user's, see
+  below).  The numbers needed by the two models tried were computed outside
+  the package, by enumeration of the signed permutations of 1 to 6 central
+  ranges between fixed flanks, checked against the counts of
+  `data-raw/StructuralVariantPatterns.R` (25, 208 and 2,121 coalesced
+  windows of 3, 4 and 5 central ranges) and against the formulas of Ernst et
+  al. for reversal distances 1 to 3.  Patterns that a window can have
+  (coalesced, minimal): 1, 4, 23, 188, 1,930 and 23,784 for 1 to 6 central
+  ranges.  By smallest number of rearrangements when a transposition of a
+  segment, inverted or not, counts as one, like an inversion: 1 range: 1
+  (one rearrangement); 2 ranges: 3 (one), 1 (two); 3 ranges: 22 (two), 1
+  (three, `X a b c Y`); 4 ranges: 100 (two), 88 (three); 5 ranges: 80
+  (two), 1,772 (three), 78 (four); 6 ranges: 11,907 (three), 11,877 (four).
+  With inversions only, the 18 minimal patterns of 5 central ranges at
+  distance 3 are the 18 listed `Tpl` patterns of that size; of the 40 of 4
+  central ranges at distance 3, 8 are listed.
+- Two models of chance were tried: (1) all the patterns that a window of a
+  given number of central ranges can have are equally frequent; (2) the
+  same within the patterns that also need the same number of
+  rearrangements.  For a pattern seen `c` times among `N` windows of its
+  group of `M` patterns, the expected number of patterns of the group seen
+  at least `c` times is `M * P(Binomial(N, 1/M) >= c)`.  Neither model
+  accounts for the density of rearrangements, which a simulation of
+  independent inversions and transpositions at the observed rates would
+  do: left for the user to decide.
+- On the real alignment (one pair of genomes): 125 windows in the coalesced
+  object, `X a Y` 105, `X B A Y` 16, `X a b Y` 2, `X B a Y` 1 and one window
+  of 6 central ranges (`X E B D F A C Y`, 4 transpositions for `findSVs()`).
+  `X B A Y` is the only pattern above chance (16 where 4.75 or 5.67 are
+  expected; expected number of patterns at least as frequent: 4e-7 and
+  8e-7).  4 windows in the object that remains after the default
+  `iterateSVs()`, each seen once: `X a b c Y` (chr2:6013580-6016041, three
+  neighbouring inversions; with scales of 500 or more its third range, 443
+  bases on the _target_ genome, is dropped and `Twi a b` is found),
+  `X D B A E C Y` (chr2:14450439-14517260), `X b A Y` and `X a c E b D Y`.
+  In the last three, the first pass on the same pattern with ranges of equal
+  sizes finds a transposition that the rule on larger moved ranges holds
+  back in the alignment.  Removing the four windows and iterating again
+  finds nothing more (433 ranges remain instead of 452).  No window in what
+  remains after seven scales.  One alignment gives too few windows for a
+  conclusion on the patterns that are not listed.
+- `BreakpointsData` (suggested by the user as a source of more alignments,
+  `https://oist.github.io/plessy_oikgenomes_drat/`) could not be installed
+  in the session of 2026-12-10: the host was refused by the session's
+  network settings.
+
 ### Deferred: regions between colinear flanks (2026-12-10)
 
 The user asked about a concept between _bridge region_ and _breakpoint

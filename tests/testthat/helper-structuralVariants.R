@@ -321,3 +321,68 @@ allOrders <- function(x) {
   unlist(lapply(seq_along(x), \(i) lapply(allOrders(x[-i]), \(o) c(x[i], o))), recursive = FALSE)
 }
 
+# Brute-force implementation of the definition of findWindows(), for a sorted
+# object whose query ranges do not overlap.  A window of w ranges is reported
+# when its ranges are on one sequence of each genome and on the plus or minus
+# strand, are consecutive on the query genome too, have their flanks first and
+# last on both genomes and on the same strand, hold no colinear neighbours,
+# and contain no smaller window with these properties.  Returns the position
+# of the left flank, the width, the pattern read in the direction of the
+# flanks, and the strand of the flanks.
+bruteWindows <- function(gb, maxCentral = 8) {
+  n  <- length(gb)
+  ts <- as.character(seqnames(gb))
+  qs <- as.character(seqnames(gb$query))
+  st <- as.character(strand(gb))
+  # Rank of each range along the query genome, all sequences together
+  qrank <- integer(n)
+  qrank[order(qs, start(gb$query))] <- seq_len(n)
+  # Is range i colinear with range i + 1?
+  colinear <- function(i)
+    ts[i] == ts[i + 1] && qs[i] == qs[i + 1] && st[i] == st[i + 1] &&
+      ((st[i] == "+" && qrank[i + 1] == qrank[i] + 1) || (st[i] == "-" && qrank[i + 1] == qrank[i] - 1))
+  out <- data.frame(start = integer(0), width = integer(0), pattern = character(0), strand = character(0))
+  for (w in seq_len(maxCentral) + 2) for (i in seq_len(max(0, n - w + 1))) {
+    idx <- i:(i + w - 1)
+    if (length(unique(ts[idx])) > 1 || length(unique(qs[idx])) > 1 || any(st[idx] == "*")) next
+    if (max(qrank[idx]) - min(qrank[idx]) != w - 1) next   # One block on the query genome
+    byQuery <- idx[order(qrank[idx])]
+    plus  <- st[i] == "+" && st[i + w - 1] == "+" && byQuery[1] == i         && byQuery[w] == i + w - 1
+    minus <- st[i] == "-" && st[i + w - 1] == "-" && byQuery[1] == i + w - 1 && byQuery[w] == i
+    if (!plus && !minus) next
+    if (any(vapply(idx[-w], colinear, TRUE))) next
+    # The ranges in query order, read in the direction of the flanks
+    rangeNames <- c("X", LETTERS[seq_len(w - 2)], "Y")
+    ord     <- if (plus) byQuery else rev(byQuery)
+    letters <- rangeNames[ord - i + 1]
+    pattern <- paste(ifelse(st[ord] == st[i], letters, tolower(letters)), collapse = " ")
+    out <- rbind(out, data.frame(start = i, width = w, pattern = pattern, strand = st[i]))
+  }
+  minimal <- vapply(seq_len(nrow(out)), \(k)
+    !any(out$width < out$width[k] & out$start >= out$start[k] &
+         out$start + out$width <= out$start[k] + out$width[k]), TRUE)
+  out <- out[minimal, ]
+  out[order(out$start), ]
+}
+
+# Permutation vector of a pattern such as "X b c A Y", and the pattern of the
+# same window when the genomes are swapped: the inverse signed permutation.
+# When the flanks are on the minus strand, the two genomes run in opposite
+# directions along the window, and the pattern is read in the direction of the
+# flanks on the query genome: in the swapped object, the window is read from
+# its other end, which gives the mirror image of the inverse permutation.
+patternVector <- function(pattern) {
+  ranges <- strsplit(pattern, " ")[[1]]
+  w <- length(ranges)
+  v <- integer(w)
+  v[match(toupper(ranges), c("X", LETTERS[seq_len(w - 2)], "Y"))] <-
+    ifelse(ranges == toupper(ranges), 1L, -1L) * seq_len(w)
+  v
+}
+swappedPattern <- function(pattern, strand) mapply(\(p, s) {
+  v <- patternVector(p)
+  u <- integer(length(v))
+  u[abs(v)] <- sign(v) * seq_along(v)
+  if (s == "-") u <- rev(sign(u) * (length(u) + 1L - abs(u)))
+  patternName(u)
+}, pattern, as.character(strand), USE.NAMES = FALSE)

@@ -38,6 +38,7 @@ reference:
     desc: Functions that find structural variants by matching patterns of alignments.
   - contents:
     - findSVs
+    - findWindows
     - structuralVariantPatterns
     - zoomOn
     - flagPairs

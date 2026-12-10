@@ -22,7 +22,8 @@ genomes, and the ranges that must be adjacent in a payload region
 or at a site (see the section \emph{Transpositions}).  \code{removeSVs()} and
 \code{iterateSVs()} also pass it to \code{\link[=coalesce_contigs]{coalesce_contigs()}}.}
 
-\item{sv}{The structural variants found in \code{gb} by \code{findSVs()}.}
+\item{sv}{The structural variants found in \code{gb} by \code{findSVs()}, or the
+windows found in \code{gb} by \code{\link[=findWindows]{findWindows()}}.}
 
 \item{maxIterations}{Maximal number of iterations at each scale.  A warning
 is issued when more structural variants remain to be found after the
@@ -262,6 +263,9 @@ oriented.
 \itemize{
 \item Colinear neighbours hide the patterns that they are part of: coalesce
 them first with \code{\link[=coalesce_contigs]{coalesce_contigs()}}, as \code{iterateSVs()} does.
+\item The windows whose pattern is not in the list are not found.
+\code{\link[=findWindows]{findWindows()}} reports the windows of an object whatever their
+pattern.
 \item Inversions next to the end of a sequence are not found: as one of their
 flanks is missing, no pattern describes them.  \code{\link[=flagPairs]{flagPairs()}} classifies
 the junctions that remain after \code{iterateSVs()}.
@@ -339,6 +343,7 @@ sv$tbreaks[sv$type == "Unx"]
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},

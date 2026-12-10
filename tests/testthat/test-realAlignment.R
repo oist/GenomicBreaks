@@ -170,6 +170,36 @@ test_that("iterating at several scales keeps its invariants", {
   expect_equal(gbTxt(metadata(shuffled)$remaining), gbTxt(remaining))
 })
 
+test_that("the windows follow their definition", {
+  coa <- coalesce_contigs(realAlignment())
+  w   <- findWindows(coa)
+  expect_gt(length(w), 0)
+  # The windows with a name are those in which findSVs() finds inversions.
+  sv  <- findSVs(coa)
+  inv <- sv[sv$type == "Inv"]
+  expect_setequal(unique(paste(start(inv$index), end(inv$index), inv$name)),
+                  paste(start(w$index), end(w$index), w$name)[!is.na(w$name)])
+  # Two windows share a flank at most.
+  first <- start(w$index) - 1L
+  last  <- end(w$index) + 1L
+  expect_true(all(first[-1] >= last[-length(w)]))
+  # The same windows when the genomes are swapped
+  s <- findWindows(swap(coa, sort = TRUE))
+  expect_setequal(paste(txt(unstrand(granges(s))), txt(unstrand(s$query)), strand(s), s$pattern,
+                        breaksTxt(s$tbreaks), breaksTxt(s$qbreaks)),
+                  paste(txt(unstrand(w$query)), txt(unstrand(granges(w))), strand(w),
+                        swappedPattern(w$pattern, strand(w)), breaksTxt(w$qbreaks), breaksTxt(w$tbreaks)))
+  # What remains after iterateSVs() has no window of the list.
+  remaining <- metadata(iterateSVs(coa))$remaining
+  expect_true(all(is.na(findWindows(remaining)$name)))
+  # The definition, by brute force, which needs query ranges that do not
+  # overlap
+  skip_if_not(isDisjoint(unstrand(coa$query)), "Query ranges overlap.")
+  b <- bruteWindows(coa)
+  expect_equal(paste(start(w$index) - 1L, width(w$index) + 2L, w$pattern, strand(w)),
+               paste(b$start, b$width, b$pattern, b$strand))
+})
+
 test_that("variants planted in a self-alignment are found where they are", {
   gb <- realAlignment()
   # The target genome aligned to itself, at the positions of the alignments

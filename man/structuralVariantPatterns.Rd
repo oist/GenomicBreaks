@@ -94,6 +94,7 @@ findSVs(gb)
 Other Structural variants:
 \code{\link{StructuralVariants}},
 \code{\link[=findSVs]{findSVs()}},
+\code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=zoomOn]{zoomOn()}}

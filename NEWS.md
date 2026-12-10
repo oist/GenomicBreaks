@@ -45,6 +45,14 @@
    the alignments at the borders of the region, so that the plot functions
    show the structural variant in the alignments in which it was found, or in
    the original ones.
+ * New `findWindows()` function (experimental), for a bottom-up look at the
+   patterns of an object: it reports every window of consecutive ranges that
+   starts and ends with colinear flanks, has no colinear neighbours and
+   contains no smaller window, whatever its pattern, as a `GBreaks` object
+   with the `pattern` of each window (`X a b c Y`), its `name` when the
+   pattern is in the list of `structuralVariantPatterns()`, and its
+   junctions on each genome.  Tabulating the patterns tells which ones recur
+   without being in the list.
  * New `structuralVariantPatterns()` function, which lists the 30 patterns
    that `findSVs()` matches in windows of consecutive ranges.  26 of them are
    patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,

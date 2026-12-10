@@ -81,6 +81,7 @@ Collate:
     'exampleSubstitutionMatrix.R'
     'feature_coverage.R'
     'findSVs.R'
+    'findWindows.R'
     'flagPairs.R'
     'gapProportion.R'
     'genoPlotR.R'

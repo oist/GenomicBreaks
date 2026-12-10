@@ -404,6 +404,34 @@ genomes, in opposite orders), `Scr` (ranges that are not neighbours on the
 _query_ genome), `Bnd` (the last range of a sequence), and `Col` (colinear
 ranges), which a coalesced object does not have.
 
+## Patterns that are not in the list
+
+`findSVs()` searches for the patterns of a list.  `findWindows()` works from
+the bottom up: it reports every window of consecutive blocks that starts and
+ends with colinear flanks, has no colinear neighbours and holds no smaller
+window, whatever its pattern.  Its `pattern` column gives the pattern with
+its flanks, and its `name` column the name of the pattern in the list, if
+any.  The object below holds two inversions, two exchanged neighbours, and
+three neighbouring inversions, which have no pattern in the list:
+
+```{r windows}
+several <- permutationVectorToGBreaks(c(1, -2, 3, 5, 4, 6, -7, 8, -9, -10, -11, 12))
+windows <- findWindows(several)
+windows
+sort(table(windows$pattern), decreasing = TRUE)
+findSVs(several)[, c("type", "name")]
+```
+
+A window without name is not always unexplained: `X B A Y` is the pattern of
+two exchanged neighbours, which `findSVs()` reports as a transposition.  The
+three neighbouring inversions, `X a b c Y`, are not found by `findSVs()`.
+The tables of the patterns of the coalesced object, and of the object that
+remains after `iterateSVs()`, tell which patterns an alignment has.  A
+pattern seen once tells little; the same pattern seen again and again,
+within one alignment or across alignments, is a candidate for the list.  The
+windows have an `index` column, like the structural variants: `removeSVs()`
+removes their blocks, and `zoomOn()` shows them.
+
 ## Looking at a structural variant
 
 The structural variants of the later iterations are found in objects from

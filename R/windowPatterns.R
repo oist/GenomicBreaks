@@ -46,6 +46,17 @@ patternName <- function(v) {
   paste(ifelse(v[o] > 0, rangeNames[o], tolower(rangeNames[o])), collapse = " ")
 }
 
+# The name of a window read on the other strand of the query genome: its
+# ranges in the reverse order, each in the other case.  This is the name of
+# the other reading of its pattern: otherStrandName(patternName(v)) is
+# patternName(otherStrandReading(v)).
+
+otherStrandName <- function(name) {
+  flipCase <- function(x) chartr(paste(c(letters, LETTERS), collapse = ""),
+                                 paste(c(LETTERS, letters), collapse = ""), x)
+  vapply(strsplit(name, " "), \(ranges) paste(rev(flipCase(ranges)), collapse = " "), "")
+}
+
 # Look-ahead values for windows of up to `w` ranges: a DataFrame with one row
 # per range `i`, whose List columns hold the values of the ranges `i` to
 # `i + w - 1` (NA past the end of the object):
