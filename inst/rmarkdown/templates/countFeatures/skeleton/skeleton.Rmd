@@ -83,26 +83,17 @@ wgo_p  <- wholeGenomeClassification(gb_p, coa_p)
 wgol_p <- split(wgo_p, wgo_p$type)
 ```
 
-Flag all structural variants that we can detect
------------------------------------------------
+Find structural variants
+------------------------
 
-```{r study_inversions}
-coa   <- coa   |> flagColinearAlignments() |> flagInversions() |> flagDoubleInversions() |> flagTranslocations() |> flagAll()
-coa$flag[is.na(coa$flag)] <- "" # for easier subsetting later.
-coa_p <- coa_p |> flagColinearAlignments() |> flagInversions() |> flagDoubleInversions() |> flagTranslocations() |> flagAll()
-coa_p$flag[is.na(coa_p$flag)] <- ""
+Structural variants are found by matching patterns in the coalesced
+alignments (see `?findSVs` and `?structuralVariantPatterns`).  Each variant is
+reported with the range of its inverted or moved blocks.
 
-```
-
-### Flip the simple inversions and coalesce
-
-```{r study_inversions2}
-# flipped <- flipInversions(coa) |> coalesce_contigs()
-# 
-# coa <- flagInversions(coa)
-# sum(coa$inv)
-# inv <- filterInversions(coa)
-# head(inv, 11)
+```{r find_SVs}
+sv   <- findSVs(coa)
+sv_p <- findSVs(coa_p)
+table(sv$type)
 ```
 
 
@@ -118,24 +109,24 @@ width2df <- function(what, gr) {
     data.frame(what = what, width = width(gr))
   }
 }
-plotRegionWidths <- function(wgol, coa) {
+plotRegionWidths <- function(wgol, coa, sv) {
   rbind(
     width2df(what = "isol_aln", gr = wgol$`isolated alignment`),
     width2df(what = "breakpoint_regions",   gr = wgol$`breakpoint region`),
     width2df(what = "colinear_aln", gr = wgol$`collinear alignment`),
     width2df(what = "colinear_region", gr = coa),
     width2df(what = "bridge", gr = wgol$`bridge region`),
-    width2df(what = "translocations", gr = coa[coa$flag == "Tra"]),
-    width2df(what = "inversions", gr = coa[coa$flag == "Inv"])
+    width2df(what = "translocations", gr = sv[sv$type == "Tra"]),
+    width2df(what = "inversions", gr = sv[sv$type == "Inv"])
   ) |> ggplot() +
     aes(width) +
     geom_histogram() +
     scale_x_log10() +
     facet_wrap(~what, ncol = 1, scales = "free_y")
 }
-plotRegionWidths(wgol, coa) + ggtitle("Whole object")
+plotRegionWidths(wgol, coa, sv) + ggtitle("Whole object")
 if (length(wgo_p > 0) & length(coa_p) > 0) {
-  plotRegionWidths(wgol_p, coa_p) + ggtitle("Longest 2 matching sequences")
+  plotRegionWidths(wgol_p, coa_p, sv_p) + ggtitle("Longest 2 matching sequences")
 }
 ```
 
@@ -175,7 +166,7 @@ pasteif <- function(x, suffix) {
   x
 }
 
-makeRreport <- function(gb, coa, wgol, suffix = NULL) {
+makeRreport <- function(gb, coa, wgol, sv, suffix = NULL) {
   gb$mismatches <- (width(gb) + width(gb$query) - gb$aLength - gb$matches)
   list() |>
   c(customSummary(gb$aLength,                            "aligned_length"            , suffix)) |>
@@ -198,8 +189,8 @@ makeRreport <- function(gb, coa, wgol, suffix = NULL) {
   c(customSummary(width(wgol$`isolated alignment`),      "isolated_width_target"     , suffix)) |>
   c(customSummary(width(wgol$`bridge region`),           "bridge_width_target"       , suffix)) |>
   c(customSummary(width(wgol$`breakpoint region`),       "breakpoint_width_target"   , suffix)) |>
-  c(customSummary(width(coa[coa$flag == "Inv"]),         "inverted_width_target"     , suffix)) |>
-  c(customSummary(width(coa[coa$flag == "Tra"]),         "translocated_width_target" , suffix)) |>
+  c(customSummary(width(sv[sv$type == "Inv"]),           "inverted_width_target"     , suffix)) |>
+  c(customSummary(width(sv[sv$type == "Tra"]),           "translocated_width_target" , suffix)) |>
   c(customSummary(guessSeqLengths(gb),                   "guessed_target_length"     , suffix)) |>
   c(customSummary(guessSeqLengths(gb$query),             "guessed_query_length"      , suffix)) |>
   c(list(index_synteny_target      = synteny_index(gb)                    ) |> pasteif(suffix)) |>
@@ -212,8 +203,8 @@ makeRreport <- function(gb, coa, wgol, suffix = NULL) {
   c(list(index_strandRand_query    = strand_randomisation_index(swap(gb)) ) |> pasteif(suffix))
 }
 report <- c(
-  makeRreport(gb,   coa,   wgol),
-  makeRreport(gb_p, coa_p, wgol_p, suffix = "bestpair"))
+  makeRreport(gb,   coa,   wgol,   sv),
+  makeRreport(gb_p, coa_p, wgol_p, sv_p, suffix = "bestpair"))
 report[sapply(report, length) == 0] <- NA
 ```
 
@@ -237,8 +228,8 @@ report[sapply(report, length) == 0] <- NA
  - `collinear_width_target`: width of the collinear aligned regions on the _target_ genome.
  - `bridge_width_target`: width of the bridge regions on the _target_ genome.
  - `breakpoint_width_target`: width of the breakpoint regions on the _target_ genome.
- - `inverted_width_target`: width of the inverted regions on the _target_ genome.
- - `translocated_width_target`: width of the translocated regions on the _target_ genome.
+ - `inverted_width_target`: width of the inverted blocks of the simple inversions (`Inv`) on the _target_ genome.
+ - `translocated_width_target`: width of the moved blocks of the transpositions (`Tra`) on the _target_ genome.
  - `guessed_target_length`: guessed width of the sequence features on the _target_ genome.
  - `guessed_query_length`: guessed width of the sequence features on the _query_ genome.
  - `index_synteny_target`: synteny index.

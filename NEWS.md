@@ -21,6 +21,10 @@
    both steps until none is found, which reveals the structural variants
    that contain others.  The new vignette _Finding structural variants_
    explains the approach.  The flag functions are unchanged.
+ * The _Count Features_ R Markdown template uses `findSVs()`: its
+   `inverted_width_target` and `translocated_width_target` statistics now
+   measure the inverted and moved ranges, instead of the ranges before them,
+   which `flagAll()` flagged.
  * **Breaking change:** `flagDoubleInversions()` and `flagTwinInversions()`
    take a `tol` argument, like `flagInversions()`, placed before `details`.
    With `details = TRUE`, they add a column naming the pattern found
