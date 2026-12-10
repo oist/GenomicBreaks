@@ -1245,6 +1245,82 @@ needs for GFF3 files.
 - Not done: no pattern was added to the list (the user decides), and no
   model of chance is in the package.
 
+### Neighbouring inversions in _Oikopleura_: widths, sequences, one-to-one filter (2026-12-10)
+
+The user asked whether the patterns that involve breakpoint reuse can be
+trusted: how wide the aligned ranges and the breakpoint regions are, what
+they contain, and whether they could come from duplicated regions that the
+reduction to one-to-one alignments leaves out.  Investigated on six
+alignments of `BreakpointsData` 3.11.0 (`Oidioi_pairwise_v3`) with the six
+`BSgenome.Oidioi.*` packages of the same drat repository and LAST 1542:
+three pairs between lineages (Okinawa–Osaka, Okinawa–Barcelona,
+Osaka–Barcelona) and three within a lineage (Okinawa–Kume, Osaka–Aomori,
+Barcelona–Bergen).  Objects: the windows of `findWindows()` (up to 23
+central ranges, coalesced alignments) whose central ranges are all inverted
+in place: 1,666 single inversions, 230 twins and 64 runs of 3 or more
+between lineages; 202, 8 and 1 within.  The report, tables and scripts went
+to the user, not to the repository.
+
+- Widths between lineages (target genome, medians): inverted ranges 286
+  (single), 265 (twin) and 261 bases (run), against 1,466 for all coalesced
+  ranges; outer breakpoint regions 256 to 390, shared ones 307 (twin) and
+  232 (run), against 280 for all unaligned regions between colinear
+  alignments.  The shared region of a twin is under 50 bases on one genome
+  in 32 of 230, under 20 bases in 11, and never under 50 bases on both.
+- Content between lineages: the inverted ranges are not coding (half or more
+  of the bases in coding sequence for 2.9 % of the single ones, 51 % of
+  colinear alignments of the same widths), not annotated repeats (0.7 %),
+  and aligned in one orientation only (local alignment score 0.49 per base
+  in the reported orientation, 0.04 in the other; 0.6 % are similar to
+  their own reverse complement).  The breakpoint regions hold fewer
+  annotated repeats than other unaligned regions (11 to 14 % of the bases
+  against 18 to 21 %) and are not coding.
+- One-to-one filter, between lineages: with LAST without filtering, 97 to
+  98 % of the inverted ranges have no other copy in their genome (colinear
+  alignments: 96 %), and the best alignment in the other genome is the
+  partner for 98 to 99.5 %.  By local alignment, 9 of 2,286 ranges have a
+  colinear copy in a breakpoint region next to them.  The filter had no copy
+  to choose from.
+- Third lineage: 83 to 88 % of the inverted ranges that are aligned to the
+  third genome from both genomes are inverted, at the same place, in one of
+  the two other pairs and not in the other (the pairs were aligned
+  independently); the product of the three alignment strands is + for 94 to
+  100 %.  The ranges inverted on the Okinawa branch are all aligned between
+  the two Okinawa assemblies and 1 % are inverted between them.
+- Reuse of a breakpoint is not shown by a twin: two inversions with one
+  common breakpoint and two inversions with breakpoints a few hundred bases
+  apart give the same window.  In 15 of the 184 twins that can be placed on
+  the tree, the two inversions are on different branches.  Twins are 1.4 to
+  1.7 times more frequent than when the inverted ranges are shuffled within
+  blocks of 20 consecutive short alignments that are not coding (2.6 to 3.8
+  times when shuffled in the whole genome): most of the excess is local
+  density.
+- Within lineages the calls depend on the filter: 24 % of the inverted
+  ranges have a second copy next to them (colinear on the other genome, or
+  inverted on their own), 22 % are annotated repeats.  The moved ranges of
+  the transpositions (`Tra`) have other copies in the genome for 61 to 87 %
+  (16 to 44 % between lineages; control alignments 2 to 18 %): two
+  insertions of one family of transposable elements at different places,
+  one in each genome, are paired by a one-to-one alignment and reported as
+  one transposition.
+- Insertions (bridge regions of width zero on one genome), as in
+  `vignettes/TandemSiteDuplications.Rmd` of `oist/LuscombeU_OikScrambling`:
+  a duplicated site of 3 bases or more at 79 % of the 8,138 insertions
+  within lineages and 44 % of the 1,562 between (5.5 % when the flanks are
+  taken 30 bases farther), most often of 8 or 9 bases, then 4 (`TTAA`) and
+  2 (`TA`); terminal inverted repeats at 63 % and 36 %.  The site is the sum
+  of the bases shared at the start and at the end of the insertion, because
+  the gap can be anywhere in the site: the region of the vignette
+  (`AAGATACG`) has 6 + 2.  The transpositions within lineages give the same
+  values at the places where the other genome has a junction of width zero.
+- Consequences for the package, not done (the user decides): the vignette
+  describes `Twi a b` as "two neighbouring inversions that share a
+  breakpoint", which holds for the breakpoint region only; the width of the
+  shared region is the resolution of a reuse and could be reported or
+  filtered on; a structural variant whose ranges have several copies cannot
+  be told from the object alone, it needs the sequences or the alignments
+  before the reduction to one-to-one.
+
 ### Deferred: regions between colinear flanks (2026-12-10)
 
 The user asked about a concept between _bridge region_ and _breakpoint
