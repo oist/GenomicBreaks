@@ -12,7 +12,8 @@
    structural variant (`Tra B A`).  `removeSVs()` removes the rearranged
    ranges of the structural variants and coalesces the rest, and
    `iterateSVs()` repeats both steps until none is found, which reveals the
-   structural variants that contain others.  The new vignette _Finding
+   structural variants that contain others.  The `score` of a structural
+   variant is its width on the _target_ genome.  The new vignette _Finding
    structural variants_ explains the approach.
  * New `structuralVariantPatterns()` function, which lists the 30 patterns
    that `findSVs()` matches in windows of consecutive ranges.  26 of them are

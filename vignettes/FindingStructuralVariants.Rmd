@@ -68,6 +68,7 @@ sv
 - its _target_ range and its `query` range cover the rearranged block, `A`, on
   each genome;
 - its strand is the strand of the flanks;
+- `score` is its width on the _target_ genome;
 - `type` is the kind of structural variant, here an inversion (`Inv`);
 - `name` is the type followed by the pattern without the flanks: `Inv a`;
 - `tbreaks` and `qbreaks` hold the breakpoint regions (see below);

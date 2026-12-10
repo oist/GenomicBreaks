@@ -117,6 +117,8 @@
 #' ranges (for a transposition, the moved range), and its strand is the strand
 #' of the flanks.  Metadata columns:
 #'
+#' - `score`: the width of the structural variant on the _target_ genome, as
+#'   in the objects returned by [`coalesce_contigs()`];
 #' - `type`: factor, with the levels `Inv`, `Tra`, `Twi`, `Dbl` and `Tpl`;
 #' - `name`: character (see Details);
 #' - `tbreaks`, `qbreaks`: [`GenomicRanges::GRangesList`] objects of the
@@ -163,7 +165,10 @@
 #' # Nested inversions are found one after the other.
 #' sv <- findSVs(exampleNestedInversions)
 #' removeSVs(exampleNestedInversions, sv)
-#' iterateSVs(exampleNestedInversions)
+#' sv <- iterateSVs(exampleNestedInversions)
+#' sv
+#' # The score is the width on the target genome: the widest first
+#' sv[order(score(sv), decreasing = TRUE)]
 #'
 #' @importFrom S4Vectors decode metadata metadata<- splitAsList
 #' @importFrom methods as
@@ -189,6 +194,7 @@ findSVs <- function(gb, tol = Inf) {
   # zero when they are adjacent (or overlap).
   breaks <- function(r, from, to) relist(pgap(r[unlist(from)], r[unlist(to)]), from)
   sv <- GBreaks(target = span(target), query = span(query), strand = svs$strand)
+  score(sv)  <- width(sv)
   sv$type    <- svs$type
   sv$name    <- svs$name
   sv$tbreaks <- breaks(target, svs$tfrom, svs$tto)

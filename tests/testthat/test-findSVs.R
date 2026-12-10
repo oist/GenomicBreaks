@@ -201,7 +201,7 @@ test_that("unstranded ranges make no inversion, and transpositions without names
 })
 
 test_that("objects without structural variants give empty results with the same columns", {
-  columns <- c("query", "type", "name", "tbreaks", "qbreaks", "index")
+  columns <- c("query", "score", "type", "name", "tbreaks", "qbreaks", "index")
   for (gb in list(exampleColinear3, exampleColinear3[1], exampleColinear3[0], exampleInversion[1:2])) {
     sv <- findSVs(gb)
     expect_s4_class(sv, "GBreaks")
@@ -211,6 +211,16 @@ test_that("objects without structural variants give empty results with the same 
     expect_s4_class(sv$tbreaks, "GRangesList")
   }
   expect_equal(names(mcols(findSVs(exampleInversion))), columns)
+})
+
+test_that("the score is the width on the target genome", {
+  expect_equal(score(findSVs(exampleInversion)), 82L)
+  for (sv in list(findSVs(sims), findSVs(jitterGaps(all30)), findSVs(exampleColinear3),
+                  iterateSVs(exampleNestedInversions))) {
+    expect_type(score(sv), "integer")
+    expect_equal(score(sv), width(sv))
+  }
+  expect_equal(score(iterateSVs(exampleNestedInversions)), c(91L, 291L))
 })
 
 test_that("unsorted objects are refused", {
@@ -260,6 +270,6 @@ test_that("iterations stop at maxIterations, with a warning", {
 test_that("iterating on objects without structural variants gives an empty result", {
   sv <- iterateSVs(exampleColinear3)
   expect_length(sv, 0)
-  expect_equal(names(mcols(sv)), c("query", "type", "name", "tbreaks", "qbreaks", "iteration"))
+  expect_equal(names(mcols(sv)), c("query", "score", "type", "name", "tbreaks", "qbreaks", "iteration"))
   expect_equal(metadata(sv)$remaining, coalesce_contigs(exampleColinear3))
 })

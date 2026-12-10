@@ -455,7 +455,9 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   `X` of each site.
 - Output: a `GBreaks` object with one range per structural variant, covering its
   rearranged ranges on each genome (`range()` of `extractList()`), on the
-  strand of the flanks.  Columns: `type` (factor `Inv`, `Tra`, `Twi`, `Dbl`,
+  strand of the flanks.  Columns: `score` (the width on the _target_ genome,
+  as in `coalesce_contigs()`; asked by the user on 2026-12-10, to sort the
+  results), `type` (factor `Inv`, `Tra`, `Twi`, `Dbl`,
   `Tpl`), `name` (the type and the pattern of the rearranged ranges, read in
   the direction of the flanks, in lower case when opposite to the flanks),
   `tbreaks` and `qbreaks` (`GRangesList` of `pgap()` between the two ranges

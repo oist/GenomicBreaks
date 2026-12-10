@@ -33,6 +33,8 @@ variant.  Its \emph{target} range and its \code{query} range cover the rearrange
 ranges (for a transposition, the moved range), and its strand is the strand
 of the flanks.  Metadata columns:
 \itemize{
+\item \code{score}: the width of the structural variant on the \emph{target} genome, as
+in the objects returned by \code{\link[=coalesce_contigs]{coalesce_contigs()}};
 \item \code{type}: factor, with the levels \code{Inv}, \code{Tra}, \code{Twi}, \code{Dbl} and \code{Tpl};
 \item \code{name}: character (see Details);
 \item \code{tbreaks}, \code{qbreaks}: \code{\link[GenomicRanges:GRangesList]{GenomicRanges::GRangesList}} objects of the
@@ -191,7 +193,10 @@ range(sv$tbreaks)
 # Nested inversions are found one after the other.
 sv <- findSVs(exampleNestedInversions)
 removeSVs(exampleNestedInversions, sv)
-iterateSVs(exampleNestedInversions)
+sv <- iterateSVs(exampleNestedInversions)
+sv
+# The score is the width on the target genome: the widest first
+sv[order(score(sv), decreasing = TRUE)]
 
 }
 \seealso{
