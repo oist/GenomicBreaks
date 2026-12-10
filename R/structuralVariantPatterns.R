@@ -111,7 +111,7 @@ structuralVariantPatterns <- function() {
 # structuralVariantPatterns(), and the types of structural variants, in the
 # order of the levels of the `type` column of findSVs().
 patternTypes <- c("Inv", "Twi", "Dbl", "Tpl")
-svTypes      <- c("Inv", "Tra")
+svTypes      <- c("Inv", "Tra", "Unx")
 
 # The patterns of inversions, twin inversions and double inversions, as
 # signed permutations read with the flanks on the plus strand (see

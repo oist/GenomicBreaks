@@ -34,8 +34,12 @@
    either genome are dropped, and the rest is coalesced.  Short alignments
    that match no pattern otherwise keep larger ranges apart and hide the
    structural variants that they form.  The `scale` column gives the scale at
-   which each structural variant was found, and the dropped ranges are in
-   `metadata(x)$dropped`.  The default, `scales = 0`, drops nothing.
+   which each structural variant was found.  Each dropped range is reported
+   as an _unexplained_ structural variant (type and name `Unx`, `iteration`
+   0), with the ranges and the strand of the dropped range, and with the
+   regions between it and its neighbours on each genome as breakpoint
+   regions; `Unx` is the third level of the `type` column.  The default,
+   `scales = 0`, drops nothing.
  * New `zoomOn()` function, which subsets a `GBreaks` object to a region of
    both genomes, such as a structural variant and its surroundings, and cuts
    the alignments at the borders of the region, so that the plot functions

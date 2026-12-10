@@ -496,7 +496,7 @@ test_that("objects without structural variants give empty results with the same 
     expect_s4_class(sv, "GBreaks")
     expect_length(sv, 0)
     expect_equal(names(mcols(sv)), columns)
-    expect_equal(levels(sv$type), c("Inv", "Tra"))
+    expect_equal(levels(sv$type), c("Inv", "Tra", "Unx"))
     expect_s4_class(sv$tbreaks, "GRangesList")
   }
   expect_equal(names(mcols(findSVs(exampleInversion))), columns)
@@ -562,8 +562,8 @@ test_that("iterating on objects without structural variants gives an empty resul
   expect_equal(names(mcols(sv)),
                c("query", "score", "type", "name", "tbreaks", "qbreaks", "iteration", "scale"))
   expect_equal(metadata(sv)$remaining, coalesce_contigs(exampleColinear3))
-  expect_length(metadata(sv)$dropped, 0)
-  expect_equal(names(mcols(metadata(sv)$dropped)), c("query", "score", "scale"))
+  expect_equal(names(metadata(sv)), "remaining")
+  expect_equal(levels(sv$type), c("Inv", "Tra", "Unx"))
 })
 
 # Scales.  An inversion whose two halves are kept apart by two short alignments
@@ -577,38 +577,79 @@ test_that("scales reveal the structural variants hidden by ranges that match no 
   expect_length(sv, 0)
   expect_length(metadata(sv)$remaining, 6)
   sv <- iterateSVs(hiddenInversion, scales = c(0, 50))
-  expect_equal(sv$name, "Inv a")
-  expect_equal(sv$scale, 50)
-  expect_equal(sv$iteration, 1L)
-  expect_equal(as.character(granges(sv)), "chrT1:200-589:+")
-  expect_equal(as.character(sv$query), "chrQ1:200-389")
+  # The two dropped ranges are unexplained structural variants, reported
+  # before the inversion that they were hiding.
+  expect_equal(sv$name, c("Unx", "Unx", "Inv a"))
+  expect_equal(as.character(sv$type), c("Unx", "Unx", "Inv"))
+  expect_equal(sv$scale, c(50, 50, 50))
+  expect_equal(sv$iteration, c(0L, 0L, 1L))
+  expect_equal(as.character(granges(sv)), c("chrT1:300-319:+", "chrT1:400-419:+", "chrT1:200-589:+"))
+  expect_equal(as.character(sv$query), c("chrQ2:100-119", "chrQ3:100-119", "chrQ1:200-389"))
+  expect_equal(score(sv), c(20, 20, 390))
   expect_length(metadata(sv)$remaining, 1)
-  dropped <- metadata(sv)$dropped
-  expect_s4_class(dropped, "GBreaks")
-  expect_equal(as.character(granges(dropped)), c("chrT1:300-319:+", "chrT1:400-419:+"))
-  expect_equal(dropped$scale, c(50, 50))
+  expect_equal(names(metadata(sv)), "remaining")
   # A scale that drops nothing changes nothing.
   expect_length(iterateSVs(hiddenInversion, scales = c(0, 20)), 0)
   # When the first scale is above 0, ranges are dropped before the first iteration.
-  expect_equal(iterateSVs(hiddenInversion, scales = 50)$name, "Inv a")
+  expect_equal(iterateSVs(hiddenInversion, scales = 50)$name, c("Unx", "Unx", "Inv a"))
+})
+
+test_that("unexplained structural variants have the junctions of the dropped ranges", {
+  sv  <- iterateSVs(hiddenInversion, scales = c(0, 50))
+  unx <- sv[sv$type == "Unx"]
+  # On the target genome, the regions between each dropped range and its
+  # neighbours in the object from which it was dropped: the two dropped
+  # ranges share the region between them.
+  expect_equal(as.character(unx$tbreaks[[1]]), c("chrT1:290-299", "chrT1:320-399"))
+  expect_equal(as.character(unx$tbreaks[[2]]), c("chrT1:320-399", "chrT1:420-499"))
+  # Each of them is alone on its query sequence.
+  expect_equal(lengths(unx$qbreaks), c(0L, 0L))
+  # Neighbours farther than tol are not adjacent.
+  unx <- iterateSVs(hiddenInversion, scales = c(0, 50), tol = 50)
+  expect_equal(unx$name, c("Unx", "Unx"))
+  expect_equal(as.character(unlist(unx$tbreaks)), "chrT1:290-299")
+  # A short range between two others on both genomes, on the other strand of
+  # one of its neighbours only: no pattern explains it.  Its strand is its
+  # own, and its junctions are on both genomes.
+  gb <- GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:200-219:-", "chrA:300-389:-")),
+                query  = GRanges(c("chrB:100-189",   "chrB:200-219",   "chrB:300-389")))
+  expect_length(iterateSVs(gb), 0)
+  sv <- iterateSVs(gb, scales = c(0, 50))
+  expect_equal(sv$name, "Unx")
+  expect_equal(as.character(granges(sv)), "chrA:200-219:-")
+  expect_equal(as.character(sv$query), "chrB:200-219")
+  expect_equal(as.character(sv$tbreaks[[1]]), c("chrA:190-199", "chrA:220-299"))
+  expect_equal(as.character(sv$qbreaks[[1]]), c("chrB:190-199", "chrB:220-299"))
+  expect_length(metadata(sv)$remaining, 2)
+  # The first and the last ranges of a sequence have one junction.
+  gb <- GBreaks(target = GRanges(c("chrA:100-119:+", "chrA:200-289:+", "chrA:300-319:+")),
+                query  = GRanges(c("chrB:300-319",   "chrB:200-289",   "chrB:100-119")))
+  expect_length(iterateSVs(gb), 0)
+  sv <- iterateSVs(gb, scales = c(0, 50))
+  expect_equal(sv$name, c("Unx", "Unx"))
+  expect_equal(as.character(unlist(sv$tbreaks)), c("chrA:120-199", "chrA:290-299"))
+  # In query order, the dropped ranges are the last and the first.
+  expect_equal(as.character(unlist(sv$qbreaks)), c("chrB:290-299", "chrB:120-199"))
 })
 
 test_that("with the default scale, nothing is dropped", {
   sv <- iterateSVs(exampleNestedInversions)
   expect_equal(sv$scale, c(0, 0))
-  expect_length(metadata(sv)$dropped, 0)
+  expect_false(any(sv$type == "Unx"))
 })
 
 test_that("structural variants narrower than a scale are found at the lower scales", {
   # Inversions of 91 and 291 bases.  At scale 1000, the range that remains is
-  # dropped: it is narrower.
+  # dropped: it is narrower.  As it is alone on its sequences, it has no
+  # breakpoint region.
   sv <- iterateSVs(exampleNestedInversions, scales = c(0, 1000))
-  expect_equal(sv$name, c("Inv a", "Inv a"))
-  expect_equal(sv$scale, c(0, 0))
-  expect_equal(sv$iteration, 1:2)
+  expect_equal(sv$name, c("Inv a", "Inv a", "Unx"))
+  expect_equal(sv$scale, c(0, 0, 1000))
+  expect_equal(sv$iteration, c(1L, 2L, 0L))
   expect_length(metadata(sv)$remaining, 0)
-  expect_equal(metadata(sv)$dropped$scale, 1000)
-  expect_equal(as.character(granges(metadata(sv)$dropped)), "chrA:100-590:+")
+  expect_equal(as.character(granges(sv))[3], "chrA:100-590:+")
+  expect_length(sv$tbreaks[[3]], 0)
+  expect_length(sv$qbreaks[[3]], 0)
 })
 
 test_that("iterating at several scales follows its definition", {
@@ -621,36 +662,83 @@ test_that("iterating at several scales follows its definition", {
   }
   describe <- function(sv)
     paste(sv$scale, sv$iteration, txt(sv), txt(sv$query), sv$name)
+  # The gaps between a range and its neighbours on one genome
+  gaps <- function(r) {
+    df  <- asTable(r)
+    ord <- order(df$seq, df$start)
+    out <- rep(list(character(0)), nrow(df))
+    for (k in seq_along(ord)[-1]) {
+      a <- ord[k - 1]
+      b <- ord[k]
+      if (df$seq[a] != df$seq[b]) next
+      gap <- bruteGapRows(df, a, b)
+      out[[a]] <- c(out[[a]], gap)
+      out[[b]] <- c(out[[b]], gap)
+    }
+    vapply(out, paste, "", collapse = ",")
+  }
   reference <- function(gb, scales) {
-    found <- character(0)
+    found <- unexplained <- character(0)
     for (scale in scales) {
       gb <- coalesce_contigs(gb)
-      gb <- gb[!(width(gb) < scale | width(gb$query) < scale)]
+      small <- width(gb) < scale | width(gb$query) < scale
+      unexplained <- c(unexplained, paste(scale, 0, txt(gb), txt(gb$query), "Unx",
+                                          gaps(gb), gaps(gb$query))[small])
+      gb <- gb[!small]
       sv <- iterateSVs(gb)
       gb <- metadata(sv)$remaining
       sv$scale <- rep(scale, length(sv))
       found <- c(found, describe(sv))
     }
-    list(found = found, remaining = txt(gb))
+    list(found = found, unexplained = unexplained, remaining = txt(gb))
   }
+  breaks <- function(grl) vapply(as.list(grl), \(g) paste(as.character(g), collapse = ","), "")
   set.seed(1)
   scales <- c(0, 20, 40, 60, 80, 200)
-  above0 <- 0
+  above0 <- withBreaks <- 0
   for (gb in loadSimulations(20)) {
     # Simulated blocks all have the same width: narrow them at random.
     w <- sample(c(10, 30, 50, 70, 90), length(gb), replace = TRUE)
     gb <- resize(gb, w)
     gb$query <- resize(gb$query, w)
-    sv  <- iterateSVs(gb, scales = scales)
+    all <- iterateSVs(gb, scales = scales)
     ref <- reference(gb, scales)
+    unx <- all[all$type == "Unx"]
+    sv  <- all[all$type != "Unx"]
     expect_equal(describe(sv), ref$found)
-    expect_equal(txt(metadata(sv)$remaining), ref$remaining)
-    dropped <- metadata(sv)$dropped
-    expect_true(all(width(dropped) < dropped$scale | width(dropped$query) < dropped$scale))
-    above0 <- above0 + sum(sv$scale > 0)
+    expect_equal(txt(metadata(all)$remaining), ref$remaining)
+    # The unexplained structural variants are the dropped ranges, with the
+    # gaps between them and their neighbours on each genome.
+    expect_equal(paste(describe(unx), breaks(unx$tbreaks), breaks(unx$qbreaks)), ref$unexplained)
+    expect_true(all(width(unx) < unx$scale | width(unx$query) < unx$scale))
+    above0     <- above0 + sum(sv$scale > 0)
+    withBreaks <- withBreaks + sum(lengths(unx$tbreaks) > 0 & lengths(unx$qbreaks) > 0)
   }
-  # Structural variants are found at the scales above 0 too.
+  # Structural variants are found at the scales above 0 too, and unexplained
+  # ones have breakpoint regions on both genomes.
   expect_gt(above0, 0)
+  expect_gt(withBreaks, 10)
+})
+
+test_that("unexplained structural variants are the same when the genomes are swapped", {
+  set.seed(2)
+  txt <- function(gr) paste0(seqnames(gr), ":", start(gr), "-", end(gr))
+  breaks <- function(grl) vapply(as.list(grl), \(g) paste(as.character(g), collapse = ","), "")
+  n <- 0
+  for (gb in loadSimulations(20)) {
+    w <- sample(c(10, 30, 50, 70, 90), length(gb), replace = TRUE)
+    gb <- resize(gb, w)
+    gb$query <- resize(gb$query, w)
+    a <- iterateSVs(gb, scales = c(0, 40, 80))
+    b <- iterateSVs(swap(gb, sort = TRUE), scales = c(0, 40, 80))
+    a <- a[a$type == "Unx"]
+    b <- b[b$type == "Unx"]
+    expect_setequal(paste(a$scale, txt(a), txt(a$query), strand(a), breaks(a$tbreaks), breaks(a$qbreaks)),
+                    paste(b$scale, txt(b$query), txt(b), strand(b), breaks(b$qbreaks), breaks(b$tbreaks)))
+    n <- n + length(a)
+  }
+  # The test is not void.
+  expect_gt(n, 10)
 })
 
 test_that("the number of iterations is limited at each scale", {

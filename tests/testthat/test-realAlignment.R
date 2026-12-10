@@ -126,16 +126,38 @@ test_that("iterating at several scales keeps its invariants", {
   scales <- c(0, 500, 5000)
   sv <- iterateSVs(gb, scales = scales)
   remaining <- metadata(sv)$remaining
-  dropped   <- metadata(sv)$dropped
   expect_equal(score(sv), width(sv))
-  expect_true(all(width(dropped) < dropped$scale | width(dropped$query) < dropped$scale))
-  expect_true(all(width(sv) >= sv$scale & width(sv$query) >= sv$scale))
+  # The unexplained structural variants are the ranges dropped at each scale,
+  # before its first iteration; the others are at least as wide as the scale.
+  unx   <- sv[sv$type == "Unx"]
+  found <- sv[sv$type != "Unx"]
+  expect_gt(length(unx), 0)
+  expect_true(all(width(unx) < unx$scale | width(unx$query) < unx$scale))
+  expect_true(all(unx$iteration == 0L))
+  expect_true(all(found$iteration > 0L))
+  expect_true(all(width(found) >= found$scale & width(found$query) >= found$scale))
+  # Their breakpoint regions touch them, on their sequence.
+  touching <- function(r, breaks) {
+    r <- unstrand(r)
+    n <- lengths(breaks)
+    b <- unlist(breaks, use.names = FALSE)
+    all(as.character(seqnames(b)) == rep(as.character(seqnames(r)), n) &
+        (end(b) + 1L == rep(start(r), n) | start(b) - 1L == rep(end(r), n)))
+  }
+  expect_true(touching(granges(unx), unx$tbreaks))
+  expect_true(touching(unx$query, unx$qbreaks))
+  expect_true(all(lengths(unx$tbreaks) <= 2 & lengths(unx$qbreaks) <= 2))
   # Nothing more to find, and no colinear pair, in what remains
   expect_length(findSVs(remaining), 0)
   expect_false(any(flagPairs(remaining)$pairs == "Col"))
-  # Every alignment is in a remaining range, a dropped range or a structural
-  # variant, on both genomes.
-  expect_true(all(within2(gb, remaining) | within2(gb, dropped) | within2(gb, sv)))
+  # Every alignment is in a remaining range or in a structural variant, on
+  # both genomes.  Overlapping inversions span different alignments on the
+  # two genomes: an alignment can be in one of them on the target genome and
+  # in another one on the query genome.
+  overlapping <- sv[grepl("^(Twi|Dbl|Tpl) ", sv$name)]
+  inOverlapping <- overlapsAny(granges(gb), granges(overlapping), type = "within", ignore.strand = TRUE) &
+                   overlapsAny(unstrand(gb$query), unstrand(overlapping$query), type = "within")
+  expect_true(all(within2(gb, remaining) | within2(gb, sv) | inOverlapping))
   # The same when the genomes are swapped, and when the alignments are given
   # in another order.
   other <- iterateSVs(swap(gb, sort = TRUE), scales = scales)

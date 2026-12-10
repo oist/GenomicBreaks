@@ -40,7 +40,8 @@ flanks.  Metadata columns:
 \itemize{
 \item \code{score}: the width of the structural variant on the \emph{target} genome, as
 in the objects returned by \code{\link[=coalesce_contigs]{coalesce_contigs()}};
-\item \code{type}: factor, with the levels \code{Inv} and \code{Tra};
+\item \code{type}: factor, with the levels \code{Inv}, \code{Tra} and \code{Unx}; only
+\code{iterateSVs()} reports unexplained structural variants (\code{Unx});
 \item \code{name}: character (see Details);
 \item \code{tbreaks}, \code{qbreaks}: \code{\link[GenomicRanges:GRangesList]{GenomicRanges::GRangesList}} objects of the
 breakpoint regions on each genome (see the section \emph{Breakpoint regions});
@@ -57,11 +58,11 @@ variants, coalesced.
 \code{iterateSVs()} returns the structural variants of all scales and
 iterations, in the order in which they were found, with the columns
 \code{iteration} (counted from 1 at each scale) and \code{scale} instead of \code{index}.
-Its metadata holds the object that remains after the last iteration
-(\code{metadata(x)$remaining}) and the ranges dropped at each scale
-(\code{metadata(x)$dropped}, a \code{GBreaks} object with a \code{scale} column).  Both
-hold ranges of the coalesced object, which can span several alignments of
-\code{gb}.
+At each scale, the unexplained structural variants come first, with the
+\code{iteration} 0 (see the section \emph{Scales}).  Its metadata holds the object
+that remains after the last iteration (\code{metadata(x)$remaining}).  The
+remaining ranges and the unexplained structural variants are ranges of the
+coalesced object, which can span several alignments of \code{gb}.
 }
 \description{
 Finds the structural variants that explain the order and orientation of the
@@ -83,7 +84,9 @@ A structural variant is an inversion (\code{type} \code{Inv}) or a transposition
 (\code{Tra}).  Its \code{name} is the kind of pattern in which it was found, followed
 by the pattern of the rearranged ranges, and its strand is the strand of
 its flanks.  The patterns are listed by \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
-and structural variants without a pattern are not found:
+and structural variants without a pattern are not found; \code{iterateSVs()}
+reports the ranges that it drops as \emph{unexplained} structural variants
+(\code{Unx}, see the section \emph{Scales}):
 \itemize{
 \item \verb{Inv a}: inversion of one range.
 \item \verb{Twi a b}: twin inversions, two inverted neighbours that share a
@@ -123,12 +126,23 @@ that remain and are narrower than the scale on either genome are dropped,
 and the rest is coalesced.  Ranges are therefore dropped only once the
 patterns have failed to explain them, and the structural variants narrower
 than a scale are still found at the lower scales.  The \code{scale} column gives
-the scale at which each structural variant was found, and
-\code{metadata(x)$dropped} holds the dropped ranges.  The default scale, \code{0},
-drops nothing.  A range that remains because no pattern explains it is
-dropped like the others when it is narrower than a later scale, whatever
-it is: the remaining object is the one to look at before raising the
-scales.
+the scale at which each structural variant was found.  The default scale,
+\code{0}, drops nothing.
+
+Each dropped range is reported as an \emph{unexplained} structural variant, of
+type and name \code{Unx}.  Its ranges are those of the dropped range on each
+genome, and its strand is the strand of the dropped range, as it has no
+flanks.  Its breakpoint regions are the bases between the dropped range
+and its neighbours on each genome, in the object from which it was
+dropped: as that object is coalesced, the genomes differ at each of these
+junctions, in a way that no pattern describes.  Two neighbours dropped at
+the same scale share the region between them, and a range that is alone
+on its sequence on both genomes has no breakpoint region.  Its \code{scale} is
+the scale at which it was dropped, and its \code{iteration} is 0: the ranges
+are dropped before the first iteration of a scale.  A range that remains
+because no pattern explains it is dropped like the others when it is
+narrower than a later scale, whatever it is: the remaining object is the
+one to look at before raising the scales.
 }
 
 \section{Overlapping inversions}{
@@ -176,6 +190,10 @@ neighbours, they go from the junction with \code{X} to the junction with \code{Y
 region} (\code{U|A} and \code{A|V} on the \emph{target} genome, \code{U|V} on the \emph{query}
 genome) and of the \emph{site} (\code{X|Y} on the \emph{target} genome, \code{X|A} and \code{A|Y}
 on the \emph{query} genome), when seen (see the section \emph{Transpositions}).
+\item For an unexplained structural variant, they are the junctions of the
+dropped range with the previous and the next range on each genome: two
+regions, or fewer when the range is the first or the last of a sequence,
+or farther than \code{tol} from its neighbour.
 }
 
 With \code{iterateSVs()}, the breakpoint regions of the structural variants found
@@ -311,9 +329,11 @@ gb[3:4]       <- resize(gb[3:4], 20)
 gb$query[3:4] <- resize(gb$query[3:4], 20)
 gb
 iterateSVs(gb)
+# At scale 50, they are dropped and reported as unexplained (Unx), with
+# the regions between them and their neighbours.
 sv <- iterateSVs(gb, scales = c(0, 50))
 sv
-metadata(sv)$dropped
+sv$tbreaks[sv$type == "Unx"]
 
 }
 \seealso{

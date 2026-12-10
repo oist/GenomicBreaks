@@ -910,7 +910,9 @@ without touching anything else.
 - The `scale` column is always present (one structure for all calls), and
   `metadata(x)$dropped` is one `GBreaks` object with a `scale` column, empty
   when nothing was dropped.  `remaining` and `dropped` hold ranges of the
-  coalesced object, not the original alignments.
+  coalesced object, not the original alignments.  (`dropped` was replaced
+  on the same day by structural variants of type `Unx`, see "Unexplained
+  structural variants" below.)
 - A scale that drops nothing after a search that ended without structural
   variant is skipped, as the object did not change.  When `maxIterations`
   stopped the search of a scale, the next scale goes on with it.
@@ -994,6 +996,49 @@ information wanted (where the inversion breakpoints are).
   remaining object are unchanged.  The double inversion (XSR, scale 250) is
   now two inversions of 36,117 and 79,868 bases with their own breakpoint
   regions.
+
+### Unexplained structural variants (2026-12-10)
+
+Input from the user (2026-12-10): keep track of the alignments removed
+during the iterations by calling them "unexplained" structural variants,
+which keeps track of their breakpoint regions.
+
+- `iterateSVs(scales =)` reports each range that it drops as one structural
+  variant of type and name `Unx`, in the same object as the others.  They
+  replace `metadata(x)$dropped`, which is removed: `x[x$type == "Unx"]`
+  holds the same ranges, with `scale`.  `metadata(x)` holds `remaining` only.
+- `svTypes` is `Inv`, `Tra`, `Unx`, for `findSVs()` too (one set of levels,
+  so that results can be combined); `findSVs()` never reports `Unx`.
+- Ranges and strand: those of the dropped range (it has no flanks).
+  `iteration` is 0 (dropped before the first iteration of the scale), and
+  the rows of a scale come before its structural variants.
+- Breakpoint regions (`unexplainedSVs()`): the gaps between the dropped
+  range and the previous and next ranges on each genome, in the object from
+  which it is dropped, when they are on the same sequence and at most `tol`
+  bases away.  Neighbours are taken in the sorted order of the object for
+  the _target_ genome, and in rank order for the _query_ genome.  Two
+  neighbours dropped together share the region between them; a range alone
+  on its sequences has none (for instance the last colinear range of a
+  small sequence, dropped at a high scale: nothing differs there, but the
+  range is removed, so it is reported).  As the object is coalesced, each
+  of these junctions is a breakpoint.
+- `svRanges(gb, svs)` is the part of `findSVs()` that turns a table of
+  structural variants (`svTable()`) into a `GBreaks` object; `findSVs()` and
+  `iterateSVs()` share it.
+- The ranges that remain at the end are not reported as unexplained: they
+  are in `metadata(x)$remaining`, and `flagPairs()` classifies their
+  junctions.
+- Tests: hand-built cases (shared region, `tol`, junctions on both genomes,
+  ends of sequences), the definition (gaps to the neighbours by brute force
+  at each scale) and symmetry under `swap()` on simulations with random
+  widths.
+- On the real alignment with seven scales: 2,269 rows (160 `Inv`, 1,920
+  `Tra`, 189 `Unx`; 82, 47, 20, 20, 10 and 10 at the scales 250 to 8000).
+  The other rows and the remaining object are unchanged, and the `Unx` rows
+  are the ranges that were in `dropped`.  161 of the 189 have two regions on
+  each genome; 27 of 369 _target_ regions and 11 of 349 _query_ regions have
+  a width of zero; median width 1,690 (_target_) and 3,674 (_query_).
+  Unexplained ranges cover 165,034 bases of the _target_ genome.
 
 ### Deferred: regions between colinear flanks (2026-12-10)
 

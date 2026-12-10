@@ -101,6 +101,7 @@ name tells in which pattern it was found:
 | `Inv` | `Dbl b c A`, `Dbl C a b`              | Two overlapping inversions                                      | 2              |
 | `Inv` | `Tpl` and 26 patterns                 | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
 | `Tra` | `Tra A`, `Tra a`, `Tra Aa`, `Tra B A` | Transposition of one block (see _Transpositions_ below)         | 1              |
+| `Unx` | `Unx`                                 | None: a block that `iterateSVs()` dropped (see _Iterating at several scales_ below) | unknown |
 
 The last column gives the smallest number of rearrangements (inversions or
 transpositions) that produce the pattern.  `structuralVariantPatterns()` lists
@@ -354,17 +355,30 @@ scales:
 ```{r scales}
 sv2 <- iterateSVs(hidden, scales = c(0, 50))
 sv2
-metadata(sv2)$dropped
 ```
 
-The `scale` column gives the scale at which each structural variant was found,
-and the dropped ranges are kept in the metadata.  A dropped range is a range
-that the patterns did not explain: it can be an alignment of repeats, or the
-only trace of a rearrangement that no pattern describes.  Look at the
-remaining ranges of the default scale before choosing the scales, and at the
-dropped ranges afterwards.  Scales that increase in steps drop the shortest
-ranges first, and let the patterns explain the others before their turn
-comes.
+The `scale` column gives the scale at which each structural variant was
+found.  Each dropped range is reported as an _unexplained_ structural variant
+(`Unx`): a range that the patterns did not explain, which can be an alignment
+of repeats, or the only trace of a rearrangement that no pattern describes.
+It has the ranges and the strand of the dropped range, the scale at which it
+was dropped, and the `iteration` 0, as ranges are dropped before the first
+iteration of a scale.  Its breakpoint regions are the bases between the
+dropped range and its neighbours on each genome, at the time when it was
+dropped:
+
+```{r scales_unexplained}
+unexplained <- sv2[sv2$type == "Unx"]
+unexplained$tbreaks
+unexplained$qbreaks
+```
+
+Here, the two dropped ranges are neighbours on the _target_ genome and share
+the region between them; on the _query_ genome, each is alone on its sequence
+and has no breakpoint region.  Look at the remaining ranges of the default
+scale before choosing the scales, and at the unexplained structural variants
+afterwards.  Scales that increase in steps drop the shortest ranges first,
+and let the patterns explain the others before their turn comes.
 
 ## What remains
 

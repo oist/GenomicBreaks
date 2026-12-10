@@ -18,7 +18,9 @@
 #' (`Tra`).  Its `name` is the kind of pattern in which it was found, followed
 #' by the pattern of the rearranged ranges, and its strand is the strand of
 #' its flanks.  The patterns are listed by [`structuralVariantPatterns()`],
-#' and structural variants without a pattern are not found:
+#' and structural variants without a pattern are not found; `iterateSVs()`
+#' reports the ranges that it drops as _unexplained_ structural variants
+#' (`Unx`, see the section _Scales_):
 #'
 #' - `Inv a`: inversion of one range.
 #' - `Twi a b`: twin inversions, two inverted neighbours that share a
@@ -56,12 +58,23 @@
 #' and the rest is coalesced.  Ranges are therefore dropped only once the
 #' patterns have failed to explain them, and the structural variants narrower
 #' than a scale are still found at the lower scales.  The `scale` column gives
-#' the scale at which each structural variant was found, and
-#' `metadata(x)$dropped` holds the dropped ranges.  The default scale, `0`,
-#' drops nothing.  A range that remains because no pattern explains it is
-#' dropped like the others when it is narrower than a later scale, whatever
-#' it is: the remaining object is the one to look at before raising the
-#' scales.
+#' the scale at which each structural variant was found.  The default scale,
+#' `0`, drops nothing.
+#'
+#' Each dropped range is reported as an _unexplained_ structural variant, of
+#' type and name `Unx`.  Its ranges are those of the dropped range on each
+#' genome, and its strand is the strand of the dropped range, as it has no
+#' flanks.  Its breakpoint regions are the bases between the dropped range
+#' and its neighbours on each genome, in the object from which it was
+#' dropped: as that object is coalesced, the genomes differ at each of these
+#' junctions, in a way that no pattern describes.  Two neighbours dropped at
+#' the same scale share the region between them, and a range that is alone
+#' on its sequence on both genomes has no breakpoint region.  Its `scale` is
+#' the scale at which it was dropped, and its `iteration` is 0: the ranges
+#' are dropped before the first iteration of a scale.  A range that remains
+#' because no pattern explains it is dropped like the others when it is
+#' narrower than a later scale, whatever it is: the remaining object is the
+#' one to look at before raising the scales.
 #'
 #' @section Overlapping inversions:
 #' The patterns of twin, double and triple inversions are made of two or three
@@ -104,6 +117,10 @@
 #'   region_ (`U|A` and `A|V` on the _target_ genome, `U|V` on the _query_
 #'   genome) and of the _site_ (`X|Y` on the _target_ genome, `X|A` and `A|Y`
 #'   on the _query_ genome), when seen (see the section _Transpositions_).
+#' - For an unexplained structural variant, they are the junctions of the
+#'   dropped range with the previous and the next range on each genome: two
+#'   regions, or fewer when the range is the first or the last of a sequence,
+#'   or farther than `tol` from its neighbour.
 #'
 #' With `iterateSVs()`, the breakpoint regions of the structural variants found
 #' after the first iteration are computed once the earlier ones are removed,
@@ -212,7 +229,8 @@
 #'
 #' - `score`: the width of the structural variant on the _target_ genome, as
 #'   in the objects returned by [`coalesce_contigs()`];
-#' - `type`: factor, with the levels `Inv` and `Tra`;
+#' - `type`: factor, with the levels `Inv`, `Tra` and `Unx`; only
+#'   `iterateSVs()` reports unexplained structural variants (`Unx`);
 #' - `name`: character (see Details);
 #' - `tbreaks`, `qbreaks`: [`GenomicRanges::GRangesList`] objects of the
 #'   breakpoint regions on each genome (see the section _Breakpoint regions_);
@@ -228,11 +246,11 @@
 #' `iterateSVs()` returns the structural variants of all scales and
 #' iterations, in the order in which they were found, with the columns
 #' `iteration` (counted from 1 at each scale) and `scale` instead of `index`.
-#' Its metadata holds the object that remains after the last iteration
-#' (`metadata(x)$remaining`) and the ranges dropped at each scale
-#' (`metadata(x)$dropped`, a `GBreaks` object with a `scale` column).  Both
-#' hold ranges of the coalesced object, which can span several alignments of
-#' `gb`.
+#' At each scale, the unexplained structural variants come first, with the
+#' `iteration` 0 (see the section _Scales_).  Its metadata holds the object
+#' that remains after the last iteration (`metadata(x)$remaining`).  The
+#' remaining ranges and the unexplained structural variants are ranges of the
+#' coalesced object, which can span several alignments of `gb`.
 #'
 #' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 #'
@@ -277,9 +295,11 @@
 #' gb$query[3:4] <- resize(gb$query[3:4], 20)
 #' gb
 #' iterateSVs(gb)
+#' # At scale 50, they are dropped and reported as unexplained (Unx), with
+#' # the regions between them and their neighbours.
 #' sv <- iterateSVs(gb, scales = c(0, 50))
 #' sv
-#' metadata(sv)$dropped
+#' sv$tbreaks[sv$type == "Unx"]
 #'
 #' @importFrom S4Vectors decode findMatches metadata metadata<- queryHits
 #' @importFrom S4Vectors splitAsList subjectHits
@@ -289,7 +309,13 @@
 findSVs <- function(gb, tol = Inf) {
   if (length(gb) >= 2 && isFALSE(isSorted(gb)))
     stop("Can not run on non-sorted objects.")
-  svs <- rbind(windowSVs(gb, tol), transpositionSVs(gb, tol))
+  svRanges(gb, rbind(windowSVs(gb, tol), transpositionSVs(gb, tol)))
+}
+
+# The structural variants of a table (see svTable()), as a GBreaks object
+# with their breakpoint regions.
+
+svRanges <- function(gb, svs) {
   svs$type <- factor(svs$type, levels = svTypes)
   svs <- svs[order(svs$first, svs$last, svs$type), ]
   target <- unstrand(granges(gb))
@@ -340,15 +366,16 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
     stop("'scales' must be non-negative numbers in increasing order.")
   gb <- coalesce_contigs(gb, tol = tol)
   found   <- list()
-  dropped <- list()
   search  <- TRUE   # Could the object hold structural variants not yet found?
   for (scale in scales) {
-    # Drop the ranges that remain and are narrower than the scale.
+    # Drop the ranges that remain and are narrower than the scale: they are
+    # the unexplained structural variants of this scale.
     small <- width(gb) < scale | width(gb$query) < scale
     if (any(small)) {
-      narrow <- gb[small]
-      narrow$scale <- rep(scale, length(narrow))
-      dropped <- c(dropped, list(narrow))
+      sv <- svRanges(gb, unexplainedSVs(gb, which(small), tol))
+      sv$iteration <- rep(0L, length(sv))
+      sv$scale     <- rep(scale, length(sv))
+      found <- c(found, list(sv))
       gb <- coalesce_contigs(gb[!small], tol = tol)
       search <- TRUE
     }
@@ -376,13 +403,7 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
     sv$scale     <- scales[0]
   }
   sv$index <- NULL
-  if (length(dropped) > 0) {
-    dropped <- do.call(c, dropped)
-  } else {
-    dropped <- gb[0]
-    dropped$scale <- scales[0]
-  }
-  metadata(sv) <- list(remaining = gb, dropped = dropped)
+  metadata(sv) <- list(remaining = gb)
   sv
 }
 
@@ -457,6 +478,43 @@ windowSVs <- function(gb, tol) {
           qfrom  = pick(inQuery,  q), qto = pick(inQuery,  q + 1L),
           tidx   = pick(inTarget, between(t)),
           qidx   = pick(inQuery,  between(q)))
+}
+
+# The ranges at the positions `i` of `gb`, which no pattern explains, as
+# unexplained structural variants: one per range, on its own strand, as it has
+# no flanks.  Its junctions are those with its neighbours on each genome: the
+# previous and the next range, when they are on the same sequence and at most
+# `tol` bases away.
+
+unexplainedSVs <- function(gb, i, tol) {
+  if (length(i) == 0) return(svTable())
+  target <- unstrand(granges(gb))
+  query  <- unstrand(granges(gb$query))
+  # The junctions of the ranges at the positions `i` in the order `ord` of
+  # one genome: the ranges on each side of each, as IntegerLists with one
+  # element per position.
+  junctions <- function(r, ord) {
+    rank <- order(ord)
+    n    <- length(r)
+    # Before each range, then after it
+    sv   <- rep(seq_along(i), 2)
+    from <- c(rank[i] - 1L, rank[i])
+    to   <- from + 1L
+    keep <- from >= 1L & to <= n
+    sv   <- sv[keep]
+    from <- ord[from[keep]]
+    to   <- ord[to[keep]]
+    # distance() is NA between two sequences.
+    adjacent <- (distance(r[from], r[to]) <= tol) %in% TRUE
+    bySV <- factor(sv[adjacent], levels = seq_along(i))
+    list(from = unname(splitAsList(from[adjacent], bySV)),
+         to   = unname(splitAsList(to[adjacent],   bySV)))
+  }
+  tj <- junctions(target, seq_along(gb))
+  qj <- junctions(query,  order(rank(zeroWidthAsPoints(query), ties.method = "first")))
+  svTable(first = i, last = i, strand = as.character(strand(gb))[i],
+          type  = rep("Unx", length(i)), name = rep("Unx", length(i)),
+          tfrom = tj$from, tto = tj$to, qfrom = qj$from, qto = qj$to)
 }
 
 # Exchanged ranges among the moved ranges `A` (positions in `gb`), given the
