@@ -87,12 +87,14 @@ Find structural variants
 ------------------------
 
 Structural variants are found by matching patterns in the coalesced
-alignments (see `?findSVs` and `?structuralVariantPatterns`).  Each variant is
-reported with the range of its inverted or moved blocks.
+alignments, removing them, and searching again until none is found (see
+`?iterateSVs`).  Each variant is reported with the range of its inverted or
+moved blocks.  The inversions found in patterns of two or three neighbouring or
+overlapping inversions are reported one by one, as inversions (`Inv`).
 
 ```{r find_SVs}
-sv   <- findSVs(coa)
-sv_p <- findSVs(coa_p)
+sv   <- iterateSVs(coa)
+sv_p <- iterateSVs(coa_p)
 table(sv$type)
 ```
 
@@ -191,6 +193,8 @@ makeRreport <- function(gb, coa, wgol, sv, suffix = NULL) {
   c(customSummary(width(wgol$`breakpoint region`),       "breakpoint_width_target"   , suffix)) |>
   c(customSummary(width(sv[sv$type == "Inv"]),           "inverted_width_target"     , suffix)) |>
   c(customSummary(width(sv[sv$type == "Tra"]),           "translocated_width_target" , suffix)) |>
+  c(list(inversion_breakpoints_in_inversions_target =
+           sum(breakpointsInInversions(sv)[sv$type == "Inv"])) |> pasteif(suffix)) |>
   c(customSummary(guessSeqLengths(gb),                   "guessed_target_length"     , suffix)) |>
   c(customSummary(guessSeqLengths(gb$query),             "guessed_query_length"      , suffix)) |>
   c(list(index_synteny_target      = synteny_index(gb)                    ) |> pasteif(suffix)) |>
@@ -228,8 +232,9 @@ report[sapply(report, length) == 0] <- NA
  - `collinear_width_target`: width of the collinear aligned regions on the _target_ genome.
  - `bridge_width_target`: width of the bridge regions on the _target_ genome.
  - `breakpoint_width_target`: width of the breakpoint regions on the _target_ genome.
- - `inverted_width_target`: width of the inverted blocks of the simple inversions (`Inv`) on the _target_ genome.
+ - `inverted_width_target`: width of the inverted blocks of the inversions (`Inv`) on the _target_ genome, one per inversion, including each inversion of the patterns of two or three neighbouring or overlapping inversions.  Overlapping inversions share blocks, which `Total` counts once per inversion.
  - `translocated_width_target`: width of the moved blocks of the transpositions (`Tra`) on the _target_ genome.
+ - `inversion_breakpoints_in_inversions_target`: number of breakpoint regions of inversions that fall in another inversion, on the _target_ genome (see `?breakpointsInInversions`): two for the inner one of two nested inversions, one for each of two overlapping inversions.
  - `guessed_target_length`: guessed width of the sequence features on the _target_ genome.
  - `guessed_query_length`: guessed width of the sequence features on the _query_ genome.
  - `index_synteny_target`: synteny index.
