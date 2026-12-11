@@ -29,7 +29,11 @@
 #' `+` operator.  Use `type = 'none'` to receive an object without _geom_
 #' layer.  The _query_ coordinates and the strands of its data are those of
 #' the plot, that is, of the reverse complement for the _query_ sequences that
-#' `diag` reverse-complemented.
+#' `diag` reverse-complemented.  The `text` column of its data gives the
+#' coordinates of each alignment in `gb`: the _target_ range with its strand,
+#' then the _query_ range.  It is mapped to an aesthetic of the same name, which
+#' `ggplot2` does not draw, and which interactive plots display when the
+#' pointer is on an alignment (see [`oxfordPlotToPlotly()`]).
 #'
 #' @author Aleksandra Bliznina
 #' @author Charles Plessy
@@ -81,6 +85,11 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
     if (length(possibleName) == 1 & ! is.na(possibleName))
       sp2Name <- possibleName
   }
+
+  # Coordinates of the alignments in the input object, before merging and
+  # reverse-complementing sequences.  They are not drawn: interactive plots
+  # show them when the pointer is on an alignment (see oxfordPlotToPlotly()).
+  text <- paste0(as.character(gb), "<br>", as.character(gb$query))
 
   # Discard seqlevels not in use
   seqlevels(gb)       <- seqlevelsInUse(gb)
@@ -152,8 +161,9 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
                          query.start = ifelse(strand (gb) == "+", queryMerged$start, queryMerged$end),
                            query.end = ifelse(strand (gb) == "+", queryMerged$end,   queryMerged$start),
                             seqnames = seqnames(gb),
-                               score = score(gb))) +
-    aes(x = start, y = query.start, xend = end, yend = query.end)
+                               score = score(gb),
+                                text = text)) +
+    aes(x = start, y = query.start, xend = end, yend = query.end, text = text)
 
   if (type == "point")
     p <- p + geom_point(aes(colour = .data[[col]]), shape = 20, size = size)

@@ -206,6 +206,17 @@
    for lines, which `ggplot2` deprecated in versions 3.0.0 and 3.4.0, and
    therefore emits no deprecation warnings.  `GenomicBreaks` now requires
    `ggplot2` 3.4.0 or later.
+ * New `oxfordPlotToPlotly()` function, which converts the plots of
+   `makeOxfordPlots()` to interactive plots of the `plotly` package, in which
+   one can zoom and pan, and read the coordinates of an alignment by pointing
+   at it.  `plotly::ggplotly()` alone loses the names of the sequences and the
+   lines between them, and, in vector graphics, does not draw the alignments
+   shorter than about one pixel: the new function restores the names and the
+   lines, and draws with WebGL by default.  `plotly` is a suggested package.
+ * The data of the plots of `makeOxfordPlots()` has a new `text` column, which
+   gives the coordinates of each alignment in the plotted object: the _target_
+   range with its strand, then the _query_ range.  It is mapped to a `text`
+   aesthetic, which static plots ignore and interactive plots display.
 
 # GenomicBreaks 0.25.0
 

@@ -1620,6 +1620,40 @@ The user's comments, and what was done (more comments to come):
   ranges of `metadata(sv)$remaining` (checked on the 200 simulations).
 - Templates: see "Templates removed".
 
+### Interactive Oxford plots (2026-12-11)
+
+The user asked whether the plots of `makeOxfordPlots()` can be passed to
+plotly for interactive zooming.  Tested with plotly 4.12.1 and ggplot2 4.0.3
+on a real alignment of 149,217 ranges, `plotly::ggplotly()` runs without
+warning, but:
+
+- it drops the secondary axes, which carry the sequence names, and the
+  breaks of the primary axes, which have no label and draw the lines between
+  the sequences;
+- it displays the coordinates of the concatenated axes;
+- in SVG, it does not draw the segments shorter than about one pixel (the
+  plot of the whole genomes was empty), and redraws in 2 s instead of 0.3 s
+  with WebGL;
+- it makes one trace per distinct colour (`col = "score"`: 47 s for 5,000
+  ranges).
+
+`oxfordPlotToPlotly()` (`R/oxfordPlotToPlotly.R`) therefore reads the breaks
+and the labels in the scales of the plot (`p$scales$get_scales()`), writes
+the names as tick labels (plotmath's `phantom()` becomes a hidden `<span>`),
+draws the lines as shapes (the `minor` grid of plotly.js would need plotly
+4.12.0, of 2026-01) and calls `toWebGL()`.  The text displayed at the pointer
+is the `text` column that `makeOxfordPlots()` adds to its data: the
+coordinates in the input object (`as.character()` of the ranges on both
+genomes), mapped at the level of the plot, where an aesthetic unknown to
+`ggplot2` gives no warning.  It costs 0.6 s and 18 MB on the alignment above.
+
+Not done: a name is a tick label at the middle of its sequence, and is not
+displayed when the middle is out of view (moving it would need JavaScript run
+at each zoom); the text of an alignment is displayed near its two ends only.
+The tests need `plotly` (`skip_if_not_installed()`).  Do not run `ggplotly()`
+with `lifecycle_verbosity = "error"`: plotly 4.12.1 calls `is.ggplot()`,
+deprecated in ggplot2 3.5.2.
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`

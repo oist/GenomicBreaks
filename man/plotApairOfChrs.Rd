@@ -64,7 +64,8 @@ Other plot functions:
 \code{\link[=bp_heatmap]{bp_heatmap()}},
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
-\code{\link[=makeOxfordPlots]{makeOxfordPlots()}}
+\code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
+\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}}
 
 Other Structural variants:
 \code{\link{StructuralVariants}},

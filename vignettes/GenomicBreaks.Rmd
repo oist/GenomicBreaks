@@ -305,6 +305,14 @@ makeOxfordPlots(gb |> filter(seqnames        == "chrI",
 Pass `type = 'none'` to receive a `ggplot` object with no layer, that you can
 customise at wish.
 
+To explore a plot interactively, convert it with `oxfordPlotToPlotly()`, which
+uses the _plotly_ package: one can then zoom on a region, and read the
+coordinates of an alignment by pointing at it.
+
+```{r interactive_oxford_plots, eval = FALSE}
+makeOxfordPlots(gb) |> oxfordPlotToPlotly()
+```
+
 ## Genomic sequences
 
 You can retrieve the genomic sequences of the ranges in the `GBreaks` objects

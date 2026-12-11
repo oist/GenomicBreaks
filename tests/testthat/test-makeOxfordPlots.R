@@ -53,6 +53,22 @@ test_that("makeOxfordPlots orients the query sequences as in the plot of a refer
   expect_error(makeOxfordPlots(chrQ2, diag = "gb"), "diag")
 })
 
+test_that("makeOxfordPlots keeps the coordinates of the alignments as text", {
+  # The query sequences are reordered and chrQ2 is reverse-complemented: the
+  # text still gives the coordinates and the strands of the input.
+  gb <- permutationVectorToGBreaks(c(1, 2, 3, -8, 5, 6, 7, -4), qsplit = c(3, 5))
+  seqlevels(gb$query) <- c("chrQ2", "chrQ1")
+  p <- makeOxfordPlots(gb)
+  expect_identical(p$data$text[c(1, 4)],
+                   c("chrT1:100-189:+<br>chrQ1:100-189", "chrT1:400-489:-<br>chrQ2:500-589"))
+  expect_identical(p$data$text, paste0(as.character(gb), "<br>", as.character(gb$query)))
+  # The rows of the data are in the order of the input.
+  expect_equal(p$data$start, start(gb))
+  # ggplot2 ignores the aesthetic to which the text is mapped, without warning.
+  expect_true("text" %in% names(p$mapping))
+  expect_no_warning(ggplot2::ggplot_build(p))
+})
+
 test_that("makeOxfordPlots colours by strand by default", {
   skip_if_not(exists("get_guide_data", asNamespace("ggplot2")))
   p <- makeOxfordPlots(exampleInversion)

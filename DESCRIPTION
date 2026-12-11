@@ -45,6 +45,7 @@ Suggests:
   gridExtra,
   Gviz,
   knitr,
+  plotly,
   plyranges,
   rmarkdown,
   testthat (>= 3.0.0)
@@ -105,6 +106,7 @@ Collate:
     'mergeSeqLevels.R'
     'monkey_indices.R'
     'orderQuerySeqLevels.R'
+    'oxfordPlotToPlotly.R'
     'pairwiseAlignment.R'
     'permutationVector.R'
     'readTrainFile.R'

@@ -51,7 +51,11 @@ Returns a \code{ggplot2} object that can be further modified using the
 \code{+} operator.  Use \code{type = 'none'} to receive an object without \emph{geom}
 layer.  The \emph{query} coordinates and the strands of its data are those of
 the plot, that is, of the reverse complement for the \emph{query} sequences that
-\code{diag} reverse-complemented.
+\code{diag} reverse-complemented.  The \code{text} column of its data gives the
+coordinates of each alignment in \code{gb}: the \emph{target} range with its strand,
+then the \emph{query} range.  It is mapped to an aesthetic of the same name, which
+\code{ggplot2} does not draw, and which interactive plots display when the
+pointer is on an alignment (see \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}}).
 }
 \description{
 Takes a \code{\link{GBreaks}} object and prepares an Oxford (macrosynteny) of the
@@ -82,6 +86,7 @@ Other plot functions:
 \code{\link[=bp_heatmap]{bp_heatmap()}},
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
 }
 \author{
