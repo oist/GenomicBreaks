@@ -64,12 +64,12 @@ breakpointsInInversions <- function(sv, query = FALSE) {
   }
   regions <- unlist(breaks, use.names = FALSE)
   owner   <- rep(seq_along(sv), lengths(breaks))
-  # A region of width zero is the junction between the bases `end` and
-  # `start` (end = start - 1): it lies within an inversion when these two
-  # bases do.  The probe of a region of width zero therefore covers them.
-  probe <- GRanges(seqnames(regions),
-                   IRanges(pmin(start(regions), end(regions)),
-                           pmax(start(regions), end(regions))))
+  # A region of width zero is the junction between two bases: it lies within
+  # an inversion when these two bases do.  findOverlaps() would count it as
+  # within an inversion that it borders, so it is widened to these two bases.
+  probe <- granges(regions)
+  zeroWidth <- width(probe) == 0L
+  probe[zeroWidth] <- resize(probe[zeroWidth], 2L, fix = "center")
   inv <- which(sv$type == "Inv")
   hits <- findOverlaps(probe, unstrand(ranges[inv]), type = "within")
   other  <- owner[queryHits(hits)] != inv[subjectHits(hits)]
