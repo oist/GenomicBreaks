@@ -128,6 +128,11 @@
    them the same merged _query_ range (overlapping _query_ ranges).  It is
    1.6 to 2 times faster.
  * `permutationVectorToGBreaks()` accepts named vectors.
+ * `load_genomic_breaks()` warns when a GFF3 file has no row of the requested
+   `type`, and names the types that the file has, instead of returning an
+   empty object without a message.  Some files have their alignment blocks
+   in `match` rows only, which the default `type = "match_part"` does not
+   read.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need
    the `Seqinfo` package, where the `Seqinfo` class moved in Bioconductor

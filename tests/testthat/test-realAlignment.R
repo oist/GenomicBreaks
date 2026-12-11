@@ -21,8 +21,9 @@ realAlignment <- local({
     file <- Sys.getenv("GENOMICBREAKS_TEST_MAF")
     skip_if(file == "", "No real alignment: set GENOMICBREAKS_TEST_MAF to run these tests.")
     if (is.null(gb)) {
-      gb <<- load_genomic_breaks(file)
-      # Some GFF3 files have their alignment blocks in `match` rows only.
+      # Some GFF3 files have their alignment blocks in `match` rows only: the
+      # first call then warns and returns an empty object.
+      gb <<- suppressWarnings(load_genomic_breaks(file))
       if (length(gb) == 0) gb <<- load_genomic_breaks(file, type = "match")
     }
     skip_if(length(gb) == 0, "No alignment was loaded from the file.")
