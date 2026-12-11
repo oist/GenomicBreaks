@@ -352,6 +352,7 @@ sv$tbreaks[sv$type == "Unx"]
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},

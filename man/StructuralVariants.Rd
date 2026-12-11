@@ -68,6 +68,7 @@ exampleJustAClown
 }
 \seealso{
 Other Structural variants:
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},

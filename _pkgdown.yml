@@ -39,6 +39,7 @@ reference:
   - contents:
     - findSVs
     - findWindows
+    - breakpointsInInversions
     - structuralVariantPatterns
     - zoomOn
     - flagPairs

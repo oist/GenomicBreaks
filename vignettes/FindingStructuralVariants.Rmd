@@ -150,6 +150,12 @@ five junctions serve six breakpoints: two of the inversions then have three
 regions on one of the genomes, two of which hold one breakpoint, reused from
 the other inversion, that can be in either.
 
+The patterns `Twi`, `Dbl` and `Tpl` are thus a means of finding inversions
+that are neighbours or overlap, and their names record where each inversion
+was found.  To measure how often inversions overlap or are nested, count their
+breakpoints that fall in other inversions (see _Iterating to find larger
+structural variants_ below).
+
 ### Transpositions
 
 A transposition moves one block to another place, on the same sequence or on
@@ -350,6 +356,17 @@ The breakpoint regions of the second iteration are computed after the removal
 of the structural variants of the first one, and can contain their blocks.  Here, the left breakpoint
 region of the second inversion on the _query_ genome spans block 8, which was
 moved between blocks 1 and 6, where that inversion has its breakpoint.
+
+`breakpointsInInversions()` counts, for each structural variant, its
+breakpoint regions that fall in another inversion.  Here, both breakpoints of
+the first inversion fall in the second one.  Summed over the inversions, the
+count tells how often inversions are nested or overlap, whatever the patterns
+in which they were found:
+
+```{r breakpointsInInversions}
+breakpointsInInversions(sv)
+sum(breakpointsInInversions(sv)[sv$type == "Inv"])
+```
 
 ## Iterating at several scales
 

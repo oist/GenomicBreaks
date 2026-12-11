@@ -114,6 +114,7 @@ w[is.na(w$name)]
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=flagPairs]{flagPairs()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},

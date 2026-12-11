@@ -68,6 +68,7 @@ Other plot functions:
 
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},

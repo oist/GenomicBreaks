@@ -53,6 +53,11 @@
    pattern is in the list of `structuralVariantPatterns()`, and its
    junctions on each genome.  Tabulating the patterns tells which ones recur
    without being in the list.
+ * New `breakpointsInInversions()` function (experimental), which counts, for
+   each structural variant, its breakpoint regions that fall in another
+   inversion.  Summed over the inversions found by `iterateSVs()`, it tells
+   how often inversions are nested or overlap, whatever the patterns (`Twi`,
+   `Dbl`, `Tpl`) in which they were found.
  * New `structuralVariantPatterns()` function, which lists the 30 patterns
    that `findSVs()` matches in windows of consecutive ranges.  26 of them are
    patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,

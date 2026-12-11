@@ -70,6 +70,7 @@ zoomOn(exampleNestedInversions, sv[2], expand = 0.1)
 \seealso{
 Other Structural variants:
 \code{\link{StructuralVariants}},
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},

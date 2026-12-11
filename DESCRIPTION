@@ -72,6 +72,7 @@ Collate:
     'bp_heatmap.R'
     'bp_pair_analysis.R'
     'breakpointGraph.R'
+    'breakpointsInInversions.R'
     'bridgeRegions.R'
     'chain_contigs.R'
     'cleanGaps.R'
