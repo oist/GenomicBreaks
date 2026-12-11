@@ -1407,6 +1407,12 @@ answer was not one of the proposed options.
   these two can go.
 - Table of window patterns in the template, and a model of chance for
   window counts: not answered; nothing on this branch.
+- `zoomOn()`: a region of several ranges is merged with `range()` (one
+  range per pair of sequences; an error when there are several pairs).  A
+  `reduce()` method for `GBreaks` objects was considered and not added
+  (user: "it is range() that I wanted"): `reduce()` on a `GBreaks` object
+  still uses the `GRanges` method, which returns the _target_ ranges merged
+  per strand, without the `query` column.
 - `breakpointsInInversions()`: a breakpoint region lies within an inversion
   when all its bases are between the first and the last base of the range
   of the inversion; a region of width zero, when the two bases on its sides
