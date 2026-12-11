@@ -173,6 +173,10 @@ windowName <- function(p) {
   paste(ifelse(p > 0, rangeNames[abs(p)], tolower(rangeNames[abs(p)])), collapse = " ")
 }
 
+# The checks of this script test the enumeration, with its search functions,
+# each time that it is run.  What findSVs() needs from the two tables is tested
+# in tests/testthat (test-structuralVariantPatterns.R and test-findSVs.R).
+
 # Check: number of windows of n central ranges at distance 1, 2 and 3, with
 # fixed flanks and inversions only, against the formulas of Ernst et al. (2023,
 # "Enumerating signed permutations by reversal distance"), where these windows

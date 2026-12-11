@@ -47,6 +47,27 @@ test_that("the table describes the simple inversions of each pattern", {
   }
 })
 
+test_that("the internal tables match the table of patterns", {
+  # tripleInversionPatterns and patternInversions are internal data
+  # (R/sysdata.rda), made by data-raw/StructuralVariantPatterns.R, which also
+  # checks how they were enumerated.  The tests of findSVs() check their
+  # inversions against an independent derivation (bruteCycles()) and when the
+  # genomes are swapped.
+  expect_equal(names(tripleInversionPatterns), p$pattern[p$type == "Tpl"])
+  expect_true(all(vapply(tripleInversionPatterns, is.integer, TRUE)))
+  expect_setequal(names(patternInversions), p$pattern)
+  for (k in seq_len(nrow(p))) {
+    inversions <- patternInversions[[p$pattern[k]]]
+    expect_length(inversions, p$rearrangements[k])
+    # Junction i is between ranges i and i + 1 of the window.
+    junctions <- seq_len(length(p$permutation[[k]]) - 1)
+    for (x in inversions) {
+      expect_true(all(x$t %in% junctions))
+      expect_true(all(x$q %in% junctions))
+    }
+  }
+})
+
 # Inversions
 
 # Range 1 lies on the query between the first two ranges of a triplet that
