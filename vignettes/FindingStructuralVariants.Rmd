@@ -153,7 +153,10 @@ the other inversion, that can be in either.
 ### Transpositions
 
 A transposition moves one block to another place, on the same sequence or on
-another one.  The moved block is therefore seen at two places: on the _target_
+another one.  The word names this change of position, whatever its mechanism:
+two insertions of one transposable element at different places, one in each
+genome, can also be paired by a one-to-one alignment and seen as a
+transposition.  The moved block is therefore seen at two places: on the _target_
 genome, between two blocks that are neighbours on the _query_ genome, and on
 the _query_ genome, between two blocks that are neighbours on the _target_
 genome.  In `exampleTranslocation`, the moved block is alone on its _query_

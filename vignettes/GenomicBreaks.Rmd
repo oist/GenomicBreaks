@@ -308,19 +308,20 @@ time.
 getSeq(gb)
 ```
 
-## Trivial translocations
+## Trivial transpositions
 
 ### Definitions
 
 Remember that we are working with one-to-one alignments.  Therefore deletions,
 insertions and as a consequence copy number variations, are not in the aligned
-regions.  Nevertheless, we can detect translocations from one chromosomal
-region to another.  We define them by alignment pairs that interrupt the
-colinearity between two other pairs, and that are not inversions.
+regions.  Nevertheless, we can detect transpositions: changes of position of a
+region, on the same sequence or on another one, whatever their mechanism.  We
+define them by alignment pairs that interrupt the colinearity between two other
+pairs, and that are not inversions.
 
 ### Representation
 
-The translocation below:
+The transposition below, to another sequence of the _query_ genome:
 
 ```
 ┌──────────────┬──────────────┬──────────────┐
@@ -340,7 +341,7 @@ plotApairOfChrs(exampleTranslocation)
 ```
 
 See `vignette("StructuralVariants", package = "GenomicBreaks")` for other
-examples of translocations.
+examples of transpositions.
 
 Note also that *without an outgroup it is not possible to know in which genome
 the move happened*.

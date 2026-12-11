@@ -216,10 +216,12 @@ Find it in your alignments!
 exampleClownInversion |> makeOxfordPlots(col = "strand") + ggplot2::theme_bw()
 ```
 
-## Translocations
+## Transpositions
 
-If a region has moved, but is not an inversion, then it is a translocation,
-or transposition.  A moved range is seen at two places of the _target_
+If a region has moved, but is not an inversion, then it is a transposition: a
+change of position of a block, on the same sequence or on another one, whatever
+its mechanism.  A move between chromosomes is also called a translocation.  A
+moved range is seen at two places of the _target_
 genome: its _payload region_, where it is found on the _target_ genome between
 two ranges that are adjacent on the _query_ genome, and its _site_, a pair of
 adjacent ranges between which it is found on the _query_ genome.  `findSVs()`

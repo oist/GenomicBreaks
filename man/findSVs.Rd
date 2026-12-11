@@ -207,6 +207,12 @@ and can contain their ranges.
 
 \section{Transpositions}{
 
+The word names the change of position of a range between the two genomes,
+on one sequence or between sequences, whatever its mechanism.  For
+instance, two insertions of one transposable element at different places,
+one in each genome, can be paired by a one-to-one alignment and seen as a
+transposition.
+
 A range \code{A} that moved between the two genomes is seen at two places:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{Target genome:  X Y . . . U A V
