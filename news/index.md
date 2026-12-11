@@ -276,8 +276,21 @@
   also reverse-complements the *query* sequences that
   [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
   designates, unless there is only one, and follows their names with
-  `(-)` on the axis. The *query* coordinates and the strands in the data
-  of the plot are those of the reverse complements.
+  `(-)` on the axis. The other names are followed by an invisible text
+  of the same width, so that the names stay aligned. The *query*
+  coordinates and the strands in the data of the plot are those of the
+  reverse complements.
+- `diag` in
+  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  can also be a `GBreaks` object, such as the one from which the plotted
+  object was extracted with
+  [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md):
+  the *query* sequences that are reverse-complemented in its plot are
+  then reverse-complemented in the new plot too, so that the two can be
+  compared.
+- **Breaking change:**
+  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  colours the alignments by strand by default (`col = "strand"`).
 - [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
   no longer uses
   [`aes_string()`](https://ggplot2.tidyverse.org/reference/aes_.html)

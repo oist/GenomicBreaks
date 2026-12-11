@@ -543,11 +543,16 @@ gb_Neu |> forceSeqLengths() |> reverse(query = TRUE) |>
 The function
 [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
 outputs “Oxford” macrosynteny plots in which all the sequence levels are
-merged. By default (`diag = TRUE`), the *query* sequences are reordered
-and, when there are several, the ones aligned in the opposite
-orientation are reverse-complemented and marked with `(-)`, so that the
-alignments follow the diagonal (see
+merged, and the alignments are coloured by strand. By default
+(`diag = TRUE`), the *query* sequences are reordered and, when there are
+several, the ones aligned in the opposite orientation are
+reverse-complemented and marked with `(-)`, so that the alignments
+follow the diagonal (see
 [`?orientQuerySeqLevels`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)).
+To plot a part of an object, such as a structural variant and its
+surroundings, with the same orientations as in the plot of the whole
+object, pass the whole object as `diag`, for instance
+`makeOxfordPlots(zoomOn(gb, region), diag = gb)`.
 
 ``` r
 

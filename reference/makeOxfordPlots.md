@@ -17,7 +17,7 @@ makeOxfordPlots(
   type = c("line", "point", "none"),
   size = 1,
   diag = TRUE,
-  col = c("seqnames", "strand", "score")
+  col = c("strand", "seqnames", "score")
 )
 ```
 
@@ -59,11 +59,16 @@ makeOxfordPlots(
   are aligned in the opposite orientation (see
   [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)).
   The names of the reverse-complemented sequences are followed by `(-)`.
+  Instead of `TRUE`, `diag` can be a `GBreaks` object, such as the one
+  from which `gb` was extracted: the *query* sequences that are
+  reverse-complemented in its plot are then reverse-complemented in this
+  one, even if it shows only one of them, so that the two plots can be
+  compared.
 
 - col:
 
-  Colour of the plotted dots or lines by `seqnames`, `strand` or
-  `score`.
+  Colour of the plotted dots or lines by `strand` (default), `seqnames`
+  or `score`.
 
 ## Value
 
@@ -98,8 +103,18 @@ makeOxfordPlots(exampleTranslocation, type = "p")
 # chrQ2 is aligned in the opposite orientation and carries an inversion
 # longer than its flanks.  It is reverse-complemented when diagonalising.
 gb <- permutationVectorToGBreaks(c(1, 2, 3, -8, 5, 6, 7, -4), qsplit = c(3, 5))
-makeOxfordPlots(gb, col = "strand")
+makeOxfordPlots(gb)
 
-makeOxfordPlots(gb, col = "strand", diag = FALSE)
+makeOxfordPlots(gb, diag = FALSE)
+
+
+# Zoomed on the inversion, chrQ2 is not reverse-complemented, as it is the
+# only query sequence of the plot.  To compare with the plot of the whole
+# object, orient it as in that plot.
+sv  <- iterateSVs(gb)
+inv <- zoomOn(gb, sv[sv$type == "Inv"], expand = 0.2)
+makeOxfordPlots(inv)
+
+makeOxfordPlots(inv, diag = gb)
 
 ```

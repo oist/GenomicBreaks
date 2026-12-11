@@ -67,7 +67,7 @@ concatenating them.</p>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"line"</span>, <span class="st">"point"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  size <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  diag <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"seqnames"</span>, <span class="st">"strand"</span>, <span class="st">"score"</span><span class="op">)</span></span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"strand"</span>, <span class="st">"seqnames"</span>, <span class="st">"score"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,12 +109,17 @@ segments.</p></dd>
 (see <code><a href="orderQuerySeqLevels.html">orderQuerySeqLevels()</a></code>) and, when there is more than one,
 by reverse-complementing those that are aligned in the opposite
 orientation (see <code><a href="orientQuerySeqLevels.html">orientQuerySeqLevels()</a></code>).  The names of the
-reverse-complemented sequences are followed by <code>(-)</code>.</p></dd>
+reverse-complemented sequences are followed by <code>(-)</code>.  Instead of
+<code>TRUE</code>, <code>diag</code> can be a <code>GBreaks</code> object, such as the one from which
+<code>gb</code> was extracted: the <em>query</em> sequences that are
+reverse-complemented in its plot are then reverse-complemented in
+this one, even if it shows only one of them, so that the two plots
+can be compared.</p></dd>
 
 
 <dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
-<dd><p>Colour of the plotted dots or lines by <code>seqnames</code>, <code>strand</code> or
-<code>score</code>.</p></dd>
+<dd><p>Colour of the plotted dots or lines by <code>strand</code> (default),
+<code>seqnames</code> or <code>score</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -149,10 +154,20 @@ the plot, that is, of the reverse complement for the <em>query</em> sequences th
 <span class="r-in"><span><span class="co"># chrQ2 is aligned in the opposite orientation and carries an inversion</span></span></span>
 <span class="r-in"><span><span class="co"># longer than its flanks.  It is reverse-complemented when diagonalising.</span></span></span>
 <span class="r-in"><span><span class="va">gb</span> <span class="op">&lt;-</span> <span class="fu"><a href="permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="op">-</span><span class="fl">8</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">7</span>, <span class="op">-</span><span class="fl">4</span><span class="op">)</span>, qsplit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">gb</span>, col <span class="op">=</span> <span class="st">"strand"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="makeOxfordPlots-3.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">gb</span>, col <span class="op">=</span> <span class="st">"strand"</span>, diag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">gb</span>, diag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="makeOxfordPlots-4.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Zoomed on the inversion, chrQ2 is not reverse-complemented, as it is the</span></span></span>
+<span class="r-in"><span><span class="co"># only query sequence of the plot.  To compare with the plot of the whole</span></span></span>
+<span class="r-in"><span><span class="co"># object, orient it as in that plot.</span></span></span>
+<span class="r-in"><span><span class="va">sv</span>  <span class="op">&lt;-</span> <span class="fu"><a href="findSVs.html">iterateSVs</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="zoomOn.html">zoomOn</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">sv</span><span class="op">[</span><span class="va">sv</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"Inv"</span><span class="op">]</span>, expand <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">inv</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="makeOxfordPlots-5.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">inv</span>, diag <span class="op">=</span> <span class="va">gb</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="makeOxfordPlots-6.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

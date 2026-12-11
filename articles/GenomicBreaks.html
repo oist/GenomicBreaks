@@ -505,12 +505,17 @@ coordinate of the most distal alignment.</p>
 <h3 id="oxford-dot-plots">“Oxford” dot plots<a class="anchor" aria-label="anchor" href="#oxford-dot-plots"></a>
 </h3>
 <p>The function <code><a href="../reference/makeOxfordPlots.html">makeOxfordPlots()</a></code> outputs “Oxford”
-macrosynteny plots in which all the sequence levels are merged. By
-default (<code>diag = TRUE</code>), the <em>query</em> sequences are
-reordered and, when there are several, the ones aligned in the opposite
+macrosynteny plots in which all the sequence levels are merged, and the
+alignments are coloured by strand. By default
+(<code>diag = TRUE</code>), the <em>query</em> sequences are reordered
+and, when there are several, the ones aligned in the opposite
 orientation are reverse-complemented and marked with <code>(-)</code>,
 so that the alignments follow the diagonal (see
-<code><a href="../reference/orientQuerySeqLevels.html">?orientQuerySeqLevels</a></code>).</p>
+<code><a href="../reference/orientQuerySeqLevels.html">?orientQuerySeqLevels</a></code>). To plot a part of an object, such
+as a structural variant and its surroundings, with the same orientations
+as in the plot of the whole object, pass the whole object as
+<code>diag</code>, for instance
+<code>makeOxfordPlots(zoomOn(gb, region), diag = gb)</code>.</p>
 <div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/makeOxfordPlots.html">makeOxfordPlots</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span></code></pre></div>
 <p><img src="GenomicBreaks_files/figure-html/oxford_plots-1.png" class="r-plt" alt="" width="700"></p>
