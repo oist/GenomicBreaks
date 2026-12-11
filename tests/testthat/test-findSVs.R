@@ -640,16 +640,29 @@ test_that("with the default scale, nothing is dropped", {
 
 test_that("structural variants narrower than a scale are found at the lower scales", {
   # Inversions of 91 and 291 bases.  At scale 1000, the range that remains is
-  # dropped: it is narrower.  As it is alone on its sequences, it has no
-  # breakpoint region.
+  # narrower, but it is alone on its sequence on both genomes: it keeps no
+  # ranges apart, and is not dropped.
   sv <- iterateSVs(exampleNestedInversions, scales = c(0, 1000))
-  expect_equal(sv$name, c("Inv a", "Inv a", "Unx"))
-  expect_equal(sv$scale, c(0, 0, 1000))
-  expect_equal(sv$iteration, c(1L, 2L, 0L))
+  expect_equal(sv$name, c("Inv a", "Inv a"))
+  expect_equal(sv$scale, c(0, 0))
+  expect_equal(sv$iteration, c(1L, 2L))
+  expect_equal(as.character(granges(metadata(sv)$remaining)), "chrA:100-590:+")
+})
+
+test_that("a range alone on its sequence on one genome only is dropped", {
+  # Two neighbours on the target genome, each alone on its query sequence
+  gb <- GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:200-289:+")),
+                query  = GRanges(c("chrB:100-189",   "chrC:100-189")))
+  sv <- iterateSVs(gb, scales = c(0, 1000))
+  expect_equal(sv$name, c("Unx", "Unx"))
   expect_length(metadata(sv)$remaining, 0)
-  expect_equal(as.character(granges(sv))[3], "chrA:100-590:+")
-  expect_length(sv$tbreaks[[3]], 0)
-  expect_length(sv$qbreaks[[3]], 0)
+  # They share the region between them on the target genome, and have none
+  # on the query genome.
+  expect_equal(as.character(unlist(sv$tbreaks)), c("chrA:190-199", "chrA:190-199"))
+  expect_equal(lengths(sv$qbreaks), c(0L, 0L))
+  # After one is dropped, the other would be alone, but both are dropped at
+  # the same scale.
+  expect_equal(sv$scale, c(1000, 1000))
 })
 
 test_that("iterating at several scales follows its definition", {
@@ -681,7 +694,10 @@ test_that("iterating at several scales follows its definition", {
     found <- unexplained <- character(0)
     for (scale in scales) {
       gb <- coalesce_contigs(gb)
-      small <- width(gb) < scale | width(gb$query) < scale
+      # A range alone on its sequence on both genomes is not dropped.
+      ntarget <- ave(seq_along(gb), as.character(seqnames(gb)), FUN = length)
+      nquery  <- ave(seq_along(gb), as.character(seqnames(gb$query)), FUN = length)
+      small <- (width(gb) < scale | width(gb$query) < scale) & !(ntarget == 1 & nquery == 1)
       unexplained <- c(unexplained, paste(scale, 0, txt(gb), txt(gb$query), "Unx",
                                           gaps(gb), gaps(gb$query))[small])
       gb <- gb[!small]

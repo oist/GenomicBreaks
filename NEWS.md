@@ -31,10 +31,11 @@
    structural variants_ explains the approach.
  * `iterateSVs()` can iterate at several `scales`: before the iterations of
    each scale, the ranges that remain and are narrower than the scale on
-   either genome are dropped, and the rest is coalesced.  Short alignments
-   that match no pattern otherwise keep larger ranges apart and hide the
-   structural variants that they form.  The `scale` column gives the scale at
-   which each structural variant was found.  Each dropped range is reported
+   either genome are dropped, unless they are alone on their sequence on
+   both genomes (they then keep no ranges apart), and the rest is coalesced.
+   Short alignments that match no pattern otherwise keep larger ranges apart
+   and hide the structural variants that they form.  The `scale` column gives
+   the scale at which each structural variant was found.  Each dropped range is reported
    as an _unexplained_ structural variant (type and name `Unx`, `iteration`
    0), with the ranges and the strand of the dropped range, and with the
    regions between it and its neighbours on each genome as breakpoint

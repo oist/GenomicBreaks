@@ -56,9 +56,11 @@
 #' variants that these ranges form.  With several `scales`, `iterateSVs()`
 #' iterates at each scale in turn: before the iterations of a scale, the ranges
 #' that remain and are narrower than the scale on either genome are dropped,
-#' and the rest is coalesced.  Ranges are therefore dropped only once the
-#' patterns have failed to explain them, and the structural variants narrower
-#' than a scale are still found at the lower scales.  The `scale` column gives
+#' and the rest is coalesced.  A range that is alone on its sequence on both
+#' genomes is not dropped, as it keeps no ranges apart.  Ranges are therefore
+#' dropped only once the patterns have failed to explain them, and the
+#' structural variants narrower than a scale are still found at the lower
+#' scales.  The `scale` column gives
 #' the scale at which each structural variant was found.  The default scale,
 #' `0`, drops nothing.
 #'
@@ -70,9 +72,9 @@
 #' dropped: as that object is coalesced, the genomes differ at each of these
 #' junctions, in a way that no pattern describes.  Two neighbours dropped at
 #' the same scale share the region between them, and a range that is alone
-#' on its sequence on both genomes has no breakpoint region.  Its `scale` is
-#' the scale at which it was dropped, and its `iteration` is 0: the ranges
-#' are dropped before the first iteration of a scale.  A range that remains
+#' on its sequence on one genome has no breakpoint region on that genome.
+#' Its `scale` is the scale at which it was dropped, and its `iteration` is 0:
+#' the ranges are dropped before the first iteration of a scale.  A range that remains
 #' because no pattern explains it is dropped like the others when it is
 #' narrower than a later scale, whatever it is: the remaining object is the
 #' one to look at before raising the scales.
@@ -412,8 +414,9 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
   search  <- TRUE   # Could the object hold structural variants not yet found?
   for (scale in scales) {
     # Drop the ranges that remain and are narrower than the scale: they are
-    # the unexplained structural variants of this scale.
-    small <- width(gb) < scale | width(gb$query) < scale
+    # the unexplained structural variants of this scale.  A range alone on its
+    # sequence on both genomes keeps no ranges apart: it is not dropped.
+    small <- (width(gb) < scale | width(gb$query) < scale) & !aloneOnItsSequences(gb)
     if (any(small)) {
       sv <- svRanges(gb, unexplainedSVs(gb, which(small), tol))
       sv$iteration <- rep(0L, length(sv))
@@ -448,6 +451,14 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
   sv$index <- NULL
   metadata(sv) <- list(remaining = gb)
   sv
+}
+
+# Is each range the only one on its sequence on both genomes?
+
+aloneOnItsSequences <- function(gb) {
+  tseq <- as.character(seqnames(gb))
+  qseq <- as.character(seqnames(gb$query))
+  as.vector(table(tseq)[tseq] == 1 & table(qseq)[qseq] == 1)
 }
 
 # How findSVs() works (internal functions)
