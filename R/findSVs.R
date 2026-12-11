@@ -112,16 +112,15 @@
 #'   first inversion spans `A B` on the _target_ genome and `b c` on the
 #'   _query_ genome.
 #' - Each junction of a pattern is a breakpoint of one of its inversions,
-#'   unless a breakpoint is reused: an inversion and its two breakpoint
-#'   regions on each genome are then one cycle of the breakpoint graph.  The
-#'   two inversions of `Twi a b` share their middle junction, which holds
-#'   one breakpoint of both, or two breakpoints close enough to fall in one
-#'   region.  In the 8
-#'   patterns of triple inversions with 4 central ranges, five junctions serve
-#'   six breakpoints: one inversion has two regions on each genome, and the
-#'   two others have three regions on one of the genomes, where one of their
-#'   breakpoints reuses a junction made by the other and can be in either of
-#'   the two regions that they share.
+#'   which then has two breakpoint regions on each genome, unless two
+#'   inversions share a breakpoint.  The two inversions of `Twi a b` share
+#'   their middle junction, which holds one breakpoint of both, or two
+#'   breakpoints close enough to fall in one region.  In the 8 patterns of
+#'   triple inversions with 4 central ranges, five junctions serve six
+#'   breakpoints: one inversion has two regions on each genome, and the two
+#'   others have three regions on one of the genomes, where one of their
+#'   breakpoints is at a junction made by the other, and can be in either of
+#'   the two regions that they have in common.
 #'
 #' @section Breakpoint regions:
 #' Each junction between two ranges of a structural variant that are neighbours
@@ -132,7 +131,7 @@
 #' genome:
 #'
 #' - For an inversion, they are its two breakpoints (see the section
-#'   _Overlapping inversions_ for the reused ones).  For a swap of two
+#'   _Overlapping inversions_ for those that are shared).  For a swap of two
 #'   neighbours, they go from the junction with `X` to the junction with `Y`.
 #' - For the other transpositions, they are the junctions of the _payload
 #'   region_ (`U|A` and `A|V` on the _target_ genome, `U|V` on the _query_

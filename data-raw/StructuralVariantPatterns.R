@@ -6,12 +6,20 @@
 #
 #   Rscript data-raw/StructuralVariantPatterns.R
 #
-# Windows of k central ranges between two flanks X and Y that did not move
-# relative to each other are framed signed permutations: X is 1, the central
-# ranges are 2 to k + 1 in target order, and Y is k + 2.  A window is written
-# in query order (lower case or negative: minus strand).  Distances are
-# computed by breadth-first search from the colinear state and from its full
-# reversal (the same genome read on the other strand), with two move sets:
+# A window is made of k central ranges between two flanks, X and Y, that did
+# not move relative to each other.  It is written as a vector of integers, one
+# per range in query order: X is 1, the central ranges are 2 to k + 1 in
+# target order, Y is k + 2, and a range on the minus strand is negative (in
+# the names of the patterns, lower case).  A junction is the place between
+# two consecutive ranges of a genome; it is a breakpoint when the two ranges
+# are not colinear.
+#
+# The distance of a window is the smallest number of rearrangements that make
+# it from the colinear window.  It is computed by applying all rearrangements
+# to the colinear window, then to each window obtained, and so on (a
+# breadth-first search), starting from the colinear window and from its full
+# reversal (the same genome read on its other strand), with two sets of
+# rearrangements:
 #   - inversions of any segment;
 #   - the same, plus transpositions of a segment of any length, inverted or
 #     not, each counting as one rearrangement, like an inversion.
@@ -24,8 +32,9 @@
 #   4. do not split into independent rearrangements (no prefix or suffix of
 #      the central ranges that is a set of consecutive ranges of the target);
 #   5. have their three inversions linked by partial overlaps in every
-#      minimal scenario: at least 2 of the 3 pairs of inversions cross
-#      (neither disjoint nor nested), compared by the positions they act on.
+#      shortest series of inversions that makes them: at least 2 of the 3
+#      pairs of inversions overlap partially (they are neither disjoint nor
+#      nested), compared by the positions of the window that they invert.
 # Three inversions break at most 6 junctions, so k ranges from 3 to 5.  No
 # window of 3 central ranges is kept.
 
@@ -56,10 +65,11 @@ neighbours <- function(p, transpositions = FALSE, lo = 1, hi = length(p)) {
   out
 }
 
-# Distances from the colinear state, up to `radius`, in an environment keyed
+# Distances from the colinear window, up to `radius`, in an environment keyed
 # by key().  With fixedFlanks = TRUE, the flanks can not move and only the
-# identity is colinear: this is the standard setting of the Hannenhalli and
-# Pevzner theory, used here to check the results.
+# identity is colinear: this is the usual setting of the studies of
+# inversion distances (Hannenhalli and Pevzner, 1999), used here to check the
+# results.
 distanceBall <- function(n, radius, transpositions = FALSE, fixedFlanks = FALSE) {
   ident <- seq_len(n)
   goals <- if (fixedFlanks) list(ident) else list(ident, -rev(ident))
@@ -101,7 +111,8 @@ allWindows <- function(k) {
          recursive = FALSE)
 }
 
-breakpoints <- function(p) sum(diff(p) != 1)
+# Number of junctions of the window that are breakpoints
+brokenJunctions <- function(p) sum(diff(p) != 1)
 
 decomposable <- function(p) {
   k <- length(p) - 2
@@ -113,20 +124,23 @@ decomposable <- function(p) {
   FALSE
 }
 
-crossing <- function(a, b) {
+# Do two inversions, given by the first and last positions of the window that
+# they invert, overlap partially?
+overlapPartially <- function(a, b) {
   disjoint <- a[2] < b[1] || b[2] < a[1]
   nested   <- (a[1] <= b[1] && b[2] <= a[2]) || (b[1] <= a[1] && a[2] <= b[2])
   !(disjoint || nested)
 }
 
-# Smallest number of crossing pairs among the minimal inversion scenarios
-minCrossing <- function(p, dist) {
+# Smallest number of pairs of inversions that overlap partially, among the
+# shortest series of inversions that make the window
+minPartialOverlaps <- function(p, dist) {
   n <- length(p)
   explore <- function(p, chosen) {
     d <- getDistance(dist, p)
     if (d == 0) {
       pairs <- utils::combn(length(chosen), 2, simplify = FALSE)
-      return(sum(vapply(pairs, \(ij) crossing(chosen[[ij[1]]], chosen[[ij[2]]]), logical(1))))
+      return(sum(vapply(pairs, \(ij) overlapPartially(chosen[[ij[1]]], chosen[[ij[2]]]), logical(1))))
     }
     best <- Inf
     for (i in seq_len(n)) for (j in i:n) {
@@ -159,9 +173,10 @@ windowName <- function(p) {
   paste(ifelse(p > 0, rangeNames[abs(p)], tolower(rangeNames[abs(p)])), collapse = " ")
 }
 
-# Check: number of framed signed permutations of n elements at reversal
-# distance 1, 2 and 3, against the closed formulas presented by Ernst et al.
-# (2023, "Enumerating signed permutations by reversal distance").
+# Check: number of windows of n central ranges at distance 1, 2 and 3, with
+# fixed flanks and inversions only, against the formulas of Ernst et al. (2023,
+# "Enumerating signed permutations by reversal distance"), where these windows
+# are called framed signed permutations and their distance reversal distance.
 for (n in 3:5) {
   std <- distanceBall(n + 2, 3, fixedFlanks = TRUE)
   d <- vapply(allWindows(n), \(p) getDistance(std, p), integer(1))
@@ -177,12 +192,12 @@ for (k in 3:5) {
   inv <- distanceBall(n, 3)
   tra <- distanceBall(n, 2, transpositions = TRUE)
   std <- distanceBall(n, 3, fixedFlanks = TRUE)
-  windows <- Filter(\(p) breakpoints(p) == k + 1, allWindows(k))
+  windows <- Filter(\(p) brokenJunctions(p) == k + 1, allWindows(k))
   dinv <- vapply(windows, \(p) getDistance(inv, p), integer(1))
   # Check: same distances as in the standard setting
   stopifnot(identical(dinv, vapply(windows, \(p) getDistance(std, p), integer(1))))
   triple <- windows[!is.na(dinv) & dinv == 3]
-  keep <- Filter(\(p) is.na(getDistance(tra, p)) && !decomposable(p) && minCrossing(p, inv) >= 2,
+  keep <- Filter(\(p) is.na(getDistance(tra, p)) && !decomposable(p) && minPartialOverlaps(p, inv) >= 2,
                  triple)
   message(sprintf("k = %d: %d coalesced windows, %d need 3 inversions, %d kept",
                   k, length(windows), length(triple), length(keep)))
@@ -206,45 +221,50 @@ names(tripleInversionPatterns) <- vapply(selected, windowName, "")
 # The simple inversions of each pattern ---------------------------------
 
 # findSVs() reports one inversion per row, with its breakpoint regions.  Each
-# pattern is therefore resolved into the inversions of its minimal scenarios,
-# and each inversion is described by the junctions of the window where its
-# breakpoints are: junction i is between the i-th and the (i + 1)-th range of
-# the window, in target order (`t`) or in query order, read in the direction
-# of the flanks (`q`).
+# pattern is therefore resolved into the inversions of its shortest series of
+# inversions, and each inversion is described by the junctions of the window
+# where its breakpoints are: junction i is between the i-th and the (i + 1)-th
+# range of the window, in target order (`t`) or in query order, read in the
+# direction of the flanks (`q`).
 #
-# A range has two extremities: its tail and its head, in target orientation.
-# A junction is an adjacency of two extremities.  An inversion cuts two
-# adjacencies and makes two others.
-#  - An adjacency that it cuts is a junction of the target genome, or an
-#    adjacency made by an earlier inversion of the scenario (a reused
-#    breakpoint).  The gap of such an adjacency is made of a part of each of
-#    the two target junctions of its extremities, so the breakpoint is in one
-#    of these two junctions.
-#  - An adjacency that it makes is a junction of the query genome, or is cut
-#    by a later inversion; it is then in one of the two query junctions of
-#    its extremities.
-# When a pattern has several minimal scenarios, the junctions kept for each
-# inversion are those that are compatible with all of them.
+# A range has a start and an end, in the orientation of the target genome.  A
+# junction joins the range end on its left to the range end on its right.  An
+# inversion breaks two junctions and makes two new ones.
+#  - A junction that it breaks is a junction of the target genome, or a
+#    junction made by an earlier inversion of the series (the two inversions
+#    then share a breakpoint).  The unaligned region of such a junction is
+#    made of parts of the unaligned regions of the two target junctions of
+#    the range ends that it joins, so the breakpoint is in one of these two
+#    target junctions.
+#  - A junction that it makes is a junction of the query genome, or is broken
+#    by a later inversion; it is then in one of the two query junctions of the
+#    range ends that it joins.
+# When a pattern has several shortest series of inversions, the junctions kept
+# for each inversion are those that are compatible with all of them.
 #
-# Result: in the patterns without breakpoint reuse (X a Y, the two double
-# inversions and the 18 triple inversions of 5 central ranges), each
-# inversion has two junctions on each genome, and each junction belongs to
-# one inversion: these are the cycles of the breakpoint graph, which all have
-# two junctions per genome.  In X a b Y (two scenarios), the two inversions
-# share the middle junction on each genome.  In the 8 triple inversions of 4
-# central ranges (one scenario each), one inversion has two junctions on each
-# genome, one has two on the target genome and three on the query genome, and
-# one has three and two: the reused breakpoint is in one of two junctions.
+# Result: in the patterns where no two inversions share a breakpoint (X a Y,
+# the two double inversions and the 18 triple inversions of 5 central ranges),
+# each inversion has two junctions on each genome, and each junction belongs
+# to one inversion.  In X a b Y (two series), the two inversions share the
+# middle junction on each genome.  In the 8 triple inversions of 4 central
+# ranges (one series each), the 6 breakpoints fall in 5 junctions: one
+# inversion has two junctions on each genome, one has two on the target genome
+# and three on the query genome, and one has three and two; their shared
+# breakpoint is in one of the two junctions that they have in common.
 
-leftExtremity  <- function(x) paste0(abs(x), if (x > 0) "t" else "h")
-rightExtremity <- function(x) paste0(abs(x), if (x > 0) "h" else "t")
-adjacency      <- function(a, b) paste(sort(c(rightExtremity(a), leftExtremity(b))), collapse = "-")
-adjacencies    <- function(p) vapply(seq_len(length(p) - 1), \(i) adjacency(p[i], p[i + 1]), "")
+# The range end on the left and on the right of a range of the window, read in
+# query order: "2s" is the start of range 2, "2e" its end.
+leftEnd  <- function(x) paste0(abs(x), if (x > 0) "s" else "e")
+rightEnd <- function(x) paste0(abs(x), if (x > 0) "e" else "s")
+# A junction, as the two range ends that it joins, and the junctions of a
+# window, in its order.
+junction  <- function(a, b) paste(sort(c(rightEnd(a), leftEnd(b))), collapse = "-")
+junctions <- function(p) vapply(seq_len(length(p) - 1), \(i) junction(p[i], p[i + 1]), "")
 
-# All the minimal scenarios of inversions of central segments that turn the
+# All the shortest series of inversions of central segments that turn the
 # target arrangement into the window p (in query order): for each inversion,
-# the adjacencies that it cuts and those that it makes.
-minimalScenarios <- function(p) {
+# the junctions that it breaks and those that it makes.
+shortestSeries <- function(p) {
   n <- length(p)
   for (d in 1:3) {
     found <- list()
@@ -255,37 +275,40 @@ minimalScenarios <- function(p) {
       }
       for (i in 2:(n - 1)) for (j in i:(n - 1)) {
         m <- invertSegment(s, i, j)
-        step <- list(cut  = c(adjacency(s[i - 1], s[i]), adjacency(s[j], s[j + 1])),
-                     made = c(adjacency(m[i - 1], m[i]), adjacency(m[j], m[j + 1])))
+        step <- list(broken = c(junction(s[i - 1], s[i]), junction(s[j], s[j + 1])),
+                     made   = c(junction(m[i - 1], m[i]), junction(m[j], m[j + 1])))
         explore(m, left - 1, c(steps, list(step)))
       }
     }
     explore(seq_len(n), d, list())
     if (length(found) > 0) return(found)
   }
-  stop("No scenario of 3 inversions or fewer.")
+  stop("No series of 3 inversions or fewer.")
 }
 
-# The junctions where the breakpoints of each inversion of a scenario can be
-scenarioInversions <- function(steps, p) {
-  target <- adjacencies(seq_along(p))
-  query  <- adjacencies(p)
-  junctionsOf <- function(a, junctions) {
-    if (a %in% junctions) return(match(a, junctions))
-    extremities <- strsplit(a, "-")[[1]]
-    which(vapply(strsplit(junctions, "-"), \(j) any(extremities %in% j), logical(1)))
+# The junctions of the window where the breakpoints of each inversion of a
+# series can be.  A junction of the window is kept as it is; another one,
+# made or broken by the series only, is replaced by the junctions of the
+# window that hold one of its range ends.
+seriesInversions <- function(steps, p) {
+  target <- junctions(seq_along(p))
+  query  <- junctions(p)
+  locate <- function(a, windowJunctions) {
+    if (a %in% windowJunctions) return(match(a, windowJunctions))
+    ends <- strsplit(a, "-")[[1]]
+    which(vapply(strsplit(windowJunctions, "-"), \(j) any(ends %in% j), logical(1)))
   }
-  lapply(steps, \(step) list(t = sort(unique(unlist(lapply(step$cut,  junctionsOf, target)))),
-                             q = sort(unique(unlist(lapply(step$made, junctionsOf, query))))))
+  lapply(steps, \(step) list(t = sort(unique(unlist(lapply(step$broken, locate, target)))),
+                             q = sort(unique(unlist(lapply(step$made,   locate, query))))))
 }
 
-# The inversions of a window: the junctions compatible with every minimal
-# scenario.  The inversions of two scenarios are paired so that each pair
-# shares two junctions or more on each genome.
+# The inversions of a window: the junctions compatible with every shortest
+# series.  The inversions of two series are paired so that each pair shares
+# two junctions or more on each genome.
 inversionsOfWindow <- function(p) {
-  scenarios <- lapply(minimalScenarios(p), scenarioInversions, p)
-  inversions <- scenarios[[1]]
-  for (other in scenarios[-1]) {
+  series <- lapply(shortestSeries(p), seriesInversions, p)
+  inversions <- series[[1]]
+  for (other in series[-1]) {
     pairings <- Filter(\(o) all(mapply(\(a, b) length(intersect(a$t, b$t)) >= 2 &&
                                                   length(intersect(a$q, b$q)) >= 2,
                                        inversions, other[o])),
@@ -307,17 +330,18 @@ allPatterns <- c(list(c(1L, -2L, 3L),            # X a Y
 patternInversions <- lapply(allPatterns, inversionsOfWindow)
 
 # Checks: as many inversions as the distance; every junction of each genome
-# is in one inversion at least, and in one only when no breakpoint is reused.
+# is in one inversion at least, and in one only when no two inversions share
+# a breakpoint.
 for (k in seq_along(allPatterns)) {
   p <- allPatterns[[k]]
-  junctions <- seq_len(length(p) - 1)
+  windowJunctions <- seq_len(length(p) - 1)
   d <- if (length(p) <= 5) getDistance(distanceBall(length(p), 3, fixedFlanks = TRUE), p) else 3L
   stopifnot(length(patternInversions[[k]]) == d)
   for (genome in c("t", "q")) {
     used <- unlist(lapply(patternInversions[[k]], `[[`, genome))
-    stopifnot(setequal(used, junctions))
-    reuse <- 2 * d > length(junctions)
-    stopifnot(reuse || !anyDuplicated(used))
+    stopifnot(setequal(used, windowJunctions))
+    shared <- 2 * d > length(windowJunctions)
+    stopifnot(shared || !anyDuplicated(used))
   }
 }
 # Check: swapping the genomes swaps the junctions of the two genomes

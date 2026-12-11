@@ -55,13 +55,15 @@ ranges, enumerated by \code{data-raw/StructuralVariantPatterns.R}, which:
 segment, inverted or not, counts as one rearrangement, like an
 inversion;
 \item do not split into independent rearrangements;
-\item have their three inversions linked by partial overlaps in every minimal
-scenario: at least two of the three pairs of inversions cross (they
-are neither disjoint nor nested).
+\item have their three inversions linked by partial overlaps in every
+shortest series of inversions that makes them: at least two of the
+three pairs of inversions overlap partially (they are neither disjoint
+nor nested).
 }
 
-8 patterns have 4 central ranges (5 breakpoints for 3 inversions, so one
-breakpoint is reused) and 18 have 5 (6 breakpoints, no reuse).  No pattern
+8 patterns have 4 central ranges (5 junctions for the 6 breakpoints of 3
+inversions, so that two inversions share a breakpoint) and 18 have 5 (one
+breakpoint per junction).  No pattern
 of 3 central ranges qualifies: those that need three inversions can also
 be explained by one inversion and one transposition, except \verb{X a b c Y},
 which is three separate inversions.
@@ -72,12 +74,12 @@ consecutive ranges (see the section \emph{Transpositions} of \code{\link[=findSV
 }
 \note{
 The patterns depend on modelling choices.  A transposition counts as
-one rearrangement, like an inversion: if it counted as two, as a block
-interchange does in the double-cut-and-join model, some windows of 4 central
-ranges would be explained equally well by one inversion and one
-transposition.  The minimal scenarios are not required to keep the
-intervals of ranges that are consecutive in both genomes together, and most
-of the windows contain such intervals.
+one rearrangement, like an inversion: if it counted as two, as in models
+that count the cuts and joins of the DNA, some windows of 4 central ranges
+would be explained equally well by one inversion and one transposition.
+The shortest series of inversions are not required to keep together the
+ranges that are consecutive in both genomes, and most of the windows
+contain such ranges.
 }
 \examples{
 p <- structuralVariantPatterns()

@@ -248,19 +248,21 @@ bruteWindowSV <- function(gb, i, w) {
        qregion = bruteGapRows(q, byQuery[1], byQuery[w]))
 }
 
-# Cycles of the breakpoint graph of a window given as a permutation vector
-# (see permutationVector()): an independent derivation of the simple
-# inversions of the patterns.  Range i has two extremities, 2i - 1 (its tail)
-# and 2i (its head), in target orientation.  Junction j of the target genome
-# joins the head of range j to the tail of range j + 1; junction j of the
-# query genome joins the facing extremities of the j-th and (j + 1)-th ranges
-# in query order.  A cycle alternates junctions of the two genomes.  Returns
-# one element per cycle, with the junctions of the target genome (`t`) and
-# of the query genome (`q`) that it holds.
+# Chains of junctions of a window given as a permutation vector (see
+# permutationVector()): an independent derivation of the simple inversions of
+# the patterns, from the theory of the breakpoint graph, where these chains
+# are its cycles.  Range i has two ends, 2i - 1 (its start) and 2i (its end),
+# in target orientation.  Junction j of the target genome joins the end of
+# range j to the start of range j + 1; junction j of the query genome joins
+# the facing ends of the j-th and (j + 1)-th ranges in query order.  A chain
+# goes from a range end to the other end of its target junction, then to the
+# other end of its query junction, and so on, until it closes.  Returns one
+# element per chain, with the junctions of the target genome (`t`) and of the
+# query genome (`q`) that it holds.
 bruteCycles <- function(v) {
   w <- length(v)
   o <- order(abs(v))                             # Ranges in query order
-  left  <- ifelse(v[o] > 0, 2L * o - 1L, 2L * o) # Their left and right extremities
+  left  <- ifelse(v[o] > 0, 2L * o - 1L, 2L * o) # Their left and right ends
   right <- ifelse(v[o] > 0, 2L * o, 2L * o - 1L)
   tPartner <- tJunction <- qPartner <- qJunction <- rep(NA_integer_, 2L * w)
   for (j in seq_len(w - 1)) {

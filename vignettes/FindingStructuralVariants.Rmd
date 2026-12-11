@@ -145,12 +145,13 @@ first inversion spans `A B` on the _target_ genome and `b c` on the _query_
 genome.
 
 Each junction of a pattern is a breakpoint of one of its inversions, except
-when a breakpoint is reused.  The two inversions of `Twi a b` share their
-middle junction, which holds one breakpoint of both, or two breakpoints close
-enough to fall in one region (see _Breakpoint regions_ below).  In the 8 patterns of three inversions on 4 central blocks,
-five junctions serve six breakpoints: two of the inversions then have three
-regions on one of the genomes, two of which hold one breakpoint, reused from
-the other inversion, that can be in either.
+when two inversions share a breakpoint.  The two inversions of `Twi a b`
+share their middle junction, which holds one breakpoint of both, or two
+breakpoints close enough to fall in one region (see _Breakpoint regions_
+below).  In the 8 patterns of three inversions on 4 central blocks, five
+junctions serve six breakpoints: two of the inversions then have three
+regions on one of the genomes, two of which hold the breakpoint that they
+share, which can be in either.
 
 The patterns `Twi`, `Dbl` and `Tpl` are thus a means of finding inversions
 that are neighbours or overlap, and their names record where each inversion

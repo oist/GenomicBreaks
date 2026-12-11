@@ -190,16 +190,15 @@ inversion on the two genomes do not hold the same alignments: above, the
 first inversion spans \verb{A B} on the \emph{target} genome and \verb{b c} on the
 \emph{query} genome.
 \item Each junction of a pattern is a breakpoint of one of its inversions,
-unless a breakpoint is reused: an inversion and its two breakpoint
-regions on each genome are then one cycle of the breakpoint graph.  The
-two inversions of \verb{Twi a b} share their middle junction, which holds
-one breakpoint of both, or two breakpoints close enough to fall in one
-region.  In the 8
-patterns of triple inversions with 4 central ranges, five junctions serve
-six breakpoints: one inversion has two regions on each genome, and the
-two others have three regions on one of the genomes, where one of their
-breakpoints reuses a junction made by the other and can be in either of
-the two regions that they share.
+which then has two breakpoint regions on each genome, unless two
+inversions share a breakpoint.  The two inversions of \verb{Twi a b} share
+their middle junction, which holds one breakpoint of both, or two
+breakpoints close enough to fall in one region.  In the 8 patterns of
+triple inversions with 4 central ranges, five junctions serve six
+breakpoints: one inversion has two regions on each genome, and the two
+others have three regions on one of the genomes, where one of their
+breakpoints is at a junction made by the other, and can be in either of
+the two regions that they have in common.
 }
 }
 
@@ -213,7 +212,7 @@ hold these regions on the \emph{target} and the \emph{query} genomes, sorted alo
 genome:
 \itemize{
 \item For an inversion, they are its two breakpoints (see the section
-\emph{Overlapping inversions} for the reused ones).  For a swap of two
+\emph{Overlapping inversions} for those that are shared).  For a swap of two
 neighbours, they go from the junction with \code{X} to the junction with \code{Y}.
 \item For the other transpositions, they are the junctions of the \emph{payload
 region} (\code{U|A} and \code{A|V} on the \emph{target} genome, \code{U|V} on the \emph{query}

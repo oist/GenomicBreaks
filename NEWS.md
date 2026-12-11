@@ -16,9 +16,9 @@
    variant of type `Inv`, named after the pattern, with its own breakpoint
    regions and, on each genome, the range between them.  The inversions of
    one pattern share their `index`, the rearranged ranges of the pattern,
-   and each of them and its breakpoint regions are one cycle of the
-   breakpoint graph of the pattern, unless a breakpoint is reused (`Twi a b`
-   and 8 of the `Tpl` patterns).  Of two exchanged ranges, either of which can be
+   and each of them has two breakpoint regions on each genome, unless two
+   inversions share a breakpoint (`Twi a b` and 8 of the `Tpl` patterns).
+   Of two exchanged ranges, either of which can be
    seen as moved over the other, the smaller one is reported; two exchanged
    neighbours of the same size are one structural variant (`Tra B A`).  A
    moved range that is larger than the ranges between its two places is not
