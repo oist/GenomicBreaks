@@ -1,0 +1,3 @@
+pair	segments	bases	median_width	one_extra	two_to_four	five_or_more	all_within_10kb	in_repeats_pct	coding_pct
+Oki_Kum	5285	2587857	244	3596	1419	270	332	49.6	21.3
+Oki_Osa	1287	826643	379	1033	223	31	73	6.8	66.4

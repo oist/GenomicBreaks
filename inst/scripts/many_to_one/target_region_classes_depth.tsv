@@ -1,0 +1,9 @@
+regions	bases	m2o	o2m	m2m	m2m_2	m2m_10	pair	class
+4226	7149845	100	96.8	100	37.7	3.2	Oki_Kum	isolated alignment
+12288	46492486	100	99.9	100	11	0.4	Oki_Kum	collinear alignment
+5410	5265174	12.2	50.7	64.9	37.3	3	Oki_Kum	breakpoint region
+8182	5089717	11.9	36.8	50.3	34.7	3.5	Oki_Kum	bridge region
+4763	3519883	100	98.7	100	19	0.7	Oki_Osa	isolated alignment
+25951	26445621	100	100	100	4.6	0	Oki_Osa	collinear alignment
+8751	19977555	3.8	8.5	11.5	4.4	0.2	Oki_Osa	breakpoint region
+21795	13462006	1.8	2.8	4.6	1.7	0.1	Oki_Osa	bridge region

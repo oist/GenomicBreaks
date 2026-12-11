@@ -1,0 +1,61 @@
+pair	status	reason	place	orient	n	query_bases	target_bases
+Oki_Kum	dropped	no copy kept			5858	2467754	2479150
+Oki_Kum	dropped	other copy kept	other sequence	direct	3669	1635442	1654024
+Oki_Kum	dropped	other copy kept	other sequence	inverted	3660	1497368	1513839
+Oki_Kum	dropped	other copy kept	same sequence, farther	direct	593	276010	277118
+Oki_Kum	dropped	other copy kept	same sequence, farther	inverted	601	253965	255848
+Oki_Kum	dropped	other copy kept	same sequence, within 10 kb	direct	363	231606	232371
+Oki_Kum	dropped	other copy kept	same sequence, within 10 kb	inverted	161	77107	77582
+Oki_Kum	kept				15378	38328	41670
+Oki_Kum	trimmed	no copy kept			824	342243	347995
+Oki_Kum	trimmed	other copy kept	other sequence	direct	63	75037	75847
+Oki_Kum	trimmed	other copy kept	other sequence	inverted	60	107665	108579
+Oki_Kum	trimmed	other copy kept	same sequence, farther	direct	11	9663	9938
+Oki_Kum	trimmed	other copy kept	same sequence, farther	inverted	16	18985	19131
+Oki_Kum	trimmed	other copy kept	same sequence, within 10 kb	direct	42	60690	61101
+Oki_Kum	trimmed	other copy kept	same sequence, within 10 kb	inverted	5	4800	4791
+Kum_Oki	dropped	no copy kept			5553	2721337	2737634
+Kum_Oki	dropped	other copy kept	other sequence	direct	2577	1040433	1051531
+Kum_Oki	dropped	other copy kept	other sequence	inverted	2629	1100064	1110017
+Kum_Oki	dropped	other copy kept	same sequence, farther	direct	1123	571827	574672
+Kum_Oki	dropped	other copy kept	same sequence, farther	inverted	991	384688	388266
+Kum_Oki	dropped	other copy kept	same sequence, within 10 kb	direct	371	235665	236339
+Kum_Oki	dropped	other copy kept	same sequence, within 10 kb	inverted	171	53778	54073
+Kum_Oki	kept				15291	46094	50520
+Kum_Oki	trimmed	no copy kept			746	384119	389180
+Kum_Oki	trimmed	other copy kept	other sequence	direct	33	53410	53740
+Kum_Oki	trimmed	other copy kept	other sequence	inverted	47	73324	73825
+Kum_Oki	trimmed	other copy kept	same sequence, farther	direct	33	143500	143689
+Kum_Oki	trimmed	other copy kept	same sequence, farther	inverted	29	70712	71332
+Kum_Oki	trimmed	other copy kept	same sequence, within 10 kb	direct	34	40001	40583
+Kum_Oki	trimmed	other copy kept	same sequence, within 10 kb	inverted	8	3428	3396
+Oki_Osa	dropped	no copy kept			4360	1665254	1693223
+Oki_Osa	dropped	other copy kept	other sequence	direct	605	359545	366021
+Oki_Osa	dropped	other copy kept	other sequence	inverted	627	337144	343825
+Oki_Osa	dropped	other copy kept	same sequence, farther	direct	238	142013	145960
+Oki_Osa	dropped	other copy kept	same sequence, farther	inverted	222	152677	156381
+Oki_Osa	dropped	other copy kept	same sequence, within 10 kb	direct	97	67518	69114
+Oki_Osa	dropped	other copy kept	same sequence, within 10 kb	inverted	11	6014	5900
+Oki_Osa	kept				30336	8915	9190
+Oki_Osa	trimmed	no copy kept			313	124223	129483
+Oki_Osa	trimmed	other copy kept	other sequence	direct	11	20795	21053
+Oki_Osa	trimmed	other copy kept	other sequence	inverted	12	16865	17242
+Oki_Osa	trimmed	other copy kept	same sequence, farther	direct	7	6339	6939
+Oki_Osa	trimmed	other copy kept	same sequence, farther	inverted	5	4509	4570
+Oki_Osa	trimmed	other copy kept	same sequence, within 10 kb	direct	8	8136	8311
+Oki_Osa	trimmed	other copy kept	same sequence, within 10 kb	inverted	1	673	755
+Osa_Oki	dropped	no copy kept			4225	1868611	1849026
+Osa_Oki	dropped	other copy kept	other sequence	direct	597	377239	378147
+Osa_Oki	dropped	other copy kept	other sequence	inverted	604	462810	464527
+Osa_Oki	dropped	other copy kept	same sequence, farther	direct	356	308352	306276
+Osa_Oki	dropped	other copy kept	same sequence, farther	inverted	304	219773	219467
+Osa_Oki	dropped	other copy kept	same sequence, within 10 kb	direct	171	133911	133751
+Osa_Oki	dropped	other copy kept	same sequence, within 10 kb	inverted	19	9043	9206
+Osa_Oki	kept				30729	5982	5836
+Osa_Oki	trimmed	no copy kept			200	120821	119829
+Osa_Oki	trimmed	other copy kept	other sequence	direct	7	11641	11420
+Osa_Oki	trimmed	other copy kept	other sequence	inverted	8	17349	17486
+Osa_Oki	trimmed	other copy kept	same sequence, farther	direct	6	10974	11263
+Osa_Oki	trimmed	other copy kept	same sequence, farther	inverted	5	6519	6563
+Osa_Oki	trimmed	other copy kept	same sequence, within 10 kb	direct	7	13164	13231
+Osa_Oki	trimmed	other copy kept	same sequence, within 10 kb	inverted	1	146	133

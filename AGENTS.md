@@ -55,6 +55,7 @@ metrics, and plots macrosynteny / Oxford / pair-of-chromosome figures.
 | `inst/extdata/` | Small fixture files (GFF3, MAF, train) used by examples, and `simulatedRearrangements.rds` (200 simulated genome pairs stored as permutation vectors; see `?simulateRearrangements`). |
 | `inst/CITATION` | Published-paper citation. |
 | `inst/scripts/monkey_screen/` | Python code of the screen that selected the monkey indices (`?monkey_indices`). A record: nothing in the package runs it. Described in `vignettes/MonkeyIndices.Rmd`, which reads the two `MonkeyIndices_*.tsv` tables kept next to it. |
+| `inst/scripts/many_to_one/` | Report, summary tables and scripts of the exploration of many-to-one alignments (see _Many-to-one alignments_ below). A record: nothing in the package runs it. |
 | `man/` | roxygen-generated `.Rd` (do not edit by hand). |
 | `vignettes/` | Long-form documentation (`*.Rmd`). |
 | `CODE_REVIEW.md` | Reusability/code-review study. Excluded from the build. |
@@ -1328,6 +1329,8 @@ one-to-one can detect copy-number differences, flag the repeat copies that
 receive many alignments, and give what other pipelines report.  Branch
 `many_to_one`, based on `triple_inversions`.  Everything here is
 experimental; names can change.
+
+- Report, summary tables and scripts: `inst/scripts/many_to_one/`.
 
 - Alignments made in the session, as `BreakpointsData` holds one-to-one
   alignments only: LAST 1542 with the commands of nf-core/pairgenomealign
