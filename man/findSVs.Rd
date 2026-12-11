@@ -270,6 +270,13 @@ oriented.
 \section{Limitations}{
 
 \itemize{
+\item The patterns are those of a one-to-one alignment, where no two ranges
+overlap on either genome, such as an alignment reduced with \code{last-split}
+on both genomes.  Two ranges that overlap are not seen as neighbours: in
+a one-to-many or many-to-one alignment, where ranges overlap on one
+genome, they keep apart the pieces of the structural variants.
+\code{findSVs()}, \code{iterateSVs()} and \code{\link[=findWindows]{findWindows()}} warn when ranges
+overlap.
 \item Colinear neighbours hide the patterns that they are part of: coalesce
 them first with \code{\link[=coalesce_contigs]{coalesce_contigs()}}, as \code{iterateSVs()} does.
 \item The windows whose pattern is not in the list are not found.

@@ -75,7 +75,9 @@ structural variants found by \code{findSVs()}.
 }
 \note{
 Coalesce the object first, with \code{\link[=coalesce_contigs]{coalesce_contigs()}}: the windows
-that contain colinear neighbours are not reported.  Ranges on the \code{*}
+that contain colinear neighbours are not reported.  As for \code{\link[=findSVs]{findSVs()}},
+the object must be a one-to-one alignment: \code{findWindows()} warns when
+ranges overlap.  Ranges on the \code{*}
 strand are in no window.  A transposition is seen as a window only when
 the two places of the moved range are within one, as for two exchanged
 neighbours (\verb{X B A Y}): a range moved to another sequence is in no window,

@@ -190,6 +190,13 @@
 #' oriented.
 #'
 #' @section Limitations:
+#' - The patterns are those of a one-to-one alignment, where no two ranges
+#'   overlap on either genome, such as an alignment reduced with `last-split`
+#'   on both genomes.  Two ranges that overlap are not seen as neighbours: in
+#'   a one-to-many or many-to-one alignment, where ranges overlap on one
+#'   genome, they keep apart the pieces of the structural variants.
+#'   `findSVs()`, `iterateSVs()` and [`findWindows()`] warn when ranges
+#'   overlap.
 #' - Colinear neighbours hide the patterns that they are part of: coalesce
 #'   them first with [`coalesce_contigs()`], as `iterateSVs()` does.
 #' - The windows whose pattern is not in the list are not found.
@@ -322,7 +329,29 @@
 findSVs <- function(gb, tol = Inf) {
   if (length(gb) >= 2 && isFALSE(isSorted(gb)))
     stop("Can not run on non-sorted objects.")
+  warnIfOverlapping(gb)
+  matchSVs(gb, tol)
+}
+
+# findSVs() without its checks, for iterateSVs().
+
+matchSVs <- function(gb, tol) {
   svRanges(gb, rbind(windowSVs(gb, tol), transpositionSVs(gb, tol)))
+}
+
+# The patterns are those of a one-to-one alignment: precede() and follow(),
+# which tell the neighbours of a range, do not see two ranges that overlap as
+# neighbours.  isDisjoint() sees no overlap with a zero-width range.
+
+warnIfOverlapping <- function(gb) {
+  overlap <- c(target = !isDisjoint(granges(gb), ignore.strand = TRUE),
+               query  = !isDisjoint(granges(gb$query), ignore.strand = TRUE))
+  if (any(overlap))
+    warning("Some ranges of 'gb' overlap on the ",
+            paste(names(overlap)[overlap], collapse = " and "), " genome",
+            if (all(overlap)) "s",
+            ": the patterns are those of a one-to-one alignment, and ranges ",
+            "that overlap are not seen as neighbours.", call. = FALSE)
 }
 
 # The structural variants of a table (see svTable()), as a GBreaks object
@@ -377,6 +406,7 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
   if (!is.numeric(scales) || length(scales) == 0 || anyNA(scales) ||
       any(scales < 0) || is.unsorted(scales, strictly = TRUE))
     stop("'scales' must be non-negative numbers in increasing order.")
+  warnIfOverlapping(gb)
   gb <- coalesce_contigs(gb, tol = tol)
   found   <- list()
   search  <- TRUE   # Could the object hold structural variants not yet found?
@@ -394,14 +424,14 @@ iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
     }
     if (!search) next
     iteration <- 0L
-    sv <- findSVs(gb, tol)
+    sv <- matchSVs(gb, tol)
     while (length(sv) > 0 && iteration < maxIterations) {
       iteration <- iteration + 1L
       sv$iteration <- rep(iteration, length(sv))
       sv$scale     <- rep(scale, length(sv))
       found <- c(found, list(sv))
       gb <- removeSVs(gb, sv, tol)
-      sv <- findSVs(gb, tol)
+      sv <- matchSVs(gb, tol)
     }
     if (length(sv) > 0)
       warning("More structural variants remain after ", maxIterations,

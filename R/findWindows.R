@@ -36,7 +36,9 @@
 #' structural variants found by `findSVs()`.
 #'
 #' @note Coalesce the object first, with [`coalesce_contigs()`]: the windows
-#' that contain colinear neighbours are not reported.  Ranges on the `*`
+#' that contain colinear neighbours are not reported.  As for [`findSVs()`],
+#' the object must be a one-to-one alignment: `findWindows()` warns when
+#' ranges overlap.  Ranges on the `*`
 #' strand are in no window.  A transposition is seen as a window only when
 #' the two places of the moved range are within one, as for two exchanged
 #' neighbours (`X B A Y`): a range moved to another sequence is in no window,
@@ -104,6 +106,7 @@
 findWindows <- function(gb, maxCentral = 8, tol = Inf) {
   if (length(gb) >= 2 && isFALSE(isSorted(gb)))
     stop("Can not run on non-sorted objects.")
+  warnIfOverlapping(gb)
   # The central ranges are named with the letters A to W.
   if (!is.numeric(maxCentral) || length(maxCentral) != 1 || is.na(maxCentral) ||
       maxCentral < 1 || maxCentral > 23)

@@ -754,3 +754,30 @@ test_that("wrong scales are refused", {
   for (scales in list(-1, c(10, 0), c(0, 0), NA_real_, "a", numeric(0)))
     expect_error(iterateSVs(exampleInversion, scales = scales), "increasing order")
 })
+
+test_that("ranges that overlap are not neighbours, and give a warning", {
+  # An inverted segment in two pieces, as in a one-to-many alignment where
+  # the two pieces overlap by five bases on the query genome.
+  gb <- permutationVectorToGBreaks(c(1, -3, -2, 4))
+  expect_identical(iterateSVs(gb)$name, "Inv a")
+  overlapping <- gb
+  end(overlapping$query[3]) <- start(overlapping$query[2]) + 4L
+  msg <- "overlap on the query genome: the patterns are those of a one-to-one alignment"
+  expect_warning(sv <- findSVs(overlapping), msg)
+  expect_length(sv, 0)
+  # One warning, however many iterations
+  w <- capture_warnings(sv <- iterateSVs(overlapping))
+  expect_length(w, 1)
+  expect_match(w, msg)
+  expect_length(sv, 0)
+  expect_warning(findWindows(overlapping), msg)
+  # Both genomes
+  both <- overlapping
+  end(both[1]) <- start(both[2])
+  expect_warning(findSVs(both), "overlap on the target and query genomes")
+  # Zero-width ranges overlap nothing.
+  zw <- GBreaks(target = GRanges(c("chrA:100-199", "chrA:200-199", "chrA:200-299")),
+                query  = GRanges(c("chrB:100-199", "chrB:200-199", "chrB:200-299")),
+                strand = c("+", "+", "+"))
+  expect_no_warning(findSVs(zw))
+})

@@ -60,9 +60,11 @@ rangeOneInside <- list(
 test_that("a range between the window ranges on the query prevents the match, even if it is range 1", {
   for (gb in rangeOneInside) {
     expect_length(svAt(gb, "Inv"), 0)
-    # Same object with an unrelated range in front, so that the range between
-    # the triplet ranges is range 2.
-    extra <- GBreaks(target = GRanges("chrA:1-5:+"), query = GRanges("chrC:1-5"))
+    # Same object with an unrelated range in front, on another sequence so
+    # that it overlaps nothing, so that the range between the triplet ranges
+    # is range 2.
+    extra <- GBreaks(target = GRanges("chr0:1-5:+"), query = GRanges("chrC:1-5"))
+    seqlevels(extra) <- c("chr0", "chrA")
     seqlevels(extra$query) <- c("chrB", "chrC")
     gb2 <- c(extra, gb)
     expect_true(isSorted(gb2))

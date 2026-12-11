@@ -40,6 +40,10 @@
    regions between it and its neighbours on each genome as breakpoint
    regions; `Unx` is the third level of the `type` column.  The default,
    `scales = 0`, drops nothing.
+ * `findSVs()`, `iterateSVs()` and `findWindows()` warn when ranges overlap
+   on either genome: their patterns are those of a one-to-one alignment, and
+   two ranges that overlap, as in a one-to-many or many-to-one alignment,
+   are not seen as neighbours.
  * New `zoomOn()` function, which subsets a `GBreaks` object to a region of
    both genomes, such as a structural variant and its surroundings, and cuts
    the alignments at the borders of the region, so that the plot functions
