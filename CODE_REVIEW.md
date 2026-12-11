@@ -56,9 +56,8 @@ from `target` / `query` / `strand` `GRanges`
     Frith, GPLv3+; see `NEWS.md:106-107`).
 2.  **Coalesce** —
     [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
-    /
-    [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-    merge colinear alignment fragments (`R/coalesce_contigs.R`).
+    / `flagColinearAlignments()` merge colinear alignment fragments
+    (`R/coalesce_contigs.R`).
 3.  **Flag / filter** — structural variants: inversions, translocations,
     double and twin inversions (`flag*`, `filter*`, `show*`, `remove*`
     families; `NAMESPACE:30-78`).
@@ -132,10 +131,9 @@ Suggested approach:
       `subsetByOverlaps()` on the example data
       (`R/GenomicBreaks.R:83-84,119-120,162`).
     - [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
-      /
-      [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-      colinearity behaviour, including the minus-strand and strandless
-      cases already demonstrated (`R/coalesce_contigs.R:32-58`).
+      / `flagColinearAlignments()` colinearity behaviour, including the
+      minus-strand and strandless cases already demonstrated
+      (`R/coalesce_contigs.R:32-58`).
     - [`load_genomic_breaks()`](https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.md)
       round-trips from the bundled `inst/extdata` fixtures (GFF3 and
       MAF), guarding against regressions like the historical 1-nt MAF

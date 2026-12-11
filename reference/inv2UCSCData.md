@@ -2,10 +2,14 @@
 
 Scan a
 [`GBreaks`](https://oist.github.io/GenomicBreaks/reference/GBreaks-class.md)
-object for inversions and return UCSC track object in
+object for inversions of one range between two flanks (structural
+variants named `Inv a`, see
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md))
+and return UCSC track object in
 [`rtracklayer::UCSCData`](https://rdrr.io/pkg/rtracklayer/man/UCSCData-class.html)
 format for export in BED12 format with a command such as
-`rtracklayer::export(x, "test.bed", "BED")`.
+`rtracklayer::export(x, "test.bed", "BED")`. Each inversion is shown
+with its flanks.
 
 ## Usage
 
@@ -17,7 +21,7 @@ inv2UCSCData(gb)
 
 - gb:
 
-  A `GBreaks` object.
+  A `GBreaks` object, sorted.
 
 ## Value
 

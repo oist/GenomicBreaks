@@ -2,6 +2,203 @@
 
 ## GenomicBreaks 0.26.0
 
+- New
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  function (experimental), which finds structural variants by matching
+  patterns and reports them as ranges instead of flags: a `GBreaks`
+  object with one range per structural variant, covering its rearranged
+  ranges on both genomes, on the strand of these ranges, as in any
+  `GBreaks` object (for an inversion, the strand opposite to its
+  flanks). Each structural variant is an inversion or a transposition
+  (`type` `Inv` or `Tra`), and has a short name made of the kind of
+  pattern in which it was found and of the pattern of the rearranged
+  ranges (`Inv a`, `Dbl b c A`, `Tra A`…), and the regions where its
+  breakpoints can be on each genome (`tbreaks` and `qbreaks`, of width
+  zero when two ranges are adjacent). Twin, double and triple inversions
+  (`Twi`, `Dbl` and `Tpl` patterns) are resolved into their two or three
+  inversions: each is one structural variant of type `Inv`, named after
+  the pattern, with its own breakpoint regions and, on each genome, the
+  range between them. The inversions of one pattern share their `index`,
+  the rearranged ranges of the pattern, and each of them has two
+  breakpoint regions on each genome, unless two inversions share a
+  breakpoint (`Twi a b` and 8 of the `Tpl` patterns). Of two exchanged
+  ranges, either of which can be seen as moved over the other, the
+  smaller one is reported; two exchanged neighbours of the same size are
+  one structural variant (`Tra B A`). A moved range that is larger than
+  the ranges between its two places is not reported. A moved range seen
+  at two places whose flanks are on opposite strands is named `Tra Aa`:
+  it has the orientation of its flanks at one place only.
+  [`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  removes the rearranged ranges of the structural variants and coalesces
+  the rest (given the structural variants of
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+  it removes the ranges that lie within them on the *target* genome, for
+  instance to plot an alignment without its unexplained structural
+  variants), and
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  repeats both steps until none is found, which reveals the structural
+  variants that contain others. The `score` of a structural variant is
+  its width on the *target* genome. The new vignette *Finding structural
+  variants* explains the approach.
+- [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  can iterate at several `scales`: before the iterations of each scale,
+  the ranges that remain and are narrower than the scale on either
+  genome are dropped, unless they are alone on their sequence on both
+  genomes (they then keep no ranges apart), and the rest is coalesced.
+  Short alignments that match no pattern otherwise keep larger ranges
+  apart and hide the structural variants that they form. The `scale`
+  column gives the scale at which each structural variant was found.
+  Each dropped range is reported as an *unexplained* structural variant
+  (type and name `Unx`, `iteration` 0), with the ranges and the strand
+  of the dropped range, and with the regions between it and its
+  neighbours on each genome as breakpoint regions; `Unx` is the third
+  level of the `type` column. The default scales, 0, 250, 500, 1000,
+  2000, 4000 and 8000 bases, are experimental; `scales = 0` drops
+  nothing.
+- [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  and
+  [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md)
+  warn when ranges overlap on either genome: their patterns are those of
+  a one-to-one alignment, and two ranges that overlap, as in a
+  one-to-many or many-to-one alignment, are not seen as neighbours.
+- New
+  [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
+  function, which subsets a `GBreaks` object to a region of both
+  genomes, such as a structural variant and its surroundings, and cuts
+  the alignments at the borders of the region, so that the plot
+  functions show the structural variant in the alignments in which it
+  was found, or in the original ones. Several structural variants on one
+  pair of sequences are merged into one region with
+  [`range()`](https://rdrr.io/r/base/range.html). It warns when a
+  sequence of the region is not a sequence of the object on the same
+  genome.
+- New
+  [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md)
+  function (experimental), for a bottom-up look at the patterns of an
+  object: it reports every window of consecutive ranges that starts and
+  ends with colinear flanks, has no colinear neighbours and contains no
+  smaller window, whatever its pattern, as a `GBreaks` object with the
+  `pattern` of each window (`X a b c Y`), its `name` when the pattern is
+  in the list of
+  [`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md),
+  and its junctions on each genome. Tabulating the patterns tells which
+  ones recur without being in the list.
+- New
+  [`breakpointsInInversions()`](https://oist.github.io/GenomicBreaks/reference/breakpointsInInversions.md)
+  function (experimental), which counts, for each structural variant,
+  its breakpoint regions that fall in another inversion. Summed over the
+  inversions found by
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+  it tells how often inversions are nested or overlap, whatever the
+  patterns (`Twi`, `Dbl`, `Tpl`) in which they were found.
+- New
+  [`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md)
+  function, which lists the 30 patterns that
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  matches in windows of consecutive ranges. 26 of them are patterns of
+  three overlapping inversions (`Tpl`) on 4 or 5 central ranges,
+  enumerated by `data-raw/StructuralVariantPatterns.R` under the rule
+  that a transposition counts as one rearrangement, like an inversion.
+  Its `inversions` column gives the central ranges that each inversion
+  of a pattern spans on the *target* genome (`A-B` and `B-C` for the two
+  inversions of `Dbl b c A`); the same script computes them from the
+  shortest series of inversions that give the pattern.
+- **Breaking change:** the functions that flagged structural variants,
+  and those that showed, filtered or removed the flagged ranges, are
+  removed: `flagInversions()`, `flagDoubleInversions()`,
+  `flagTwinInversions()`, `flagTranslocations()`, `flagAll()`,
+  `showInversions()`, `showTranslocations()`, `filterInversions()`,
+  `filterDoubleInversions()`, `filterTranslocations()`,
+  `removeInversions()`, `removeDoubleInversions()`,
+  `removeTranslocations()`, `flipInversions()` and
+  `leftInversionGaps()`.
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  replaces the flag, show and filter functions: its `type` column
+  replaces the flags, its `index` column gives the positions of the
+  rearranged ranges in the object, and its `tbreaks` and `qbreaks`
+  columns replace `leftInversionGaps()`.
+  [`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  and
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  replace the remove functions and `flipInversions()`. The flags were on
+  the first range of each window (the left flank of an inversion, or the
+  range before a moved range), so that the widths of the flagged ranges
+  were not those of the structural variants;
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  reports the rearranged ranges.
+- **Breaking change:** `flagColinearAlignments()`,
+  `filterColinearRegions()` and `flagLongShort()` are removed.
+  [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
+  merges the runs of colinear ranges,
+  [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
+  maps the unaligned regions between colinear ranges, and
+  [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
+  flags the ranges that are colinear with the next one (`Col`).
+  `flagLongShort()` transferred an annotation of chromosome arms, which
+  [`findOverlaps()`](https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html)
+  does (see the vignette *GenomicBreaks*); its labels were wrong when
+  the ranges of the object reached the arms in another order than that
+  of the annotation.
+- [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
+  classifies each pair of consecutive ranges by the name of the window
+  that it forms: `X Y` and `y x` are colinear (`Col`), `X y`, `x Y`,
+  `y X` and `Y x` are changes of strand (`Inv`), and `x y` and `Y X` are
+  flips (`Flp`). The classes are the same as before, except when *query*
+  ranges overlap. It gains a `tol` argument, and a `details` argument
+  that adds the name of each window of two ranges (`pairsPattern`).
+  Empty objects and objects of one range have the five factor levels.
+  Applied to the object that remains after
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  (`metadata(x)$remaining`), it classifies the junctions that no
+  structural variant explains.
+- **Breaking change:** the R Markdown templates *Count Features* and
+  *Aggregate Results* are removed: they were no longer used. The
+  pipeline `plessy_nf_GenomicBreaks` has its own copy of the first one.
+- [`inv2UCSCData()`](https://oist.github.io/GenomicBreaks/reference/inv2UCSCData.md)
+  finds the inversions with
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+  and displays the inversions of one range (`Inv a`).
+- [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
+  finds colinear ranges with the pattern matcher of
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  (windows of two ranges that read `X Y` or `y x`), and computes the
+  bridge regions like the breakpoint regions of
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+  as the bases between the two ranges of each colinear pair on each
+  genome. It ignores the strand of the *query* ranges, and a pair with a
+  range on the `*` strand is colinear when one reading of its strand
+  makes it colinear: an unstranded range followed in reverse order by a
+  range on the plus strand, or in the same order by a range on the minus
+  strand, is no longer colinear. The results also differ when *query*
+  ranges overlap. When colinear ranges on the `*` strand, or ranges of
+  the minus strand with unstranded ranges among them, were in reverse
+  order on the *query* genome, each bridge region was paired with the
+  wrong region of the *query* genome; this is fixed. An object without
+  bridge region gives an empty object with the same columns as the other
+  results (`query` only).
+- [`GOC()`](https://oist.github.io/GenomicBreaks/reference/GOC.md)
+  ignores the strand of the *query* ranges; with `debug = TRUE`, it
+  returns only the columns of its own computation.
+- [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
+  finds colinear ranges with the pattern matcher of
+  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  (windows of two ranges that read `X Y` or `y x`), and merges each run
+  of colinear ranges with [`range()`](https://rdrr.io/r/base/range.html)
+  on both genomes. The results are the same, except where it failed: it
+  ignores the strand of the *query* ranges, with which it stopped with
+  an error or did not merge colinear ranges, and it keeps apart ranges
+  that overlap without being colinear, with which it stopped with an
+  error (overlapping *target* ranges) or gave them the same merged
+  *query* range (overlapping *query* ranges). It is 1.6 to 2 times
+  faster.
+- [`permutationVectorToGBreaks()`](https://oist.github.io/GenomicBreaks/reference/permutationVectorToGBreaks.md)
+  accepts named vectors.
+- [`load_genomic_breaks()`](https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.md)
+  warns when a GFF3 file has no row of the requested `type`, and names
+  the types that the file has, instead of returning an empty object
+  without a message. Some files have their alignment blocks in `match`
+  rows only, which the default `type = "match_part"` does not read.
 - `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
   therefore requires Bioconductor 3.22 or later. The example objects
   need the `Seqinfo` package, where the `Seqinfo` class moved in
@@ -81,23 +278,18 @@
   [`permutationVector()`](https://oist.github.io/GenomicBreaks/reference/permutationVector.md).
   A set of 200 simulations is provided in
   `inst/extdata/simulatedRearrangements.rds` for tests and benchmarks.
-- **Breaking change:**
-  [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md)
-  now flags the two places where a moved range is seen in the order of
-  the *target* genome: its payload region (`tra` flag, as before) and
-  its site, the pair of adjacent ranges between which it is found on the
-  *query* genome (new `trs` flag, on the first range of the pair). The
-  `both` argument and the `tra` flag on the *query* ranges are removed:
-  they computed the site by swapping the genomes and sorting again,
-  which put the flag on the second range of the site when it was on the
-  minus strand, and on the wrong row when *target* ranges were
-  duplicated.
-  [`flagAll()`](https://oist.github.io/GenomicBreaks/reference/flagAll.md)
-  still uses only the `tra` flag.
-- The `tol` argument of
-  [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md)
-  is now implemented, with the same meaning as in
-  [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md).
+- **Breaking change:** `flagTranslocations()` now flags the two places
+  where a moved range is seen in the order of the *target* genome: its
+  payload region (`tra` flag, as before) and its site, the pair of
+  adjacent ranges between which it is found on the *query* genome (new
+  `trs` flag, on the first range of the pair). The `both` argument and
+  the `tra` flag on the *query* ranges are removed: they computed the
+  site by swapping the genomes and sorting again, which put the flag on
+  the second range of the site when it was on the minus strand, and on
+  the wrong row when *target* ranges were duplicated. `flagAll()` still
+  uses only the `tra` flag.
+- The `tol` argument of `flagTranslocations()` is now implemented, with
+  the same meaning as in `flagInversions()`.
 - [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
   now coalesces over *mapped regions*: in an object that mixes oriented
   ranges and ranges on the `*` strand, such as the output of
@@ -106,23 +298,19 @@
   the unstranded ranges that they contain on both genomes
   (experimental). Before, such objects were not coalesced at all, and
   mapped regions of width zero on one genome caused an error.
-- [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-  no longer flags triplets that contain a range on the `*` strand, such
-  as a colinear `+ * +` triplet made by adding the output of
+- `flagInversions()` no longer flags triplets that contain a range on
+  the `*` strand, such as a colinear `+ * +` triplet made by adding the
+  output of
   [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
   to an object: inversions can not be determined without orientation.
-  [`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md)
-  and
-  [`flagTwinInversions()`](https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.md)
-  already required known strands; this is now documented.
-- [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md)
-  now tests unstranded ranges in both directions, instead of as
-  plus-strand ranges, so that its result on unoriented objects no longer
-  depends on the orientation of the *query* sequences. As orientation is
-  unknown, more ranges can be flagged as moved (see the help page).
-  [`flagAll()`](https://oist.github.io/GenomicBreaks/reference/flagAll.md)
-  gives precedence to colinearity on such ranges, instead of failing
-  (experimental).
+  `flagDoubleInversions()` and `flagTwinInversions()` already required
+  known strands; this is now documented.
+- `flagTranslocations()` now tests unstranded ranges in both directions,
+  instead of as plus-strand ranges, so that its result on unoriented
+  objects no longer depends on the orientation of the *query* sequences.
+  As orientation is unknown, more ranges can be flagged as moved (see
+  the help page). `flagAll()` gives precedence to colinearity on such
+  ranges, instead of failing (experimental).
 - [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
   no longer flags all pairs that involve a range on the `*` strand as
   boundaries (`Bnd`): they are now `Col` when adjacent in an order
@@ -133,7 +321,7 @@
   regions that
   [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
   returns between adjacent alignments, broke the adjacency tests of
-  [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md),
+  `flagColinearAlignments()`,
   [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
   and the functions that flag structural variants:
   [`GenomicRanges::precede()`](https://rdrr.io/pkg/IRanges/man/nearest-methods.html)
@@ -148,13 +336,10 @@
   [`breakpointGraphProperties()`](https://oist.github.io/GenomicBreaks/reference/breakpointGraphProperties.md),
   now stop with an error when a range is on the `*` strand, instead of
   counting it as a plus-strand range.
-- [`showTranslocations()`](https://oist.github.io/GenomicBreaks/reference/showTranslocations.md),
-  [`filterTranslocations()`](https://oist.github.io/GenomicBreaks/reference/filterTranslocations.md)
-  and
-  [`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md)
-  now use both the `tra` and `trs` flags, so that moves seen only at
-  their site are no longer ignored. A moved range seen at both places is
-  counted once.
+- `showTranslocations()`, `filterTranslocations()` and
+  `removeTranslocations()` now use both the `tra` and `trs` flags, so
+  that moves seen only at their site are no longer ignored. A moved
+  range seen at both places is counted once.
 - **Breaking change:**
   [`dist2next()`](https://oist.github.io/GenomicBreaks/reference/dist2next.md)
   now returns the number of bases between two ranges, as
@@ -162,39 +347,25 @@
   does (`0` for adjacent or overlapping ranges), instead of that number
   plus one. The `tol` argument of
   [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md),
-  [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-  and
-  [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-  now bridges gaps of up to `tol` bases, as documented, instead of gaps
-  shorter than `tol`. With a finite `tol`, results change where a gap is
-  exactly `tol` bases wide; for example `coalesce_contigs(gb, tol = 0)`
-  now merges adjacent colinear ranges. Results with the default
-  `tol = Inf` are unchanged.
-- [`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md)
-  now requires the ranges before and after the triplet to be colinear
-  with it: on the plus strand for the `bcA` and `Cab` patterns, and on
-  the minus strand for `BAc` and `aCB`. Previously, it also flagged
-  triplets that require three inversions, and triplets whose neighbours
-  map elsewhere in the *query* genome. The flag is now set on the left
-  flank, as in
-  [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-  and
-  [`flagTwinInversions()`](https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.md).
-  As a consequence,
-  [`filterDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/filterDoubleInversions.md)
+  `flagColinearAlignments()` and `flagInversions()` now bridges gaps of
+  up to `tol` bases, as documented, instead of gaps shorter than `tol`.
+  With a finite `tol`, results change where a gap is exactly `tol` bases
+  wide; for example `coalesce_contigs(gb, tol = 0)` now merges adjacent
+  colinear ranges. Results with the default `tol = Inf` are unchanged.
+- `flagDoubleInversions()` now requires the ranges before and after the
+  triplet to be colinear with it: on the plus strand for the `bcA` and
+  `Cab` patterns, and on the minus strand for `BAc` and `aCB`.
+  Previously, it also flagged triplets that require three inversions,
+  and triplets whose neighbours map elsewhere in the *query* genome. The
+  flag is now set on the left flank, as in `flagInversions()` and
+  `flagTwinInversions()`. As a consequence, `filterDoubleInversions()`
   now returns the central triplet (it returned its last two ranges and
-  the right flank), and
-  [`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md)
-  was adjusted to remove the same three ranges.
-- [`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md)
-  and
-  [`flagTwinInversions()`](https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.md)
-  now require all the ranges of a pattern to be on the same *target*
-  sequence, like
-  [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-  does.
-- [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-  and
+  the right flank), and `removeDoubleInversions()` was adjusted to
+  remove the same three ranges.
+- `flagDoubleInversions()` and `flagTwinInversions()` now require all
+  the ranges of a pattern to be on the same *target* sequence, like
+  `flagInversions()` does.
+- `flagInversions()` and
   [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
   ignored the first range of the object when testing whether two ranges
   are adjacent on the *query* genome. For example,
@@ -203,12 +374,12 @@
   *query*.
 - `filterTranslocations(remove = TRUE)` returned an empty object when no
   translocation was flagged; it now returns all the ranges.
-- [`leftInversionGaps()`](https://oist.github.io/GenomicBreaks/reference/leftInversionGaps.md)
-  now returns one gap per inversion, as a zero-width range when the left
-  flank and the central range are adjacent or overlap (these inversions
-  were dropped), with a new `flagIndex` metadata column giving the
-  position of the left flank. A new `detect` argument allows to reuse
-  existing `inv` flags, for instance computed with a `tol` value.
+- `leftInversionGaps()` now returns one gap per inversion, as a
+  zero-width range when the left flank and the central range are
+  adjacent or overlap (these inversions were dropped), with a new
+  `flagIndex` metadata column giving the position of the left flank. A
+  new `detect` argument allows to reuse existing `inv` flags, for
+  instance computed with a `tol` value.
 
 ## GenomicBreaks 0.24.0
 
@@ -230,9 +401,7 @@
 
 ## GenomicBreaks 0.21.0
 
-- New
-  [`flagTwinInversions()`](https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.md)
-  function with example data.
+- New `flagTwinInversions()` function with example data.
 - Support all-zero substitution matrices in the distance functions
   introduced earlier.
 
@@ -300,22 +469,15 @@
 
 ## GenomicBreaks 0.16.1
 
-- Fix a bug where
-  [`removeInversions()`](https://oist.github.io/GenomicBreaks/reference/removeInversions.md),
-  [`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md),
-  and
-  [`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md)
-  would discard all the ranges if no inversion, double inversion or
-  translocation (respectively) were found.
+- Fix a bug where `removeInversions()`, `removeDoubleInversions()`, and
+  `removeTranslocations()` would discard all the ranges if no inversion,
+  double inversion or translocation (respectively) were found.
 
 ## GenomicBreaks 0.16.0
 
 - New functions to consolidate alignments by removing structural
-  variants and re-coalescing the objects:
-  [`removeInversions()`](https://oist.github.io/GenomicBreaks/reference/removeInversions.md),
-  [`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md),
-  and
-  [`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md).
+  variants and re-coalescing the objects: `removeInversions()`,
+  `removeDoubleInversions()`, and `removeTranslocations()`.
 
 ## GenomicBreaks 0.15.0
 
@@ -417,13 +579,10 @@
 
 ### New functionalities
 
-- New
-  [`flipInversions()`](https://oist.github.io/GenomicBreaks/reference/flipInversions.md)
-  function to remove detected inversions before searching for nested
-  ones.
-- New
-  [`filterDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/filterDoubleInversions.md)
-  function for extracting double inversions.
+- New `flipInversions()` function to remove detected inversions before
+  searching for nested ones.
+- New `filterDoubleInversions()` function for extracting double
+  inversions.
 
 ## GenomicBreaks 0.14.0
 
@@ -451,9 +610,7 @@
 
 ### Important bug fixes
 
-- The
-  [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-  and
+- The `flagColinearAlignments()` and
   [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
   functions were corrected so that strandless ranges are called
   *colinear* when they satisfy the conditions on any strand. Before,
@@ -478,8 +635,8 @@
   [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
   function that maps unaligned regions of the *target* to the *query*
   genome when they are flanked by colinear regions.
-- [`filterTranslocations()`](https://oist.github.io/GenomicBreaks/reference/filterTranslocations.md)
-  gains a `remove` flag and `flagTranslocations` gains a `both` flag.
+- `filterTranslocations()` gains a `remove` flag and
+  `flagTranslocations` gains a `both` flag.
 - `swap` gains a `sort` flag, so that in interactive sessions,
   `gb |> swap() |> sort(i=T)` can be replaced by the shorter
   `gb |> swap(s = T)`.
@@ -556,9 +713,8 @@
 
 ### Backwards-incompatible changes
 
-- Removed `flagInsersions`, redundant with
-  [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md)
-  and buggy on minus strands.
+- Removed `flagInsersions`, redundant with `flagTranslocations()` and
+  buggy on minus strands.
 - [`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md)
   now plots coordinates and a scale bar by default.
 
@@ -580,38 +736,28 @@
   use maximal end value for each `seqlevel` if no if no `seqlengths`
   were provided.
 - A new set of example 5-uplets, to illustrate double inversions.
-- Flag double inversions with
-  [`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md)
-  and
-  [`flagAll()`](https://oist.github.io/GenomicBreaks/reference/flagAll.md),
+- Flag double inversions with `flagDoubleInversions()` and `flagAll()`,
   test them with `exampleDoubleInversion`.
 
 ### Bug fixes
 
-- Add strand check on
-  [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md)
-  so that it does not return a false positive on
-  `exampleDoubleInversion`.
+- Add strand check on `flagTranslocations()` so that it does not return
+  a false positive on `exampleDoubleInversion`.
 
 ## GenomicBreaks 0.9.1
 
 ### New functionalities
 
-- [`flagAll()`](https://oist.github.io/GenomicBreaks/reference/flagAll.md)
-  now ensures that flags do not collide, and reports translocations.
+- `flagAll()` now ensures that flags do not collide, and reports
+  translocations.
 
 ## GenomicBreaks 0.9.0
 
 ### New functionalities
 
-- New functions
-  [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md),
-  [`showTranslocations()`](https://oist.github.io/GenomicBreaks/reference/showTranslocations.md)
-  a
-  [`filterTranslocations()`](https://oist.github.io/GenomicBreaks/reference/filterTranslocations.md).
-- New
-  [`filterColinearRegions()`](https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.md)
-  function.
+- New functions `flagTranslocations()`, `showTranslocations()` a
+  `filterTranslocations()`.
+- New `filterColinearRegions()` function.
 - New
   [`cleanGaps()`](https://oist.github.io/GenomicBreaks/reference/cleanGaps.md)
   function that is guaranteed to return only the intervals between the
@@ -631,9 +777,8 @@
 
 ### Bug fixes
 
-- [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-  now handles properly strandless ranges. (Issue
-  [\#1](https://github.com/oist/GenomicBreaks/issues/1))
+- `flagColinearAlignments()` now handles properly strandless ranges.
+  (Issue [\#1](https://github.com/oist/GenomicBreaks/issues/1))
 - [`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md) now
   returns proper
   [`GBreaks()`](https://oist.github.io/GenomicBreaks/reference/GBreaks-class.md)
@@ -664,12 +809,10 @@
 
 ### Bug fixes
 
-- In
-  [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md),
-  check if input was sorted. Closes Issue
+- In `flagInversions()`, check if input was sorted. Closes Issue
   [\#2](https://github.com/oist/GenomicBreaks/issues/2).
-- [`flagLongShort()`](https://oist.github.io/GenomicBreaks/reference/flagLongShort.md)
-  now handles the case where some annotations do not match.
+- `flagLongShort()` now handles the case where some annotations do not
+  match.
 
 ## GenomicBreaks 0.7.1
 
@@ -706,22 +849,19 @@
 
 ## GenomicBreaks 0.5.2
 
-- Greatly speed up
-  [`flagLongShort()`](https://oist.github.io/GenomicBreaks/reference/flagLongShort.md).
+- Greatly speed up `flagLongShort()`.
 
 ## GenomicBreaks 0.5.1
 
-- Correct a variable name bug in
-  [`flagLongShort()`](https://oist.github.io/GenomicBreaks/reference/flagLongShort.md).
+- Correct a variable name bug in `flagLongShort()`.
 - Export the
   [`GBreaks()`](https://oist.github.io/GenomicBreaks/reference/GBreaks-class.md)
   constructor.
 
 ## GenomicBreaks 0.5.0
 
-- Add a
-  [`flagLongShort()`](https://oist.github.io/GenomicBreaks/reference/flagLongShort.md)
-  function to transfer annotations about chromosome arms.
+- Add a `flagLongShort()` function to transfer annotations about
+  chromosome arms.
 
 ## GenomicBreaks 0.4.0
 
@@ -733,9 +873,7 @@
 
 ## GenomicBreaks 0.3.0
 
-- Added the
-  [`leftInversionGaps()`](https://oist.github.io/GenomicBreaks/reference/leftInversionGaps.md)
-  function.
+- Added the `leftInversionGaps()` function.
 
 ## GenomicBreaks 0.2.0
 

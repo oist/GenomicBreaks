@@ -5,11 +5,17 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Represent inversions as UCSCData objects — inv2UCSCData"><meta name="description" content="Scan a GBreaks object for inversions and return UCSC track object
-in rtracklayer::UCSCData format for export in BED12 format with
-a command such as rtracklayer::export(x, &quot;test.bed&quot;, &quot;BED&quot;)."><meta property="og:description" content="Scan a GBreaks object for inversions and return UCSC track object
-in rtracklayer::UCSCData format for export in BED12 format with
-a command such as rtracklayer::export(x, &quot;test.bed&quot;, &quot;BED&quot;)."></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Represent inversions as UCSCData objects — inv2UCSCData"><meta name="description" content="Scan a GBreaks object for inversions of one range between two flanks
+(structural variants named Inv a, see findSVs()) and return UCSC track
+object in
+rtracklayer::UCSCData format for export in BED12 format with
+a command such as rtracklayer::export(x, &quot;test.bed&quot;, &quot;BED&quot;).  Each
+inversion is shown with its flanks."><meta property="og:description" content="Scan a GBreaks object for inversions of one range between two flanks
+(structural variants named Inv a, see findSVs()) and return UCSC track
+object in
+rtracklayer::UCSCData format for export in BED12 format with
+a command such as rtracklayer::export(x, &quot;test.bed&quot;, &quot;BED&quot;).  Each
+inversion is shown with its flanks."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -29,7 +35,8 @@ a command such as rtracklayer::export(x, &quot;test.bed&quot;, &quot;BED&quot;).
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/FindingStructuralVariants.html">Finding structural variants</a></li>
+    <li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
     <li><a class="dropdown-item" href="../articles/StructuralVariants.html">Structural Variants</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -50,9 +57,12 @@ a command such as rtracklayer::export(x, &quot;test.bed&quot;, &quot;BED&quot;).
     </div>
 
     <div class="ref-description section level2">
-    <p>Scan a <code><a href="GBreaks-class.html">GBreaks</a></code> object for inversions and return UCSC track object
-in <code><a href="https://rdrr.io/pkg/rtracklayer/man/UCSCData-class.html" class="external-link">rtracklayer::UCSCData</a></code> format for export in BED12 format with
-a command such as <code>rtracklayer::export(x, "test.bed", "BED")</code>.</p>
+    <p>Scan a <code><a href="GBreaks-class.html">GBreaks</a></code> object for inversions of one range between two flanks
+(structural variants named <code>Inv a</code>, see <code><a href="findSVs.html">findSVs()</a></code>) and return UCSC track
+object in
+<code><a href="https://rdrr.io/pkg/rtracklayer/man/UCSCData-class.html" class="external-link">rtracklayer::UCSCData</a></code> format for export in BED12 format with
+a command such as <code>rtracklayer::export(x, "test.bed", "BED")</code>.  Each
+inversion is shown with its flanks.</p>
     </div>
 
     <div class="section level2">
@@ -65,7 +75,7 @@ a command such as <code>rtracklayer::export(x, "test.bed", "BED")</code>.</p>
 
 
 <dl><dt id="arg-gb">gb<a class="anchor" aria-label="anchor" href="#arg-gb"></a></dt>
-<dd><p>A <code>GBreaks</code> object.</p></dd>
+<dd><p>A <code>GBreaks</code> object, sorted.</p></dd>
 
 </dl></div>
     <div class="section level2">

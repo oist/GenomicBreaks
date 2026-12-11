@@ -30,17 +30,14 @@ already exist.
 Other modifier functions:
 [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md),
 [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md),
-[`flipInversions()`](https://oist.github.io/GenomicBreaks/reference/flipInversions.md),
 [`forceSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/forceSeqLengths.md),
 [`keepLongestPair()`](https://oist.github.io/GenomicBreaks/reference/keepLongestPair.md),
 [`matchPairs()`](https://oist.github.io/GenomicBreaks/reference/matchPairs.md),
 [`mergeSeqLevels()`](https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.md),
-[`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md),
-[`removeInversions()`](https://oist.github.io/GenomicBreaks/reference/removeInversions.md),
-[`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md),
 [`reverse()`](https://oist.github.io/GenomicBreaks/reference/reverse.md),
 [`splitSeqLevel()`](https://oist.github.io/GenomicBreaks/reference/splitSeqLevel.md),
-[`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md)
+[`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md),
+[`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
 
 ## Author
 

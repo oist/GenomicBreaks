@@ -27,7 +27,8 @@ between the current entry and the next entry."></head><body>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/FindingStructuralVariants.html">Finding structural variants</a></li>
+    <li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
     <li><a class="dropdown-item" href="../articles/StructuralVariants.html">Structural Variants</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -54,7 +55,7 @@ between the current entry and the next entry.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">flagPairs</span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">flagPairs</span><span class="op">(</span><span class="va">gb</span>, tol <span class="op">=</span> <span class="cn">Inf</span>, details <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -64,10 +65,23 @@ between the current entry and the next entry.</p>
 <dl><dt id="arg-gb">gb<a class="anchor" aria-label="anchor" href="#arg-gb"></a></dt>
 <dd><p>A <code><a href="GBreaks-class.html">GBreaks()</a></code> object.</p></dd>
 
+
+<dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
+<dd><p>Ranges separated by more than <code>tol</code> unaligned bases on either
+genome are not considered next to each other.</p></dd>
+
+
+<dt id="arg-details">details<a class="anchor" aria-label="anchor" href="#arg-details"></a></dt>
+<dd><p>If <code>TRUE</code>, adds a <code>pairsPattern</code> column holding the
+name of the window of two ranges (for instance <code>X Y</code>), or <code>NA</code> when
+the two ranges are not next to each other or when the class is
+undetermined.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Returns the <code>GBreaks</code> object with an extra <code>pairs</code> metadata column.
+    <p>Returns the <code>GBreaks</code> object with an extra <code>pairs</code> metadata column,
+and a <code>pairsPattern</code> column if <code>details</code> is <code>TRUE</code>.
 This <code>pairs</code> column is a factor of all flags, so that <code>table(gb$pairs)</code>
 always returns a vector of the same length, reporting <code>0</code> when necessary.
 This allows to easily aggregate results from multiple objects.</p>
@@ -81,15 +95,37 @@ same strand or on opposite strands.  No difference is made between <code>+/-</co
 and <code>-/+</code> orientations because it will be arbitrary unless the sequence
 features of both genomes are oriented, as in the case of comparing
 chromosomal assemblies of related species.</p>
-<p>Depending on whether the <em>query</em> ranges precede or follow each other, or
-are not next to each other, and depending on the strand of the alignments,
-a flag is issued on the current entry.  <code>Col</code> signals colinearity with the
-next entry, <code>Inv</code> an inversion on either entry, <code>Flp</code> signals that the order
-of the entries is as if one hand jumped over the other one.  When the <em>query</em>
-ranges are not next to each other, a <code>Scr</code> flag, for <em>scrambled</em>, is issued.
-Lastly, <code>Bnd</code> (for <em>boundary</em>) signals that there is no pair to analyse
-because the current entry is the last one for the current sequence level on
-the <em>target</em> genome.</p>
+<p>The flag depends on the order of the two entries on the <em>query</em> genome and
+on their strands, which the name of the window of two ranges that they form
+summarises: the ranges, called <code>X</code> and <code>Y</code> in <em>target</em> order, are listed in
+<em>query</em> order, in upper case on the plus strand and in lower case on the
+minus strand (see <code><a href="structuralVariantPatterns.html">structuralVariantPatterns()</a></code> for this notation).
+<code>Col</code> (<code>X Y</code> or <code>y x</code>) signals colinearity with the next entry, <code>Inv</code>
+(<code>X y</code>, <code>x Y</code>, <code>y X</code> or <code>Y x</code>) a change of strand between two neighbours,
+as at one end of an inversion, and <code>Flp</code> (<code>x y</code> or <code>Y X</code>) that the order of
+the entries is as if one hand jumped over the other one.  When the <em>query</em>
+ranges are not next to each other, a <code>Scr</code> flag, for <em>scrambled</em>, is
+issued.  Lastly, <code>Bnd</code> (for <em>boundary</em>) signals that there is no pair to
+analyse because the current entry is the last one for the current sequence
+level on the <em>target</em> genome.  The strand of the <em>query</em> ranges is ignored.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="junctions-that-structural-variants-do-not-explain">Junctions that structural variants do not explain<a class="anchor" aria-label="anchor" href="#junctions-that-structural-variants-do-not-explain"></a></h2>
+
+
+<p><code><a href="findSVs.html">findSVs()</a></code> finds the ranges that match the pattern of a structural
+variant, and <code><a href="findSVs.html">iterateSVs()</a></code> removes them until none is found.  The
+object that remains (<code>metadata(x)$remaining</code>) is coalesced, so that none
+of its pairs is colinear (with the same <code>tol</code>): each of them, apart from
+the boundaries, is a junction of the <em>target</em> genome that no structural
+variant explains, and <code>flagPairs()</code> tells them apart.  An <code>Inv</code> pair is a
+change of
+strand between two ranges that are neighbours on both genomes, as at the
+breakpoint of an inversion whose other breakpoint is not seen, for instance
+because it is beyond the end of a sequence.  The ranges of a <code>Flp</code> pair
+are neighbours on both genomes in opposite orders, as in an exchange of two
+ranges that lacks the colinear flanks of a transposition.  The ranges of a
+<code>Scr</code> pair are not neighbours on the <em>query</em> genome.</p>
     </div>
     <div class="section level2">
     <h2 id="unstranded-ranges-experimental-">Unstranded ranges (experimental)<a class="anchor" aria-label="anchor" href="#unstranded-ranges-experimental-"></a></h2>
@@ -103,40 +139,20 @@ This behaviour may change in future versions.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>Other Flagging functions:
-<code><a href="flagAll.html">flagAll()</a></code>,
-<code><a href="flagColinearAlignments.html">flagColinearAlignments()</a></code>,
-<code><a href="flagDoubleInversions.html">flagDoubleInversions()</a></code>,
-<code><a href="flagInversions.html">flagInversions()</a></code>,
-<code><a href="flagLongShort.html">flagLongShort()</a></code>,
-<code><a href="flagTranslocations.html">flagTranslocations()</a></code>,
-<code><a href="flagTwinInversions.html">flagTwinInversions()</a></code></p>
-<p>Other Inversion functions:
-<code><a href="filterDoubleInversions.html">filterDoubleInversions()</a></code>,
-<code><a href="filterInversions.html">filterInversions()</a></code>,
-<code><a href="flagDoubleInversions.html">flagDoubleInversions()</a></code>,
-<code><a href="flagInversions.html">flagInversions()</a></code>,
-<code><a href="flagTwinInversions.html">flagTwinInversions()</a></code>,
-<code><a href="flipInversions.html">flipInversions()</a></code>,
-<code><a href="leftInversionGaps.html">leftInversionGaps()</a></code>,
-<code><a href="removeDoubleInversions.html">removeDoubleInversions()</a></code>,
-<code><a href="removeInversions.html">removeInversions()</a></code>,
-<code><a href="showInversions.html">showInversions()</a></code></p>
-<p>Other Colinearity functions:
+    <div class="dont-index"><p>Other Colinearity functions:
 <code><a href="GOC.html">GOC()</a></code>,
 <code><a href="bridgeRegions.html">bridgeRegions()</a></code>,
 <code><a href="chain_contigs.html">chain_contigs()</a></code>,
 <code><a href="coalesce_contigs.html">coalesce_contigs()</a></code>,
-<code><a href="dist2next.html">dist2next()</a></code>,
-<code><a href="filterColinearRegions.html">filterColinearRegions()</a></code>,
-<code><a href="flagColinearAlignments.html">flagColinearAlignments()</a></code></p>
+<code><a href="dist2next.html">dist2next()</a></code></p>
 <p>Other Structural variants:
 <code><a href="StructuralVariants.html">StructuralVariants</a></code>,
-<code><a href="flagDoubleInversions.html">flagDoubleInversions()</a></code>,
-<code><a href="flagInversions.html">flagInversions()</a></code>,
-<code><a href="flagTranslocations.html">flagTranslocations()</a></code>,
-<code><a href="flagTwinInversions.html">flagTwinInversions()</a></code>,
-<code><a href="plotApairOfChrs.html">plotApairOfChrs()</a></code></p></div>
+<code><a href="breakpointsInInversions.html">breakpointsInInversions()</a></code>,
+<code><a href="findSVs.html">findSVs()</a></code>,
+<code><a href="findWindows.html">findWindows()</a></code>,
+<code><a href="plotApairOfChrs.html">plotApairOfChrs()</a></code>,
+<code><a href="structuralVariantPatterns.html">structuralVariantPatterns()</a></code>,
+<code><a href="zoomOn.html">zoomOn()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -162,19 +178,46 @@ This behaviour may change in future versions.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># How the pair classes are defined:</span></span></span>
 <span class="r-in"><span><span class="fu">GenomicBreaks</span><span class="fu">:::</span><span class="va">allPossiblePairClasses</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Qnext Strnd Snext pair     paste</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   next     +     +  Col  next + +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   prev     +     +  Flp  prev + +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  other     +     +  Scr other + +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   next     -     +  Inv  next - +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   prev     -     +  Inv  prev - +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  other     -     +  Scr other - +</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7   next     +     -  Inv  next + -</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8   prev     +     -  Inv  prev + -</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  other     +     -  Scr other + -</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10  next     -     -  Flp  next - -</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11  prev     -     -  Col  prev - -</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 other     -     -  Scr other - -</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   name pair</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  X Y  Col</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  y x  Col</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  X y  Inv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  x Y  Inv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  y X  Inv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  Y x  Inv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  x y  Flp</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  Y X  Flp</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The junctions that structural variants do not explain: an inversion at</span></span></span>
+<span class="r-in"><span><span class="co"># the end of a sequence has one flank only, and matches no pattern.</span></span></span>
+<span class="r-in"><span><span class="va">gb</span> <span class="op">&lt;-</span> <span class="fu"><a href="permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="op">-</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="op">-</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Scale 0: the ranges of this example are narrower than the default scales.</span></span></span>
+<span class="r-in"><span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="findSVs.html">iterateSVs</a></span><span class="op">(</span><span class="va">gb</span>, scales <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sv</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GBreaks object with 1 range and 8 metadata columns:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       seqnames    ranges strand |         query     score     type        name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          &lt;Rle&gt; &lt;IRanges&gt;  &lt;Rle&gt; |     &lt;GRanges&gt; &lt;integer&gt; &lt;factor&gt; &lt;character&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]    chrT1   300-389      - | chrQ1:300-389        90      Inv       Inv a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                           tbreaks                     qbreaks iteration</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                     &lt;GRangesList&gt;               &lt;GRangesList&gt; &lt;integer&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1] chrT1:290-299,chrT1:390-399 chrQ1:290-299,chrQ1:390-399         1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           scale</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       &lt;numeric&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   -------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   seqinfo: 1 sequence from an unspecified genome</span>
+<span class="r-in"><span><span class="fu">flagPairs</span><span class="op">(</span><span class="fu">metadata</span><span class="op">(</span><span class="va">sv</span><span class="op">)</span><span class="op">$</span><span class="va">remaining</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GBreaks object with 2 ranges and 3 metadata columns:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       seqnames    ranges strand |         query     score    pairs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          &lt;Rle&gt; &lt;IRanges&gt;  &lt;Rle&gt; |     &lt;GRanges&gt; &lt;integer&gt; &lt;factor&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]    chrT1   100-489      + | chrQ1:100-489       390      Inv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [2]    chrT1   500-589      - | chrQ1:500-589        90      Bnd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   -------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   seqinfo: 1 sequence from an unspecified genome</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu">flagPairs</span><span class="op">(</span><span class="fu">metadata</span><span class="op">(</span><span class="va">sv</span><span class="op">)</span><span class="op">$</span><span class="va">remaining</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Col Inv Flp Scr Bnd </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   0   1   0   0   1 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

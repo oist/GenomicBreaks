@@ -34,14 +34,22 @@ fragments due to coalescion. The returned object is sorted ignoring
 strand. For convenience during analysis sessions, its *score* is set to
 the width of the ranges on the *target* genome.
 
+## Details
+
+Two consecutive ranges are *colinear* when they are consecutive on the
+*query* genome too, in the same orientation: the window that they form
+reads `X Y`, or `y x` on the minus strand, in the notation of
+[`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md).
+Gaps wider than `tol` on either genome interrupt colinearity, and the
+strand of the *query* ranges is ignored. Each run of colinear ranges
+becomes one range on each genome, from the start of its first range to
+the end of its last one. The examples use `precede()` and `follow()` to
+show the adjacency tests.
+
 ## Note
 
 Fragmented alignments arising from incorrect basecalls, misassembly or
 misalignments can cause us to infer artificial breakpoints
-
-Internally, `coalesce_contigs` uses
-[`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-See the examples for details.
 
 ## Unstranded ranges (experimental)
 
@@ -62,24 +70,19 @@ Other Colinearity functions:
 [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md),
 [`chain_contigs()`](https://oist.github.io/GenomicBreaks/reference/chain_contigs.md),
 [`dist2next()`](https://oist.github.io/GenomicBreaks/reference/dist2next.md),
-[`filterColinearRegions()`](https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.md),
-[`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md),
 [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
 
 Other modifier functions:
 [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md),
-[`flipInversions()`](https://oist.github.io/GenomicBreaks/reference/flipInversions.md),
 [`forceSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/forceSeqLengths.md),
 [`guessSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/guessSeqLengths.md),
 [`keepLongestPair()`](https://oist.github.io/GenomicBreaks/reference/keepLongestPair.md),
 [`matchPairs()`](https://oist.github.io/GenomicBreaks/reference/matchPairs.md),
 [`mergeSeqLevels()`](https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.md),
-[`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md),
-[`removeInversions()`](https://oist.github.io/GenomicBreaks/reference/removeInversions.md),
-[`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md),
 [`reverse()`](https://oist.github.io/GenomicBreaks/reference/reverse.md),
 [`splitSeqLevel()`](https://oist.github.io/GenomicBreaks/reference/splitSeqLevel.md),
-[`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md)
+[`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md),
+[`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
 
 ## Author
 
@@ -90,18 +93,13 @@ Charles Plessy
 ## Examples
 
 ``` r
-flagColinearAlignments(exampleColinear3, details = TRUE)
-#> GBreaks object with 3 ranges and 10 metadata columns:
-#>       seqnames    ranges strand |        query     tfoll     qfoll     tprev
-#>          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <integer> <integer>
-#>   [1]     chrA   100-200      + | chrB:100-200         1         1      <NA>
-#>   [2]     chrA   201-300      + | chrB:201-300         1         1        -1
-#>   [3]     chrA   301-400      + | chrB:301-400      <NA>      <NA>        -1
-#>           qprev     t_col     q_col     tdist     qdist  colinear
-#>       <integer> <logical> <logical> <numeric> <numeric> <logical>
-#>   [1]      <NA>      TRUE      TRUE         0         0      TRUE
-#>   [2]        -1      TRUE      TRUE         0         0      TRUE
-#>   [3]        -1      <NA>      <NA>       Inf       Inf     FALSE
+exampleColinear3
+#> GBreaks object with 3 ranges and 1 metadata column:
+#>       seqnames    ranges strand |        query
+#>          <Rle> <IRanges>  <Rle> |    <GRanges>
+#>   [1]     chrA   100-200      + | chrB:100-200
+#>   [2]     chrA   201-300      + | chrB:201-300
+#>   [3]     chrA   301-400      + | chrB:301-400
 #>   -------
 #>   seqinfo: 1 sequence from an unspecified genome
 coalesce_contigs(exampleColinear3)
@@ -121,18 +119,13 @@ precede(exampleColinear3$query)
 
 # Ranges on the minus strand
 gb2 <- exampleColinear3 |> reverse() |> sort(ignore.strand = TRUE)
-flagColinearAlignments(gb2, details = TRUE)
-#> GBreaks object with 3 ranges and 10 metadata columns:
-#>       seqnames    ranges strand |        query     tfoll     qfoll     tprev
-#>          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <integer> <integer>
-#>   [1]     chrA   201-300      - | chrB:301-400      <NA>      <NA>         1
-#>   [2]     chrA   301-400      - | chrB:201-300        -1        -1         1
-#>   [3]     chrA   401-501      - | chrB:100-200        -1        -1      <NA>
-#>           qprev     t_col     q_col     tdist     qdist  colinear
-#>       <integer> <logical> <logical> <numeric> <numeric> <logical>
-#>   [1]         1      TRUE      TRUE         0         0      TRUE
-#>   [2]         1      TRUE      TRUE         0         0      TRUE
-#>   [3]      <NA>      <NA>      <NA>       Inf       Inf     FALSE
+gb2
+#> GBreaks object with 3 ranges and 1 metadata column:
+#>       seqnames    ranges strand |        query
+#>          <Rle> <IRanges>  <Rle> |    <GRanges>
+#>   [1]     chrA   201-300      - | chrB:301-400
+#>   [2]     chrA   301-400      - | chrB:201-300
+#>   [3]     chrA   401-501      - | chrB:100-200
 #>   -------
 #>   seqinfo: 1 sequence from an unspecified genome
 coalesce_contigs(gb2)

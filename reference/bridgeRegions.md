@@ -51,24 +51,19 @@ Other Colinearity functions:
 [`chain_contigs()`](https://oist.github.io/GenomicBreaks/reference/chain_contigs.md),
 [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md),
 [`dist2next()`](https://oist.github.io/GenomicBreaks/reference/dist2next.md),
-[`filterColinearRegions()`](https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.md),
-[`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md),
 [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
 
 Other modifier functions:
 [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md),
-[`flipInversions()`](https://oist.github.io/GenomicBreaks/reference/flipInversions.md),
 [`forceSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/forceSeqLengths.md),
 [`guessSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/guessSeqLengths.md),
 [`keepLongestPair()`](https://oist.github.io/GenomicBreaks/reference/keepLongestPair.md),
 [`matchPairs()`](https://oist.github.io/GenomicBreaks/reference/matchPairs.md),
 [`mergeSeqLevels()`](https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.md),
-[`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md),
-[`removeInversions()`](https://oist.github.io/GenomicBreaks/reference/removeInversions.md),
-[`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md),
 [`reverse()`](https://oist.github.io/GenomicBreaks/reference/reverse.md),
 [`splitSeqLevel()`](https://oist.github.io/GenomicBreaks/reference/splitSeqLevel.md),
-[`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md)
+[`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md),
+[`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
 
 ## Author
 

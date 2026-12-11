@@ -35,8 +35,6 @@ Other Colinearity functions:
 [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md),
 [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md),
 [`dist2next()`](https://oist.github.io/GenomicBreaks/reference/dist2next.md),
-[`filterColinearRegions()`](https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.md),
-[`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md),
 [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
 
 ## Author

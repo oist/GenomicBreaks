@@ -298,16 +298,19 @@ gb |> subsetByOverlaps(GBreaks( target = GRanges("chrI:200000-240000")
 ### Arms
 
 If the positions of the centromeres are known, an annotation file can be
-crafted to indicate the coordinates of the short and long arms, and the
-function
-[`flagLongShort()`](https://oist.github.io/GenomicBreaks/reference/flagLongShort.md)
-can be used to transfer this annotation to the `GBreaks` object.
+crafted to indicate the coordinates of the short and long arms, and
+[`findOverlaps()`](https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html)
+can transfer this annotation to the `GBreaks` object. With
+`select = "first"`, an alignment that overlaps both arms takes the first
+one.
 
 ``` r
 
 annot <- GRanges(c("chrI:1-151465", "chrI:151582-230218"))
 annot$Type <- c("short", "long")
-flagLongShort(gb, annot)
+arms <- gb
+arms$Arm <- annot$Type[findOverlaps(arms, annot, select = "first")]
+arms
 ```
 
     ## GBreaks object with 505 ranges and 3 metadata columns:
@@ -324,19 +327,19 @@ flagLongShort(gb, annot)
     ##   [503]     chrM 69178-76168      + |     14528  NC_018044.1:9650-16261
     ##   [504]     chrM 77356-80022      + |      8066 NC_018044.1:53206-55865
     ##   [505]     chrM 80919-85779      + |      6712 NC_018044.1:57885-61592
-    ##              Arm
-    ##         <factor>
-    ##     [1]    short
-    ##     [2]    short
-    ##     [3]    short
-    ##     [4]    short
-    ##     [5]    short
-    ##     ...      ...
-    ##   [501]       NA
-    ##   [502]       NA
-    ##   [503]       NA
-    ##   [504]       NA
-    ##   [505]       NA
+    ##                 Arm
+    ##         <character>
+    ##     [1]       short
+    ##     [2]       short
+    ##     [3]       short
+    ##     [4]       short
+    ##     [5]       short
+    ##     ...         ...
+    ##   [501]        <NA>
+    ##   [502]        <NA>
+    ##   [503]        <NA>
+    ##   [504]        <NA>
+    ##   [505]        <NA>
     ##   -------
     ##   seqinfo: 17 sequences (1 circular) from sacCer3 genome
 
@@ -624,20 +627,21 @@ getSeq(gb)
     ## [504]   2667 TATATATTATGTATTATTATATAAATATATAT...TATACGTAGTCTTCTACTGATGAGGAGTCTAA
     ## [505]   4861 AAAATAAAAATATATATATATATATAAATGAT...GAAATATGCTTAATTATAATATAATATCCATA
 
-### Trivial translocations
+### Trivial transpositions
 
 #### Definitions
 
 Remember that we are working with one-to-one alignments. Therefore
 deletions, insertions and as a consequence copy number variations, are
-not in the aligned regions. Nevertheless, we can detect translocations
-from one chromosomal region to another. We define them by alignment
-pairs that interrupt the colinearity between two other pairs, and that
-are not inversions.
+not in the aligned regions. Nevertheless, we can detect transpositions:
+changes of position of a region, on the same sequence or on another one,
+whatever their mechanism. We define them by alignment pairs that
+interrupt the colinearity between two other pairs, and that are not
+inversions.
 
 #### Representation
 
-The translocation below:
+The transposition below, to another sequence of the *query* genome:
 
     ┌──────────────┬──────────────┬──────────────┐
     │ chrA:101-200 │ chrA:201-300 │ chrA:301-400 │ (Target genome)
@@ -672,59 +676,115 @@ plotApairOfChrs(exampleTranslocation)
 
 See
 [`vignette("StructuralVariants", package = "GenomicBreaks")`](https://oist.github.io/GenomicBreaks/articles/StructuralVariants.md)
-for other examples of translocations.
+for other examples of transpositions.
 
 Note also that *without an outgroup it is not possible to know in which
 genome the move happened*.
 
 #### Detection
 
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+reports each moved range as a structural variant of type `Tra`. When two
+neighbouring ranges are exchanged, either of them can be seen as moved:
+the smaller one is reported, or both as one structural variant
+(`Tra B A`) when they have the same size.
+
 ``` r
 
-flagTranslocations(exampleTranslocation)
+findSVs(exampleTranslocation)
 ```
 
-    ## GBreaks object with 3 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |        query   tra   trs
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle> <Rle>
-    ##   [1]     chrA   100-200      + | chrB:100-200  TRUE FALSE
-    ##   [2]     chrA   201-300      + | chrC:201-300 FALSE FALSE
-    ##   [3]     chrA   301-400      + | chrB:301-400 FALSE FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   201-300      + | chrC:201-300       100      Tra       Tra A
+    ##                         tbreaks       qbreaks     index
+    ##                   <GRangesList> <GRangesList> <IRanges>
+    ##   [1] chrA:201-200,chrA:301-300  chrB:201-300         2
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
-showTranslocations(flagTranslocations(coa))
+sv <- findSVs(coa)
+table(sv$type)
 ```
 
-    ## GBreaks object with 43 ranges and 4 metadata columns:
-    ##      seqnames        ranges strand |                     query     score   tra
-    ##         <Rle>     <IRanges>  <Rle> |                 <GRanges> <integer> <Rle>
-    ##    1     chrI   5860-184523      + |   NC_047487.1:8723-169504    178664  TRUE
-    ##    2     chrI 184533-184781      + | NC_047487.1:176430-176696       249  TRUE
-    ##    3     chrI 185343-187499      + | NC_047487.1:170368-174401      2157 FALSE
-    ##    4     chrI 187502-189195      + | NC_047487.1:177293-179769      1694 FALSE
-    ##    5     chrI 189813-204211      + | NC_047487.1:180061-198812     14399 FALSE
-    ##   ..      ...           ...    ... .                       ...       ...   ...
-    ##   80   chrXVI 689554-844332      + | NC_047502.1:666789-816912    154779 FALSE
-    ##   81   chrXVI 856881-936088      + | NC_047502.1:817361-896238     79208 FALSE
-    ##   85     chrM   12828-50712      + |   NC_018044.1:22453-53190     37885 FALSE
-    ##   87     chrM   58008-76168      + |       NC_018044.1:1-16261     18161 FALSE
-    ##   88     chrM   77356-85779      + |   NC_018044.1:53206-61592      8424 FALSE
-    ##        trs
-    ##      <Rle>
-    ##    1  TRUE
-    ##    2 FALSE
-    ##    3  TRUE
-    ##    4  TRUE
-    ##    5 FALSE
-    ##   ..   ...
-    ##   80  TRUE
-    ##   81 FALSE
-    ##   85 FALSE
-    ##   87  TRUE
-    ##   88 FALSE
+    ## 
+    ## Inv Tra Unx 
+    ##   4  11   0
+
+``` r
+
+sv[sv$type == "Tra"]
+```
+
+    ## GBreaks object with 11 ranges and 7 metadata columns:
+    ##        seqnames          ranges strand |                     query     score
+    ##           <Rle>       <IRanges>  <Rle> |                 <GRanges> <integer>
+    ##    [1]     chrI   184533-184781      + | NC_047487.1:176430-176696       249
+    ##    [2]   chrIII   168783-168938      + | NC_047502.1:817100-817243       156
+    ##    [3]   chrIII   291922-292099      + |   NC_047489.1:41186-41348       178
+    ##    [4]    chrIV 1516217-1516645      + | NC_047502.1:898232-898635       429
+    ##    [5]     chrV     63460-63638      + | NC_047489.1:317457-317639       179
+    ##    [6]   chrVII   402974-403256      + | NC_047487.1:179771-180020       283
+    ##    [7]    chrIX   174577-175111      + | NC_047495.1:318220-318793       535
+    ##    [8]    chrIX   300905-301573      - | NC_047502.1:665227-665887       669
+    ##    [9]   chrXIV   525174-525269      + | NC_047501.1:831810-831906        96
+    ##   [10]   chrXIV   777507-778973      - |   NC_047491.1:15022-16471      1467
+    ##   [11]    chrXV   969434-970268      - | NC_047501.1:953757-954546       835
+    ##            type        name
+    ##        <factor> <character>
+    ##    [1]      Tra       Tra A
+    ##    [2]      Tra       Tra A
+    ##    [3]      Tra       Tra A
+    ##    [4]      Tra       Tra A
+    ##    [5]      Tra       Tra A
+    ##    [6]      Tra       Tra A
+    ##    [7]      Tra       Tra A
+    ##    [8]      Tra       Tra a
+    ##    [9]      Tra       Tra A
+    ##   [10]      Tra       Tra a
+    ##   [11]      Tra       Tra a
+    ##                                                               tbreaks
+    ##                                                         <GRangesList>
+    ##    [1]       chrI:184524-184532,chrI:184782-185342,chrI:187500-187501
+    ##    [2] chrIII:168385-168782,chrIII:168939-170003,chrXVI:844333-856880
+    ##    [3]                      chrIII:291180-291921,chrIII:292100-292922
+    ##    [4]                    chrIV:1513609-1516216,chrIV:1516646-1519643
+    ##    [5]         chrIII:289689-290312,chrV:61974-63459,chrV:63639-64319
+    ##    [6]   chrI:189196-189812,chrVII:401624-402973,chrVII:403257-405468
+    ##    [7]    chrIX:174574-174576,chrIX:175112-175209,chrIX:324381-325896
+    ##    [8]   chrIX:300838-300904,chrIX:301574-301573,chrXVI:687960-689553
+    ##    [9]  chrXIV:519163-525173,chrXIV:525270-525411,chrXV:854278-855060
+    ##   [10]     chrV:18434-18638,chrXIV:772692-777506,chrXIV:778974-778975
+    ##   [11]    chrXV:968850-969433,chrXV:970269-976412,chrXV:980863-981029
+    ##                                                                              qbreaks
+    ##                                                                        <GRangesList>
+    ##    [1] NC_047487.1:169505-170367,NC_047487.1:174402-176429,NC_047487.1:176697-177292
+    ##    [2] NC_047489.1:195978-197503,NC_047502.1:816913-817099,NC_047502.1:817244-817360
+    ##    [3]                                                     NC_047489.1:319065-320893
+    ##    [4]                                                   NC_047490.1:1473088-1474592
+    ##    [5]   NC_047489.1:317419-317456,NC_047489.1:317640-318193,NC_047491.1:59994-60408
+    ##    [6]        NC_047487.1:179770,NC_047487.1:180021-180060,NC_047493.1:399427-406195
+    ##    [7] NC_047495.1:168929-175338,NC_047495.1:317483-318219,NC_047495.1:318794-318860
+    ##    [8] NC_047495.1:293831-294644,NC_047502.1:665216-665226,NC_047502.1:665888-666788
+    ##    [9] NC_047500.1:522561-522647,NC_047501.1:831457-831809,NC_047501.1:831907-832988
+    ##   [10]     NC_047491.1:10806-15021,NC_047491.1:16472-16625,NC_047500.1:762711-768250
+    ##   [11] NC_047501.1:947264-948878,NC_047501.1:953467-953756,NC_047501.1:954547-954546
+    ##            index
+    ##        <IRanges>
+    ##    [1]         2
+    ##    [2]        13
+    ##    [3]        16
+    ##    [4]        21
+    ##    [5]        28
+    ##    [6]        37
+    ##    [7]        46
+    ##    [8]        48
+    ##    [9]        62
+    ##   [10]        64
+    ##   [11]        73
     ##   -------
     ##   seqinfo: 17 sequences (1 circular) from sacCer3 genome
 
@@ -748,94 +808,41 @@ situations where `+ - +` was `+ - - +` before collapsing.
 
 ``` r
 
-flagInversions(coa)
+inv <- sv[sv$name %in% "Inv a"]   # Inversions of one range between two flanks
+inv
 ```
 
-    ## GBreaks object with 88 ranges and 3 metadata columns:
-    ##        seqnames        ranges strand |                     query     score
-    ##           <Rle>     <IRanges>  <Rle> |                 <GRanges> <integer>
-    ##    [1]     chrI   5860-184523      + |   NC_047487.1:8723-169504    178664
-    ##    [2]     chrI 184533-184781      + | NC_047487.1:176430-176696       249
-    ##    [3]     chrI 185343-187499      + | NC_047487.1:170368-174401      2157
-    ##    [4]     chrI 187502-189195      + | NC_047487.1:177293-179769      1694
-    ##    [5]     chrI 189813-204211      + | NC_047487.1:180061-198812     14399
-    ##    ...      ...           ...    ... .                       ...       ...
-    ##   [84]     chrM     6313-9737      - |   NC_018044.1:62854-65728      3425
-    ##   [85]     chrM   12828-50712      + |   NC_018044.1:22453-53190     37885
-    ##   [86]     chrM   56625-57960      + |   NC_018044.1:70280-71345      1336
-    ##   [87]     chrM   58008-76168      + |       NC_018044.1:1-16261     18161
-    ##   [88]     chrM   77356-85779      + |   NC_018044.1:53206-61592      8424
-    ##          inv
-    ##        <Rle>
-    ##    [1] FALSE
-    ##    [2] FALSE
-    ##    [3] FALSE
-    ##    [4] FALSE
-    ##    [5] FALSE
-    ##    ...   ...
-    ##   [84] FALSE
-    ##   [85] FALSE
-    ##   [86] FALSE
-    ##   [87] FALSE
-    ##   [88] FALSE
+    ## GBreaks object with 4 ranges and 7 metadata columns:
+    ##       seqnames        ranges strand |                     query     score
+    ##          <Rle>     <IRanges>  <Rle> |                 <GRanges> <integer>
+    ##   [1]   chrIII 149866-151360      - | NC_047489.1:178201-178974      1495
+    ##   [2]   chrVII 112352-121552      - | NC_047493.1:111748-121071      9201
+    ##   [3]   chrVII 823466-828795      - | NC_047493.1:792155-797486      5330
+    ##   [4]     chrX 355632-374591      - | NC_047496.1:353062-371883     18960
+    ##           type        name                                   tbreaks
+    ##       <factor> <character>                             <GRangesList>
+    ##   [1]      Inv       Inv a chrIII:149406-149865,chrIII:151361-151967
+    ##   [2]      Inv       Inv a chrVII:110709-112351,chrVII:121553-122253
+    ##   [3]      Inv       Inv a chrVII:811238-823465,chrVII:828796-828908
+    ##   [4]      Inv       Inv a     chrX:354005-355631,chrX:374592-374937
+    ##                                                   qbreaks     index
+    ##                                             <GRangesList> <IRanges>
+    ##   [1] NC_047489.1:177148-178200,NC_047489.1:178975-179583        11
+    ##   [2] NC_047493.1:110231-111747,NC_047493.1:121072-121491        35
+    ##   [3] NC_047493.1:791336-792154,NC_047493.1:797487-799043        39
+    ##   [4] NC_047496.1:351097-353061,NC_047496.1:371884-373078        53
     ##   -------
     ##   seqinfo: 17 sequences (1 circular) from sacCer3 genome
 
 ``` r
 
-showInversions(flagInversions(coa))
+for (i in seq_along(inv)) {
+  window <- inv$index[i] + 1   # The inverted range and its flanks
+  plotApairOfChrs(coa[start(window):end(window)])
+}
 ```
 
-    ## GBreaks object with 12 ranges and 3 metadata columns:
-    ##      seqnames         ranges strand |                      query     score
-    ##         <Rle>      <IRanges>  <Rle> |                  <GRanges> <integer>
-    ##   10   chrIII   11513-149405      + |   NC_047489.1:41910-177147    137893
-    ##   11   chrIII  149866-151360      - |  NC_047489.1:178201-178974      1495
-    ##   12   chrIII  151968-168384      + |  NC_047489.1:179584-195977     16417
-    ##   34   chrVII   10270-110708      + |   NC_047493.1:11332-110230    100439
-    ##   35   chrVII  112352-121552      - |  NC_047493.1:111748-121071      9201
-    ##   ..      ...            ...    ... .                        ...       ...
-    ##   39   chrVII  823466-828795      - |  NC_047493.1:792155-797486      5330
-    ##   40   chrVII 828909-1076119      + | NC_047493.1:799044-1046538    247211
-    ##   52     chrX   19114-354004      + |   NC_047496.1:12159-351096    334891
-    ##   53     chrX  355632-374591      - |  NC_047496.1:353062-371883     18960
-    ##   54     chrX  374938-727499      + |  NC_047496.1:373079-722743    352562
-    ##        inv
-    ##      <Rle>
-    ##   10  TRUE
-    ##   11 FALSE
-    ##   12 FALSE
-    ##   34  TRUE
-    ##   35 FALSE
-    ##   ..   ...
-    ##   39 FALSE
-    ##   40 FALSE
-    ##   52  TRUE
-    ##   53 FALSE
-    ##   54 FALSE
-    ##   -------
-    ##   seqinfo: 17 sequences (1 circular) from sacCer3 genome
-
-``` r
-
-showInversions(flagInversions(coa)) |> slice(1:3)   |> plotApairOfChrs()
-```
-
-![](GenomicBreaks_files/figure-html/detect_trivial_invertions-1.png)
-
-``` r
-
-showInversions(flagInversions(coa)) |> slice(4:9)   |> plotApairOfChrs()
-```
-
-![](GenomicBreaks_files/figure-html/detect_trivial_invertions-2.png)
-
-``` r
-
-showInversions(flagInversions(coa)) |> slice(10:12) |> plotApairOfChrs()
-```
-
-![](GenomicBreaks_files/figure-html/detect_trivial_invertions-3.png)
+![](GenomicBreaks_files/figure-html/detect_trivial_invertions-1.png)![](GenomicBreaks_files/figure-html/detect_trivial_invertions-2.png)![](GenomicBreaks_files/figure-html/detect_trivial_invertions-3.png)![](GenomicBreaks_files/figure-html/detect_trivial_invertions-4.png)
 
 ## Classification of the genomic regions of a genome by alignment properties.
 

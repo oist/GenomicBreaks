@@ -25,7 +25,8 @@
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/FindingStructuralVariants.html">Finding structural variants</a></li>
+    <li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
     <li><a class="dropdown-item" href="../articles/StructuralVariants.html">Structural Variants</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -438,28 +439,14 @@
 
         <dt>
 
-          <code><a href="filterColinearRegions.html">filterColinearRegions()</a></code>
-
-        </dt>
-        <dd>Filter colinear regions</dd>
-
-        <dt>
-
-          <code><a href="flagColinearAlignments.html">flagColinearAlignments()</a></code>
-
-        </dt>
-        <dd>Flag colinear alignments</dd>
-
-        <dt>
-
           <code><a href="flagPairs.html">flagPairs()</a></code>
 
         </dt>
         <dd>Flag successive entries of a <code>GBreaks</code> object</dd>
       </dl></div><div class="section level2">
-      <h2 id="flags-and-filters">Flags and filters<a class="anchor" aria-label="anchor" href="#flags-and-filters"></a></h2>
+      <h2 id="structural-variants">Structural variants<a class="anchor" aria-label="anchor" href="#structural-variants"></a></h2>
 
-      <div class="section-desc"><p>Functions to flag patterns of alignments and filter them.</p></div>
+      <div class="section-desc"><p>Functions that find structural variants by matching patterns of alignments.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -468,38 +455,38 @@
 
       <dl><dt>
 
-          <code><a href="flagAll.html">flagAll()</a></code>
+          <code><a href="findSVs.html">findSVs()</a></code> <code><a href="findSVs.html">removeSVs()</a></code> <code><a href="findSVs.html">iterateSVs()</a></code>
 
         </dt>
-        <dd>Compute all flags</dd>
+        <dd>Find structural variants</dd>
 
         <dt>
 
-          <code><a href="flagColinearAlignments.html">flagColinearAlignments()</a></code>
+          <code><a href="findWindows.html">findWindows()</a></code>
 
         </dt>
-        <dd>Flag colinear alignments</dd>
+        <dd>Find the windows between colinear flanks</dd>
 
         <dt>
 
-          <code><a href="flagDoubleInversions.html">flagDoubleInversions()</a></code>
+          <code><a href="breakpointsInInversions.html">breakpointsInInversions()</a></code>
 
         </dt>
-        <dd>Flag double inversions</dd>
+        <dd>Breakpoints that fall in inversions</dd>
 
         <dt>
 
-          <code><a href="flagInversions.html">flagInversions()</a></code>
+          <code><a href="structuralVariantPatterns.html">structuralVariantPatterns()</a></code>
 
         </dt>
-        <dd>Flag inversions</dd>
+        <dd>Patterns of structural variants</dd>
 
         <dt>
 
-          <code><a href="flagLongShort.html">flagLongShort()</a></code>
+          <code><a href="zoomOn.html">zoomOn()</a></code>
 
         </dt>
-        <dd>Flag long and short arms</dd>
+        <dd>Zoom on a region of a pairwise alignment</dd>
 
         <dt>
 
@@ -507,62 +494,6 @@
 
         </dt>
         <dd>Flag successive entries of a <code>GBreaks</code> object</dd>
-
-        <dt>
-
-          <code><a href="flagTranslocations.html">flagTranslocations()</a></code>
-
-        </dt>
-        <dd>Flag translocations</dd>
-
-        <dt>
-
-          <code><a href="flagTwinInversions.html">flagTwinInversions()</a></code>
-
-        </dt>
-        <dd>Flag twin inversions</dd>
-
-        <dt>
-
-          <code><a href="filterColinearRegions.html">filterColinearRegions()</a></code>
-
-        </dt>
-        <dd>Filter colinear regions</dd>
-
-        <dt>
-
-          <code><a href="filterDoubleInversions.html">filterDoubleInversions()</a></code>
-
-        </dt>
-        <dd>Extract central blocks in double inversions</dd>
-
-        <dt>
-
-          <code><a href="filterInversions.html">filterInversions()</a></code>
-
-        </dt>
-        <dd>Extract central blocks in inversions</dd>
-
-        <dt>
-
-          <code><a href="filterTranslocations.html">filterTranslocations()</a></code>
-
-        </dt>
-        <dd>Extract moved blocks in translocations</dd>
-
-        <dt>
-
-          <code><a href="showInversions.html">showInversions()</a></code>
-
-        </dt>
-        <dd>Show inversions and their flanking blocks.</dd>
-
-        <dt>
-
-          <code><a href="showTranslocations.html">showTranslocations()</a></code>
-
-        </dt>
-        <dd>Show translocations and their flanking blocks.</dd>
       </dl></div><div class="section level2">
       <h2 id="bioconductor-api-functions">Bioconductor API functions<a class="anchor" aria-label="anchor" href="#bioconductor-api-functions"></a></h2>
 
@@ -640,13 +571,6 @@
 
         <dt>
 
-          <code><a href="flipInversions.html">flipInversions()</a></code>
-
-        </dt>
-        <dd>Flip strand of inversions</dd>
-
-        <dt>
-
           <code><a href="forceSeqLengths.html">forceSeqLengths()</a></code>
 
         </dt>
@@ -682,27 +606,6 @@
 
         <dt>
 
-          <code><a href="removeDoubleInversions.html">removeDoubleInversions()</a></code>
-
-        </dt>
-        <dd>Remove double inversions</dd>
-
-        <dt>
-
-          <code><a href="removeInversions.html">removeInversions()</a></code>
-
-        </dt>
-        <dd>Remove inversions</dd>
-
-        <dt>
-
-          <code><a href="removeTranslocations.html">removeTranslocations()</a></code>
-
-        </dt>
-        <dd>Remove translocations</dd>
-
-        <dt>
-
           <code><a href="reverse.html">reverse()</a></code>
 
         </dt>
@@ -721,6 +624,13 @@
 
         </dt>
         <dd>Swap target and query genomes</dd>
+
+        <dt>
+
+          <code><a href="zoomOn.html">zoomOn()</a></code>
+
+        </dt>
+        <dd>Zoom on a region of a pairwise alignment</dd>
       </dl></div><div class="section level2">
       <h2 id="reducing-functions">Reducing functions<a class="anchor" aria-label="anchor" href="#reducing-functions"></a></h2>
 
@@ -983,13 +893,6 @@
 
         </dt>
         <dd>Test if a <code>GBreaks</code> object is sorted</dd>
-
-        <dt>
-
-          <code><a href="leftInversionGaps.html">leftInversionGaps()</a></code>
-
-        </dt>
-        <dd>Isolate the left-side gaps in inversions</dd>
 
         <dt>
 

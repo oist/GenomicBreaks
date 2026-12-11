@@ -55,61 +55,71 @@ but the names do not matter.
 
 #### Technical details
 
-Remember that the
-[`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-function puts the flag on the first member of the pair, ordered by the
-sequence on the *target* genome.
+[`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
+merges each run of colinear ranges into one range, so that the ranges
+that it returns show which ranges are colinear, and
+[`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
+maps the unaligned regions between colinear ranges.
 
 ``` r
 
-flagColinearAlignments(exampleColinear)
+coalesce_contigs(exampleColinear)
 ```
 
-    ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-150      + | chrB:100-150      TRUE
-    ##   [2]     chrA   251-300      + | chrB:251-300     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-300      + | chrB:100-300       201
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
-flagColinearAlignments(reverse(exampleColinear))
+coalesce_contigs(reverse(exampleColinear) |> sort(ignore.strand = TRUE))
 ```
 
-    ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   301-350      - | chrB:251-300      TRUE
-    ##   [2]     chrA   451-501      - | chrB:100-150     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   301-501      - | chrB:100-300       201
+    ##   -------
+    ##   seqinfo: 1 sequence from an unspecified genome
+
+``` r
+
+bridgeRegions(exampleColinear)
+```
+
+    ## GBreaks object with 1 range and 1 metadata column:
+    ##       seqnames    ranges strand |        query
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges>
+    ##   [1]     chrA   151-250      * | chrB:151-250
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
 # Note the tolerance window: the ranges are separated by 100 unaligned bases
-flagColinearAlignments(exampleColinear, tol = 100)
+coalesce_contigs(exampleColinear, tol = 100)
 ```
 
-    ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-150      + | chrB:100-150      TRUE
-    ##   [2]     chrA   251-300      + | chrB:251-300     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-300      + | chrB:100-300       201
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
-flagColinearAlignments(exampleColinear, tol = 99)
+coalesce_contigs(exampleColinear, tol = 99)
 ```
 
     ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-150      + | chrB:100-150     FALSE
-    ##   [2]     chrA   251-300      + | chrB:251-300     FALSE
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-150      + | chrB:100-150        51
+    ##   [2]     chrA   251-300      + | chrB:251-300        50
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -117,44 +127,41 @@ flagColinearAlignments(exampleColinear, tol = 99)
 
 # Strandless mappings can also be colinear
 library("plyranges") |> suppressPackageStartupMessages()
-exampleColinear |> mutate(strand = "*") |> flagColinearAlignments()
+exampleColinear |> mutate(strand = "*") |> coalesce_contigs()
 ```
 
-    ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-150      * | chrB:100-150      TRUE
-    ##   [2]     chrA   251-300      * | chrB:251-300     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-300      * | chrB:100-300       201
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
-flagColinearAlignments(exampleNotColinear)
+coalesce_contigs(exampleNotColinear)
 ```
 
     ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-150      + | chrB:201-251     FALSE
-    ##   [2]     chrA   251-300      + |  chrB:50-100     FALSE
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-150      + | chrB:201-251        51
+    ##   [2]     chrA   251-300      + |  chrB:50-100        50
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
-To make some sanity checks against the other flagging functions there is
-also an object containing three colinear mappings.
+To make some sanity checks against the functions that find structural
+variants, there is also an object containing three colinear mappings.
 
 ``` r
 
-flagColinearAlignments(exampleColinear3)
+coalesce_contigs(exampleColinear3)
 ```
 
-    ## GBreaks object with 3 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-200      + | chrB:100-200      TRUE
-    ##   [2]     chrA   201-300      + | chrB:201-300      TRUE
-    ##   [3]     chrA   301-400      + | chrB:301-400     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-400      + | chrB:100-400       301
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -169,20 +176,23 @@ alignment gap.
 #### Trivial inversions
 
 Trivial inversions are triplets of mapped regions that would be colinear
-if the strand of the second one were reversed. Note that, like for
-colinear patterns, the flag is put on the first mapping of the triplet.
+if the strand of the second one were reversed.
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+reports each of them as a structural variant of type `Inv`, on the
+inverted range.
 
 ``` r
 
-exampleInversion |> flagColinearAlignments() |> flagInversions()
+findSVs(exampleInversion)
 ```
 
-    ## GBreaks object with 3 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear   inv
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical> <Rle>
-    ##   [1]     chrA   100-190      + | chrB:100-190     FALSE  TRUE
-    ##   [2]     chrA   210-291      - | chrB:210-291     FALSE FALSE
-    ##   [3]     chrA   301-400      + | chrB:301-400     FALSE FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   210-291      - | chrB:210-291        82      Inv       Inv a
+    ##                         tbreaks                   qbreaks     index
+    ##                   <GRangesList>             <GRangesList> <IRanges>
+    ##   [1] chrA:191-209,chrA:292-300 chrB:191-209,chrB:292-300         2
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -203,53 +213,51 @@ plotApairOfChrs(reverse(exampleInversion), main = "An inverted region flanked by
 ``` r
 
 # Removing the inversion restores colinearity
-exampleInversion[-2] |> flagColinearAlignments()
+exampleInversion[-2] |> coalesce_contigs()
 ```
 
-    ## GBreaks object with 2 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-190      + | chrB:100-190      TRUE
-    ##   [2]     chrA   301-400      + | chrB:301-400     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-400      + | chrB:100-400       301
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
 # Flipping the inversion restores colinearity
-exampleInversion |> mutate(strand = "+") |> flagColinearAlignments()
+exampleInversion |> mutate(strand = "+") |> coalesce_contigs()
 ```
 
-    ## GBreaks object with 3 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query  colinear
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-190      + | chrB:100-190      TRUE
-    ##   [2]     chrA   210-291      + | chrB:210-291      TRUE
-    ##   [3]     chrA   301-400      + | chrB:301-400     FALSE
+    ## GBreaks object with 1 range and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-400      + | chrB:100-400       301
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
 # Note the tolerance window
-flagInversions(exampleInversion, tol = 10)
+findSVs(exampleInversion, tol = 10)
 ```
 
-    ## GBreaks object with 3 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query   inv
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle>
-    ##   [1]     chrA   100-190      + | chrB:100-190 FALSE
-    ##   [2]     chrA   210-291      - | chrB:210-291 FALSE
-    ##   [3]     chrA   301-400      + | chrB:301-400 FALSE
+    ## GBreaks object with 0 ranges and 7 metadata columns:
+    ##    seqnames    ranges strand |     query     score     type        name
+    ##       <Rle> <IRanges>  <Rle> | <GRanges> <integer> <factor> <character>
+    ##          tbreaks       qbreaks     index
+    ##    <GRangesList> <GRangesList> <IRanges>
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 #### Double inversions
 
-Double inversions are the result of two overlapping trivial inversions,
-and are detected with a different approach, implemented in the
-[`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md)
-function.
+Double inversions are the result of two overlapping trivial inversions.
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+reports the two inversions, each with its pair of breakpoints, and names
+them after the pattern in which it found them (`Dbl b c A` or
+`Dbl C a b`, see
+[`?structuralVariantPatterns`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md)).
 
 Here we construct a double inversion in 3 steps:
 
@@ -304,16 +312,36 @@ exampleDoubleInversion1 |> coalesce_contigs() |> plotApairOfChrs()
 
 ![](StructuralVariants_files/figure-html/doubleInversions2-3.png)
 
+``` r
+
+exampleDoubleInversion1 |> findSVs()
+```
+
+    ## GBreaks object with 2 ranges and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   200-390      - | chrB:200-390       191      Inv   Dbl b c A
+    ##   [2]     chrA   300-490      - | chrB:300-490       191      Inv   Dbl b c A
+    ##                         tbreaks                   qbreaks     index
+    ##                   <GRangesList>             <GRangesList> <IRanges>
+    ##   [1] chrA:191-199,chrA:391-399 chrB:191-199,chrB:391-399       2-4
+    ##   [2] chrA:291-299,chrA:491-499 chrB:291-299,chrB:491-499       2-4
+    ##   -------
+    ##   seqinfo: 1 sequence from an unspecified genome
+
 Given the double inversion example above, but not its history, we can
 deduce the coordinates of the inversions (pairs of breakpoints), but not
 the order in which they took place.
 
 #### Nested inversions
 
-The
-[`?flagInversions`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-algorithm only detects the simplest cases. In order to detect nested
-inversions, the inner ones have to be removed.
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+only detects the simplest cases. In order to detect nested inversions,
+the inner ones have to be removed, which
+[`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+does, and
+[`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+repeats.
 
 ``` r
 
@@ -324,54 +352,69 @@ exampleNestedInversions |> plotApairOfChrs()
 
 ``` r
 
-exampleNestedInversions |> flagInversions()
+(sv <- exampleNestedInversions |> findSVs())
 ```
 
-    ## GBreaks object with 5 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query   inv
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle>
-    ##   [1]     chrA   100-190      + | chrA:100-190 FALSE
-    ##   [2]     chrA   200-290      - | chrA:400-490  TRUE
-    ##   [3]     chrA   300-390      + | chrA:300-390 FALSE
-    ##   [4]     chrA   400-490      - | chrA:200-290 FALSE
-    ##   [5]     chrA   500-590      + | chrA:500-590 FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   300-390      + | chrA:300-390        91      Inv       Inv a
+    ##                         tbreaks                   qbreaks     index
+    ##                   <GRangesList>             <GRangesList> <IRanges>
+    ##   [1] chrA:291-299,chrA:391-399 chrA:291-299,chrA:391-399         3
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
-(flipped <- (exampleNestedInversions |> flagInversions() |> flipInversions()))
+(removed <- exampleNestedInversions |> removeSVs(sv))
 ```
 
-    ## GBreaks object with 5 ranges and 1 metadata column:
-    ##       seqnames    ranges strand |        query
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges>
-    ##   [1]     chrA   100-190      + | chrA:100-190
-    ##   [2]     chrA   200-290      - | chrA:400-490
-    ##   [3]     chrA   300-390      - | chrA:300-390
-    ##   [4]     chrA   400-490      - | chrA:200-290
-    ##   [5]     chrA   500-590      + | chrA:500-590
+    ## GBreaks object with 3 ranges and 2 metadata columns:
+    ##       seqnames    ranges strand |        query     score
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer>
+    ##   [1]     chrA   100-190      + | chrA:100-190        91
+    ##   [2]     chrA   200-490      - | chrA:200-490       291
+    ##   [3]     chrA   500-590      + | chrA:500-590        91
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
 ``` r
 
-flipped |> plotApairOfChrs()
+removed |> plotApairOfChrs()
 ```
 
 ![](StructuralVariants_files/figure-html/nestedInversions-2.png)
 
 ``` r
 
-flipped |> coalesce_contigs() |> flagInversions()
+removed |> findSVs()
 ```
 
-    ## GBreaks object with 3 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |        query     score   inv
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <Rle>
-    ##   [1]     chrA   100-190      + | chrA:100-190        91  TRUE
-    ##   [2]     chrA   200-490      - | chrA:200-490       291 FALSE
-    ##   [3]     chrA   500-590      + | chrA:500-590        91 FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   200-490      - | chrA:200-490       291      Inv       Inv a
+    ##                         tbreaks                   qbreaks     index
+    ##                   <GRangesList>             <GRangesList> <IRanges>
+    ##   [1] chrA:191-199,chrA:491-499 chrA:191-199,chrA:491-499         2
+    ##   -------
+    ##   seqinfo: 1 sequence from an unspecified genome
+
+``` r
+
+exampleNestedInversions |> iterateSVs()
+```
+
+    ## GBreaks object with 2 ranges and 8 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   300-390      + | chrA:300-390        91      Inv       Inv a
+    ##   [2]     chrA   200-490      - | chrA:200-490       291      Inv       Inv a
+    ##                         tbreaks                   qbreaks iteration     scale
+    ##                   <GRangesList>             <GRangesList> <integer> <numeric>
+    ##   [1] chrA:291-299,chrA:391-399 chrA:291-299,chrA:391-399         1         0
+    ##   [2] chrA:191-199,chrA:491-499 chrA:191-199,chrA:491-499         2         0
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -389,31 +432,18 @@ exampleTwinInversions |> plotApairOfChrs()
 
 ``` r
 
-exampleTwinInversions |> flagInversions()
+exampleTwinInversions |> findSVs()
 ```
 
-    ## GBreaks object with 4 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query   inv
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle>
-    ##   [1]     chrA   100-190      + | chrB:100-190 FALSE
-    ##   [2]     chrA   200-290      - | chrB:200-290 FALSE
-    ##   [3]     chrA   300-390      - | chrB:300-390 FALSE
-    ##   [4]     chrA   400-490      + | chrB:400-490 FALSE
-    ##   -------
-    ##   seqinfo: 1 sequence from an unspecified genome
-
-``` r
-
-exampleTwinInversions |> flagTwinInversions()
-```
-
-    ## GBreaks object with 4 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query       twi
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   100-190      + | chrB:100-190      TRUE
-    ##   [2]     chrA   200-290      - | chrB:200-290     FALSE
-    ##   [3]     chrA   300-390      - | chrB:300-390     FALSE
-    ##   [4]     chrA   400-490      + | chrB:400-490     FALSE
+    ## GBreaks object with 2 ranges and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   200-290      - | chrB:200-290        91      Inv     Twi a b
+    ##   [2]     chrA   300-390      - | chrB:300-390        91      Inv     Twi a b
+    ##                         tbreaks                   qbreaks     index
+    ##                   <GRangesList>             <GRangesList> <IRanges>
+    ##   [1] chrA:191-199,chrA:291-299 chrB:191-199,chrB:291-299       2-3
+    ##   [2] chrA:291-299,chrA:391-399 chrB:291-299,chrB:391-399       2-3
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -426,16 +456,18 @@ exampleTwinInversions |> reverse() |> plotApairOfChrs()
 
 ``` r
 
-exampleTwinInversions |> reverse() |> sort(i=TRUE) |> flagTwinInversions()
+exampleTwinInversions |> reverse() |> sort(i=TRUE) |> findSVs()
 ```
 
-    ## GBreaks object with 4 ranges and 2 metadata columns:
-    ##       seqnames    ranges strand |        query       twi
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <logical>
-    ##   [1]     chrA   111-201      - | chrB:400-490      TRUE
-    ##   [2]     chrA   211-301      + | chrB:300-390     FALSE
-    ##   [3]     chrA   311-401      + | chrB:200-290     FALSE
-    ##   [4]     chrA   411-501      - | chrB:100-190     FALSE
+    ## GBreaks object with 2 ranges and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   211-301      + | chrB:300-390        91      Inv     Twi a b
+    ##   [2]     chrA   311-401      + | chrB:200-290        91      Inv     Twi a b
+    ##                         tbreaks                   qbreaks     index
+    ##                   <GRangesList>             <GRangesList> <IRanges>
+    ##   [1] chrA:202-210,chrA:302-310 chrB:291-299,chrB:391-399       2-3
+    ##   [2] chrA:302-310,chrA:402-410 chrB:191-199,chrB:291-299       2-3
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -535,26 +567,34 @@ exampleClownInversion |> makeOxfordPlots(col = "strand") + ggplot2::theme_bw()
 
 ![](StructuralVariants_files/figure-html/inversionClown-1.png)
 
-### Translocations
+### Transpositions
 
 If a region has moved, but is not an inversion, then it is a
-translocation. A moved range is seen at two places of the *target*
-genome: its *payload region*, where it is found on the *target* genome
-between two ranges that are adjacent on the *query* genome (`tra` flag),
-and its *site*, a pair of adjacent ranges between which it is found on
-the *query* genome (`trs` flag).
+transposition: a change of position of a block, on the same sequence or
+on another one, whatever its mechanism. A move between chromosomes is
+also called a translocation. A moved range is seen at two places of the
+*target* genome: its *payload region*, where it is found on the *target*
+genome between two ranges that are adjacent on the *query* genome, and
+its *site*, a pair of adjacent ranges between which it is found on the
+*query* genome.
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+reports it as a structural variant of type `Tra`, and the junctions of
+the places where it is seen in the `tbreaks` and `qbreaks` columns (see
+the section *Transpositions* of
+[`?findSVs`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)).
 
 ``` r
 
-exampleTranslocation |> flagTranslocations()
+exampleTranslocation |> findSVs()
 ```
 
-    ## GBreaks object with 3 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |        query   tra   trs
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle> <Rle>
-    ##   [1]     chrA   100-200      + | chrB:100-200  TRUE FALSE
-    ##   [2]     chrA   201-300      + | chrC:201-300 FALSE FALSE
-    ##   [3]     chrA   301-400      + | chrB:301-400 FALSE FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   201-300      + | chrC:201-300       100      Tra       Tra A
+    ##                         tbreaks       qbreaks     index
+    ##                   <GRangesList> <GRangesList> <IRanges>
+    ##   [1] chrA:201-200,chrA:301-300  chrB:201-300         2
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -566,20 +606,21 @@ plotApairOfChrs(exampleTranslocation)
 ![](StructuralVariants_files/figure-html/translocation-1.png)
 
 Here, the moved range is alone on its *query* sequence, so there is no
-site. When the genomes are swapped, there is a site but no payload
-region.
+site: the junctions are those of the payload region. When the genomes
+are swapped, there is a site but no payload region.
 
 ``` r
 
-exampleTranslocation |> swap(sort = TRUE) |> flagTranslocations()
+exampleTranslocation |> swap(sort = TRUE) |> findSVs()
 ```
 
-    ## GBreaks object with 3 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |        query   tra   trs
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle> <Rle>
-    ##   [1]     chrB   100-200      + | chrA:100-200 FALSE  TRUE
-    ##   [2]     chrB   301-400      + | chrA:301-400 FALSE FALSE
-    ##   [3]     chrC   201-300      + | chrA:201-300 FALSE FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrC   201-300      + | chrA:201-300       100      Tra       Tra A
+    ##             tbreaks                   qbreaks     index
+    ##       <GRangesList>             <GRangesList> <IRanges>
+    ##   [1]  chrB:201-300 chrA:201-200,chrA:301-300         3
     ##   -------
     ##   seqinfo: 2 sequences from an unspecified genome
 
@@ -587,15 +628,16 @@ It does not matter if the region moved on the minus strand
 
 ``` r
 
-exampleTranslocation2 |> flagTranslocations()
+exampleTranslocation2 |> findSVs()
 ```
 
-    ## GBreaks object with 3 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |        query   tra   trs
-    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <Rle> <Rle>
-    ##   [1]     chrA   100-200      + | chrB:100-200  TRUE FALSE
-    ##   [2]     chrA   201-300      - | chrC:201-300 FALSE FALSE
-    ##   [3]     chrA   301-400      + | chrB:301-400 FALSE FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |        query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |    <GRanges> <integer> <factor> <character>
+    ##   [1]     chrA   201-300      - | chrC:201-300       100      Tra       Tra a
+    ##                         tbreaks       qbreaks     index
+    ##                   <GRangesList> <GRangesList> <IRanges>
+    ##   [1] chrA:201-200,chrA:301-300  chrB:201-300         2
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 
@@ -606,22 +648,24 @@ plotApairOfChrs(exampleTranslocation2)
 
 ![](StructuralVariants_files/figure-html/translocationOnMinus-1.png)
 
-When a range moves along a sequence, both places are flagged.
+When a range moves along a sequence, both places are seen.
 
 ``` r
 
 # Target: X Y U A V ; query: X A Y U V
-permutationVectorToGBreaks(c(1, 3, 4, 2, 5)) |> flagTranslocations()
+permutationVectorToGBreaks(c(1, 3, 4, 2, 5)) |> findSVs()
 ```
 
-    ## GBreaks object with 5 ranges and 3 metadata columns:
-    ##       seqnames    ranges strand |         query   tra   trs
-    ##          <Rle> <IRanges>  <Rle> |     <GRanges> <Rle> <Rle>
-    ##   [1]    chrT1   100-189      + | chrQ1:100-189 FALSE  TRUE
-    ##   [2]    chrT1   200-289      + | chrQ1:300-389 FALSE FALSE
-    ##   [3]    chrT1   300-389      + | chrQ1:400-489  TRUE FALSE
-    ##   [4]    chrT1   400-489      + | chrQ1:200-289 FALSE FALSE
-    ##   [5]    chrT1   500-589      + | chrQ1:500-589 FALSE FALSE
+    ## GBreaks object with 1 range and 7 metadata columns:
+    ##       seqnames    ranges strand |         query     score     type        name
+    ##          <Rle> <IRanges>  <Rle> |     <GRanges> <integer> <factor> <character>
+    ##   [1]    chrT1   400-489      + | chrQ1:200-289        90      Tra       Tra A
+    ##                                         tbreaks
+    ##                                   <GRangesList>
+    ##   [1] chrT1:190-199,chrT1:390-399,chrT1:490-499
+    ##                                         qbreaks     index
+    ##                                   <GRangesList> <IRanges>
+    ##   [1] chrQ1:190-199,chrQ1:290-299,chrQ1:490-499         4
     ##   -------
     ##   seqinfo: 1 sequence from an unspecified genome
 

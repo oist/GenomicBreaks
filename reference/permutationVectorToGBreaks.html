@@ -27,7 +27,8 @@ spaced blocks from a signed permutation."></head><body>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/FindingStructuralVariants.html">Finding structural variants</a></li>
+    <li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
     <li><a class="dropdown-item" href="../articles/StructuralVariants.html">Structural Variants</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -119,15 +120,16 @@ so that the object can be passed to <code><a href="reverse.html">reverse()</a></
 <span class="r-out co"><span class="r-pr">#&gt;</span>   [5]    chrT1   500-589      + | chrQ1:500-589</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   -------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   seqinfo: 1 sequence from an unspecified genome</span>
-<span class="r-in"><span><span class="fu">permutationVectorToGBreaks</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">4</span>, <span class="op">-</span><span class="fl">2</span>, <span class="op">-</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="flagDoubleInversions.html">flagDoubleInversions</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> GBreaks object with 5 ranges and 2 metadata columns:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       seqnames    ranges strand |         query       Dbl</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          &lt;Rle&gt; &lt;IRanges&gt;  &lt;Rle&gt; |     &lt;GRanges&gt; &lt;logical&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]    chrT1   100-189      + | chrQ1:100-189      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [2]    chrT1   200-289      + | chrQ1:400-489     FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [3]    chrT1   300-389      - | chrQ1:200-289     FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [4]    chrT1   400-489      - | chrQ1:300-389     FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [5]    chrT1   500-589      + | chrQ1:500-589     FALSE</span>
+<span class="r-in"><span><span class="fu">permutationVectorToGBreaks</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">4</span>, <span class="op">-</span><span class="fl">2</span>, <span class="op">-</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="findSVs.html">findSVs</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GBreaks object with 2 ranges and 7 metadata columns:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       seqnames    ranges strand |         query     score     type        name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          &lt;Rle&gt; &lt;IRanges&gt;  &lt;Rle&gt; |     &lt;GRanges&gt; &lt;integer&gt; &lt;factor&gt; &lt;character&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]    chrT1   200-389      - | chrQ1:200-389       190      Inv   Dbl b c A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [2]    chrT1   300-489      - | chrQ1:300-489       190      Inv   Dbl b c A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                           tbreaks                     qbreaks     index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                     &lt;GRangesList&gt;               &lt;GRangesList&gt; &lt;IRanges&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1] chrT1:190-199,chrT1:390-399 chrQ1:190-199,chrQ1:390-399       2-4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [2] chrT1:290-299,chrT1:490-499 chrQ1:290-299,chrQ1:490-499       2-4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   -------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   seqinfo: 1 sequence from an unspecified genome</span>
 <span class="r-in"><span></span></span>

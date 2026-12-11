@@ -75,15 +75,16 @@ permutationVectorToGBreaks(c(1, 4, -2, -3, 5))
 #>   [5]    chrT1   500-589      + | chrQ1:500-589
 #>   -------
 #>   seqinfo: 1 sequence from an unspecified genome
-permutationVectorToGBreaks(c(1, 4, -2, -3, 5)) |> flagDoubleInversions()
-#> GBreaks object with 5 ranges and 2 metadata columns:
-#>       seqnames    ranges strand |         query       Dbl
-#>          <Rle> <IRanges>  <Rle> |     <GRanges> <logical>
-#>   [1]    chrT1   100-189      + | chrQ1:100-189      TRUE
-#>   [2]    chrT1   200-289      + | chrQ1:400-489     FALSE
-#>   [3]    chrT1   300-389      - | chrQ1:200-289     FALSE
-#>   [4]    chrT1   400-489      - | chrQ1:300-389     FALSE
-#>   [5]    chrT1   500-589      + | chrQ1:500-589     FALSE
+permutationVectorToGBreaks(c(1, 4, -2, -3, 5)) |> findSVs()
+#> GBreaks object with 2 ranges and 7 metadata columns:
+#>       seqnames    ranges strand |         query     score     type        name
+#>          <Rle> <IRanges>  <Rle> |     <GRanges> <integer> <factor> <character>
+#>   [1]    chrT1   200-389      - | chrQ1:200-389       190      Inv   Dbl b c A
+#>   [2]    chrT1   300-489      - | chrQ1:300-489       190      Inv   Dbl b c A
+#>                           tbreaks                     qbreaks     index
+#>                     <GRangesList>               <GRangesList> <IRanges>
+#>   [1] chrT1:190-199,chrT1:390-399 chrQ1:190-199,chrQ1:390-399       2-4
+#>   [2] chrT1:290-299,chrT1:490-499 chrQ1:290-299,chrQ1:490-499       2-4
 #>   -------
 #>   seqinfo: 1 sequence from an unspecified genome
 

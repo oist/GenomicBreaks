@@ -20,12 +20,13 @@ instance as a gap, are not covered
 ## See also
 
 Other Structural variants:
-[`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md),
-[`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md),
+[`breakpointsInInversions()`](https://oist.github.io/GenomicBreaks/reference/breakpointsInInversions.md),
+[`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+[`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md),
 [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md),
-[`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md),
-[`flagTwinInversions()`](https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.md),
-[`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md)
+[`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md),
+[`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md),
+[`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
 
 ## Author
 

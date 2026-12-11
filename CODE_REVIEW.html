@@ -25,7 +25,8 @@
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/MonkeyIndices.html">Monkey indices</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/FindingStructuralVariants.html">Finding structural variants</a></li>
+    <li><a class="dropdown-item" href="articles/MonkeyIndices.html">Monkey indices</a></li>
     <li><a class="dropdown-item" href="articles/StructuralVariants.html">Structural Variants</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -70,7 +71,7 @@
 <ol style="list-style-type: decimal"><li>
 <strong>Load</strong> — <code><a href="reference/load_genomic_breaks.html">load_genomic_breaks()</a></code> dispatches on file extension to a GFF3 reader (<code><a href="https://rdrr.io/pkg/rtracklayer/man/GFFFile-class.html" class="external-link">rtracklayer::import.gff3</a></code>) or a MAF reader (<code>R/load_genomic_breaks.R:55-74</code>). The MAF reader is implemented in C++ via Rcpp (<code>src/readMaf.cpp</code>, <code>src/RcppExports.cpp</code>), with code partly derived from LAST (M. Frith, GPLv3+; see <code>NEWS.md:106-107</code>).</li>
 <li>
-<strong>Coalesce</strong> — <code><a href="reference/coalesce_contigs.html">coalesce_contigs()</a></code> / <code><a href="reference/flagColinearAlignments.html">flagColinearAlignments()</a></code> merge colinear alignment fragments (<code>R/coalesce_contigs.R</code>).</li>
+<strong>Coalesce</strong> — <code><a href="reference/coalesce_contigs.html">coalesce_contigs()</a></code> / <code>flagColinearAlignments()</code> merge colinear alignment fragments (<code>R/coalesce_contigs.R</code>).</li>
 <li>
 <strong>Flag / filter</strong> — structural variants: inversions, translocations, double and twin inversions (<code>flag*</code>, <code>filter*</code>, <code>show*</code>, <code>remove*</code> families; <code>NAMESPACE:30-78</code>).</li>
 <li>
@@ -174,7 +175,7 @@
 <ul><li>
 <code><a href="reference/isSorted.html">isSorted()</a></code> / <code><a href="https://rdrr.io/r/base/range.html" class="external-link">range()</a></code> / <code>subsetByOverlaps()</code> on the example data (<code>R/GenomicBreaks.R:83-84,119-120,162</code>).</li>
 <li>
-<code><a href="reference/coalesce_contigs.html">coalesce_contigs()</a></code> / <code><a href="reference/flagColinearAlignments.html">flagColinearAlignments()</a></code> colinearity behaviour, including the minus-strand and strandless cases already demonstrated (<code>R/coalesce_contigs.R:32-58</code>).</li>
+<code><a href="reference/coalesce_contigs.html">coalesce_contigs()</a></code> / <code>flagColinearAlignments()</code> colinearity behaviour, including the minus-strand and strandless cases already demonstrated (<code>R/coalesce_contigs.R:32-58</code>).</li>
 <li>
 <code><a href="reference/load_genomic_breaks.html">load_genomic_breaks()</a></code> round-trips from the bundled <code>inst/extdata</code> fixtures (GFF3 and MAF), guarding against regressions like the historical 1-nt MAF coordinate shifts (<code>NEWS.md:91-93,131-133</code>).</li>
 <li>Distance functions against hand-computed or literature reference values — this would also address finding #5 for the unproofread distances.</li>

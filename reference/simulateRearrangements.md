@@ -112,20 +112,18 @@ metadata(gb)$events
 #> 2 inversion 2 3 -7 -6 -5 -4    NA
 permutationVector(gb)
 #>  [1]  1 -7 -6  2  3  4  5  8  9 10
-flagAll(gb)
-#> GBreaks object with 10 ranges and 2 metadata columns:
-#>        seqnames    ranges strand |           query        flag
-#>           <Rle> <IRanges>  <Rle> |       <GRanges> <character>
-#>    [1]    chrT1   100-189      + |   chrQ1:100-189        <NA>
-#>    [2]    chrT1   200-289      - |   chrQ1:700-789         Col
-#>    [3]    chrT1   300-389      - |   chrQ1:600-689        <NA>
-#>    [4]    chrT1   400-489      + |   chrQ1:200-289         Col
-#>    [5]    chrT1   500-589      + |   chrQ1:300-389         Col
-#>    [6]    chrT1   600-689      + |   chrQ1:400-489         Col
-#>    [7]    chrT1   700-789      + |   chrQ1:500-589        <NA>
-#>    [8]    chrT1   800-889      + |   chrQ1:800-889         Col
-#>    [9]    chrT1   900-989      + |   chrQ1:900-989         Col
-#>   [10]    chrT1 1000-1089      + | chrQ1:1000-1089        <NA>
+# Scale 0: the ranges are narrower than the default scales.
+iterateSVs(gb, scales = 0)
+#> GBreaks object with 1 range and 8 metadata columns:
+#>       seqnames    ranges strand |         query     score     type        name
+#>          <Rle> <IRanges>  <Rle> |     <GRanges> <integer> <factor> <character>
+#>   [1]    chrT1   200-389      - | chrQ1:600-789       190      Tra       Tra a
+#>                                         tbreaks
+#>                                   <GRangesList>
+#>   [1] chrT1:190-199,chrT1:390-399,chrT1:790-799
+#>                                         qbreaks iteration     scale
+#>                                   <GRangesList> <integer> <numeric>
+#>   [1] chrQ1:190-199,chrQ1:590-599,chrQ1:790-799         1         0
 #>   -------
 #>   seqinfo: 1 sequence from an unspecified genome
 

@@ -41,7 +41,9 @@ load_genomic_breaks(
 - type:
 
   In GFF3 files, *Sequence Ontology* term representing an alignment
-  block (default: `match_part`).
+  block (default: `match_part`). Some files have their blocks in `match`
+  rows only: a warning names the types of the file when it has no row of
+  this type.
 
 ## Value
 

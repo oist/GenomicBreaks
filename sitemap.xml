@@ -3,6 +3,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/AGENTS.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/CODE_REVIEW.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/LICENSE-text.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/articles/FindingStructuralVariants.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/GenomicBreaks.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/MonkeyIndices.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/StructuralVariants.html</loc></url>
@@ -32,6 +33,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/bp_pair_analysis.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/breakpointGraphProperties.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/breakpoint_graph.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/breakpointsInInversions.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/bridgeRegions.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/chain_contigs.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/cleanGaps.html</loc></url>
@@ -44,19 +46,9 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/exampleSubstitutionMatrix.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/extendedPermutation.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/feature_coverage.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/filterDoubleInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/filterInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/filterTranslocations.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagAll.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagLongShort.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/findSVs.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/findWindows.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/flagPairs.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagTranslocations.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/flipInversions.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/flipStrandNames.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/forceSeqLengths.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/gapProportion.html</loc></url>
@@ -82,7 +74,6 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/is_interleaving.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/karyotype_index.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/keepLongestPair.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/leftInversionGaps.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/logDet_distance.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/longestMatchesInTarget.html</loc></url>
@@ -100,19 +91,15 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/range.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/readMAF.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/readTrainFile.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/removeInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/removeTranslocations.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/reverse.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/scaf_align_plot.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/scaffoldByFlipAndMerge.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/showInversions.html</loc></url>
-<url><loc>https://oist.github.io/GenomicBreaks/reference/showTranslocations.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/simulateRearrangements.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/slidingWindow.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/splitSeqLevel.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/strandNames.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/strand_randomisation_index.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/subsetByOverlaps.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/superhurdles_count.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/swap.html</loc></url>
@@ -121,5 +108,6 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/tau_index.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/wholeGenomeClassification.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/zipWithNext.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/zoomOn.html</loc></url>
 </urlset>
 

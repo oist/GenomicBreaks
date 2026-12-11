@@ -172,64 +172,37 @@ Functions to analyse colinearity and synteny.
 - [`dist2next()`](https://oist.github.io/GenomicBreaks/reference/dist2next.md)
   : Distances to next ranges
 
-- [`filterColinearRegions()`](https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.md)
-  : Filter colinear regions
-
-- [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-  : Flag colinear alignments
-
 - [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
   :
 
   Flag successive entries of a `GBreaks` object
 
-## Flags and filters
+## Structural variants
 
-Functions to flag patterns of alignments and filter them.
+Functions that find structural variants by matching patterns of
+alignments.
 
-- [`flagAll()`](https://oist.github.io/GenomicBreaks/reference/flagAll.md)
-  : Compute all flags
+- [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  [`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  : Find structural variants
 
-- [`flagColinearAlignments()`](https://oist.github.io/GenomicBreaks/reference/flagColinearAlignments.md)
-  : Flag colinear alignments
+- [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md)
+  : Find the windows between colinear flanks
 
-- [`flagDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/flagDoubleInversions.md)
-  : Flag double inversions
+- [`breakpointsInInversions()`](https://oist.github.io/GenomicBreaks/reference/breakpointsInInversions.md)
+  : Breakpoints that fall in inversions
 
-- [`flagInversions()`](https://oist.github.io/GenomicBreaks/reference/flagInversions.md)
-  : Flag inversions
+- [`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md)
+  : Patterns of structural variants
 
-- [`flagLongShort()`](https://oist.github.io/GenomicBreaks/reference/flagLongShort.md)
-  : Flag long and short arms
+- [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
+  : Zoom on a region of a pairwise alignment
 
 - [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
   :
 
   Flag successive entries of a `GBreaks` object
-
-- [`flagTranslocations()`](https://oist.github.io/GenomicBreaks/reference/flagTranslocations.md)
-  : Flag translocations
-
-- [`flagTwinInversions()`](https://oist.github.io/GenomicBreaks/reference/flagTwinInversions.md)
-  : Flag twin inversions
-
-- [`filterColinearRegions()`](https://oist.github.io/GenomicBreaks/reference/filterColinearRegions.md)
-  : Filter colinear regions
-
-- [`filterDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/filterDoubleInversions.md)
-  : Extract central blocks in double inversions
-
-- [`filterInversions()`](https://oist.github.io/GenomicBreaks/reference/filterInversions.md)
-  : Extract central blocks in inversions
-
-- [`filterTranslocations()`](https://oist.github.io/GenomicBreaks/reference/filterTranslocations.md)
-  : Extract moved blocks in translocations
-
-- [`showInversions()`](https://oist.github.io/GenomicBreaks/reference/showInversions.md)
-  : Show inversions and their flanking blocks.
-
-- [`showTranslocations()`](https://oist.github.io/GenomicBreaks/reference/showTranslocations.md)
-  : Show translocations and their flanking blocks.
 
 ## Bioconductor API functions
 
@@ -268,8 +241,6 @@ Functions that take `GBreaks` objects and return them modified.
   : Bridge regions
 - [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
   : Coalesce Pairwise Alignments
-- [`flipInversions()`](https://oist.github.io/GenomicBreaks/reference/flipInversions.md)
-  : Flip strand of inversions
 - [`forceSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/forceSeqLengths.md)
   : Set sequence lengths if there were none
 - [`guessSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/guessSeqLengths.md)
@@ -281,18 +252,14 @@ Functions that take `GBreaks` objects and return them modified.
 - [`mergeSeqLevels()`](https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.md)
   [`mergeSeqLevels_to_DF()`](https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.md)
   : Merge seqlevels in a larger one
-- [`removeDoubleInversions()`](https://oist.github.io/GenomicBreaks/reference/removeDoubleInversions.md)
-  : Remove double inversions
-- [`removeInversions()`](https://oist.github.io/GenomicBreaks/reference/removeInversions.md)
-  : Remove inversions
-- [`removeTranslocations()`](https://oist.github.io/GenomicBreaks/reference/removeTranslocations.md)
-  : Remove translocations
 - [`reverse()`](https://oist.github.io/GenomicBreaks/reference/reverse.md)
   : Reverse genomic ranges
 - [`splitSeqLevel()`](https://oist.github.io/GenomicBreaks/reference/splitSeqLevel.md)
   : Split a seqlevel in two pieces
 - [`swap()`](https://oist.github.io/GenomicBreaks/reference/swap.md) :
   Swap target and query genomes
+- [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
+  : Zoom on a region of a pairwise alignment
 
 ## Reducing functions
 
@@ -422,9 +389,6 @@ Functions that compute properties of breakpoint graphs.
   :
 
   Test if a `GBreaks` object is sorted
-
-- [`leftInversionGaps()`](https://oist.github.io/GenomicBreaks/reference/leftInversionGaps.md)
-  : Isolate the left-side gaps in inversions
 
 - [`makeInversion.chr()`](https://oist.github.io/GenomicBreaks/reference/makeInversion.chr.md)
   : Make an inversion

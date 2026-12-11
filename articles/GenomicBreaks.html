@@ -39,7 +39,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
+<li><a class="dropdown-item" href="../articles/FindingStructuralVariants.html">Finding structural variants</a></li>
+    <li><a class="dropdown-item" href="../articles/MonkeyIndices.html">Monkey indices</a></li>
     <li><a class="dropdown-item" href="../articles/StructuralVariants.html">Structural Variants</a></li>
   </ul>
 </li>
@@ -69,7 +70,7 @@ West</h4>
                         <h4 data-toc-skip class="author">Charles
 Plessy</h4>
             
-            <h4 data-toc-skip class="date">13 November, 2026</h4>
+            <h4 data-toc-skip class="date">11 December, 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/oist/GenomicBreaks/blob/main/vignettes/GenomicBreaks.Rmd" class="external-link"><code>vignettes/GenomicBreaks.Rmd</code></a></small>
       <div class="d-none name"><code>GenomicBreaks.Rmd</code></div>
@@ -324,12 +325,15 @@ in the second argument. Here is a toy example:</p>
 </h3>
 <p>If the positions of the centromeres are known, an annotation file can
 be crafted to indicate the coordinates of the short and long arms, and
-the function <code><a href="../reference/flagLongShort.html">flagLongShort()</a></code> can be used to transfer this
-annotation to the <code>GBreaks</code> object.</p>
+<code><a href="https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html" class="external-link">findOverlaps()</a></code> can transfer this annotation to the
+<code>GBreaks</code> object. With <code>select = "first"</code>, an
+alignment that overlaps both arms takes the first one.</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">annot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/GenomicRanges/man/GRanges-class.html" class="external-link">GRanges</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"chrI:1-151465"</span>, <span class="st">"chrI:151582-230218"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">annot</span><span class="op">$</span><span class="va">Type</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"short"</span>, <span class="st">"long"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/flagLongShort.html">flagLongShort</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">annot</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">arms</span> <span class="op">&lt;-</span> <span class="va">gb</span></span>
+<span><span class="va">arms</span><span class="op">$</span><span class="va">Arm</span> <span class="op">&lt;-</span> <span class="va">annot</span><span class="op">$</span><span class="va">Type</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html" class="external-link">findOverlaps</a></span><span class="op">(</span><span class="va">arms</span>, <span class="va">annot</span>, select <span class="op">=</span> <span class="st">"first"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">arms</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 505 ranges and 3 metadata columns:</span></span>
 <span><span class="co">##         seqnames      ranges strand |     score                   query</span></span>
 <span><span class="co">##            &lt;Rle&gt;   &lt;IRanges&gt;  &lt;Rle&gt; | &lt;numeric&gt;               &lt;GRanges&gt;</span></span>
@@ -344,19 +348,19 @@ annotation to the <code>GBreaks</code> object.</p>
 <span><span class="co">##   [503]     chrM 69178-76168      + |     14528  NC_018044.1:9650-16261</span></span>
 <span><span class="co">##   [504]     chrM 77356-80022      + |      8066 NC_018044.1:53206-55865</span></span>
 <span><span class="co">##   [505]     chrM 80919-85779      + |      6712 NC_018044.1:57885-61592</span></span>
-<span><span class="co">##              Arm</span></span>
-<span><span class="co">##         &lt;factor&gt;</span></span>
-<span><span class="co">##     [1]    short</span></span>
-<span><span class="co">##     [2]    short</span></span>
-<span><span class="co">##     [3]    short</span></span>
-<span><span class="co">##     [4]    short</span></span>
-<span><span class="co">##     [5]    short</span></span>
-<span><span class="co">##     ...      ...</span></span>
-<span><span class="co">##   [501]       NA</span></span>
-<span><span class="co">##   [502]       NA</span></span>
-<span><span class="co">##   [503]       NA</span></span>
-<span><span class="co">##   [504]       NA</span></span>
-<span><span class="co">##   [505]       NA</span></span>
+<span><span class="co">##                 Arm</span></span>
+<span><span class="co">##         &lt;character&gt;</span></span>
+<span><span class="co">##     [1]       short</span></span>
+<span><span class="co">##     [2]       short</span></span>
+<span><span class="co">##     [3]       short</span></span>
+<span><span class="co">##     [4]       short</span></span>
+<span><span class="co">##     [5]       short</span></span>
+<span><span class="co">##     ...         ...</span></span>
+<span><span class="co">##   [501]        &lt;NA&gt;</span></span>
+<span><span class="co">##   [502]        &lt;NA&gt;</span></span>
+<span><span class="co">##   [503]        &lt;NA&gt;</span></span>
+<span><span class="co">##   [504]        &lt;NA&gt;</span></span>
+<span><span class="co">##   [505]        &lt;NA&gt;</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
 </div>
@@ -566,22 +570,24 @@ packages are available and were indicated at load time.</p>
 <span><span class="co">## [505]   4861 <span style="color: #000000; background-color: #FFAFAF;">AAAA</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">AAAAA</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">AAA</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #AFFFFF;">G</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span>...<span style="color: #000000; background-color: #AFFFFF;">G</span><span style="color: #000000; background-color: #FFAFAF;">AAA</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #AFFFFF;">G</span><span style="color: #000000; background-color: #AFFFAF;">C</span><span style="color: #000000; background-color: #FFD7AF;">TT</span><span style="color: #000000; background-color: #FFAFAF;">AA</span><span style="color: #000000; background-color: #FFD7AF;">TT</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">AA</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">AA</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #AFFFAF;">CC</span><span style="color: #000000; background-color: #FFAFAF;">A</span><span style="color: #000000; background-color: #FFD7AF;">T</span><span style="color: #000000; background-color: #FFAFAF;">A</span></span></span></code></pre>
 </div>
 <div class="section level3">
-<h3 id="trivial-translocations">Trivial translocations<a class="anchor" aria-label="anchor" href="#trivial-translocations"></a>
+<h3 id="trivial-transpositions">Trivial transpositions<a class="anchor" aria-label="anchor" href="#trivial-transpositions"></a>
 </h3>
 <div class="section level4">
 <h4 id="definitions">Definitions<a class="anchor" aria-label="anchor" href="#definitions"></a>
 </h4>
 <p>Remember that we are working with one-to-one alignments. Therefore
 deletions, insertions and as a consequence copy number variations, are
-not in the aligned regions. Nevertheless, we can detect translocations
-from one chromosomal region to another. We define them by alignment
-pairs that interrupt the colinearity between two other pairs, and that
-are not inversions.</p>
+not in the aligned regions. Nevertheless, we can detect transpositions:
+changes of position of a region, on the same sequence or on another one,
+whatever their mechanism. We define them by alignment pairs that
+interrupt the colinearity between two other pairs, and that are not
+inversions.</p>
 </div>
 <div class="section level4">
 <h4 id="representation">Representation<a class="anchor" aria-label="anchor" href="#representation"></a>
 </h4>
-<p>The translocation below:</p>
+<p>The transposition below, to another sequence of the <em>query</em>
+genome:</p>
 <pre><code>┌──────────────┬──────────────┬──────────────┐
 │ chrA:101-200 │ chrA:201-300 │ chrA:301-400 │ (Target genome)
 └──────────────┴──────────────┴──────────────┘
@@ -605,55 +611,106 @@ are not inversions.</p>
 <p><img src="GenomicBreaks_files/figure-html/ideal_insertions-1.png" class="r-plt" alt="" width="700"></p>
 <p>See
 <code><a href="../articles/StructuralVariants.html">vignette("StructuralVariants", package = "GenomicBreaks")</a></code>
-for other examples of translocations.</p>
+for other examples of transpositions.</p>
 <p>Note also that <em>without an outgroup it is not possible to know in
 which genome the move happened</em>.</p>
 </div>
 <div class="section level4">
 <h4 id="detection">Detection<a class="anchor" aria-label="anchor" href="#detection"></a>
 </h4>
+<p><code><a href="../reference/findSVs.html">findSVs()</a></code> reports each moved range as a structural
+variant of type <code>Tra</code>. When two neighbouring ranges are
+exchanged, either of them can be seen as moved: the smaller one is
+reported, or both as one structural variant (<code>Tra B A</code>) when
+they have the same size.</p>
 <div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/flagTranslocations.html">flagTranslocations</a></span><span class="op">(</span><span class="va">exampleTranslocation</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## GBreaks object with 3 ranges and 3 metadata columns:</span></span>
-<span><span class="co">##       seqnames    ranges strand |        query   tra   trs</span></span>
-<span><span class="co">##          &lt;Rle&gt; &lt;IRanges&gt;  &lt;Rle&gt; |    &lt;GRanges&gt; &lt;Rle&gt; &lt;Rle&gt;</span></span>
-<span><span class="co">##   [1]     chrA   100-200      + | chrB:100-200  TRUE FALSE</span></span>
-<span><span class="co">##   [2]     chrA   201-300      + | chrC:201-300 FALSE FALSE</span></span>
-<span><span class="co">##   [3]     chrA   301-400      + | chrB:301-400 FALSE FALSE</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exampleTranslocation</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## GBreaks object with 1 range and 7 metadata columns:</span></span>
+<span><span class="co">##       seqnames    ranges strand |        query     score     type        name</span></span>
+<span><span class="co">##          &lt;Rle&gt; &lt;IRanges&gt;  &lt;Rle&gt; |    &lt;GRanges&gt; &lt;integer&gt; &lt;factor&gt; &lt;character&gt;</span></span>
+<span><span class="co">##   [1]     chrA   201-300      + | chrC:201-300       100      Tra       Tra A</span></span>
+<span><span class="co">##                         tbreaks       qbreaks     index</span></span>
+<span><span class="co">##                   &lt;GRangesList&gt; &lt;GRangesList&gt; &lt;IRanges&gt;</span></span>
+<span><span class="co">##   [1] chrA:201-200,chrA:301-300  chrB:201-300         2</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
 <div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/showTranslocations.html">showTranslocations</a></span><span class="op">(</span><span class="fu"><a href="../reference/flagTranslocations.html">flagTranslocations</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## GBreaks object with 43 ranges and 4 metadata columns:</span></span>
-<span><span class="co">##      seqnames        ranges strand |                     query     score   tra</span></span>
-<span><span class="co">##         &lt;Rle&gt;     &lt;IRanges&gt;  &lt;Rle&gt; |                 &lt;GRanges&gt; &lt;integer&gt; &lt;Rle&gt;</span></span>
-<span><span class="co">##    1     chrI   5860-184523      + |   NC_047487.1:8723-169504    178664  TRUE</span></span>
-<span><span class="co">##    2     chrI 184533-184781      + | NC_047487.1:176430-176696       249  TRUE</span></span>
-<span><span class="co">##    3     chrI 185343-187499      + | NC_047487.1:170368-174401      2157 FALSE</span></span>
-<span><span class="co">##    4     chrI 187502-189195      + | NC_047487.1:177293-179769      1694 FALSE</span></span>
-<span><span class="co">##    5     chrI 189813-204211      + | NC_047487.1:180061-198812     14399 FALSE</span></span>
-<span><span class="co">##   ..      ...           ...    ... .                       ...       ...   ...</span></span>
-<span><span class="co">##   80   chrXVI 689554-844332      + | NC_047502.1:666789-816912    154779 FALSE</span></span>
-<span><span class="co">##   81   chrXVI 856881-936088      + | NC_047502.1:817361-896238     79208 FALSE</span></span>
-<span><span class="co">##   85     chrM   12828-50712      + |   NC_018044.1:22453-53190     37885 FALSE</span></span>
-<span><span class="co">##   87     chrM   58008-76168      + |       NC_018044.1:1-16261     18161 FALSE</span></span>
-<span><span class="co">##   88     chrM   77356-85779      + |   NC_018044.1:53206-61592      8424 FALSE</span></span>
-<span><span class="co">##        trs</span></span>
-<span><span class="co">##      &lt;Rle&gt;</span></span>
-<span><span class="co">##    1  TRUE</span></span>
-<span><span class="co">##    2 FALSE</span></span>
-<span><span class="co">##    3  TRUE</span></span>
-<span><span class="co">##    4  TRUE</span></span>
-<span><span class="co">##    5 FALSE</span></span>
-<span><span class="co">##   ..   ...</span></span>
-<span><span class="co">##   80  TRUE</span></span>
-<span><span class="co">##   81 FALSE</span></span>
-<span><span class="co">##   85 FALSE</span></span>
-<span><span class="co">##   87  TRUE</span></span>
-<span><span class="co">##   88 FALSE</span></span>
+<code class="sourceCode R"><span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">sv</span><span class="op">$</span><span class="va">type</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## </span></span>
+<span><span class="co">## Inv Tra Unx </span></span>
+<span><span class="co">##   4  11   0</span></span></code></pre>
+<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sv</span><span class="op">[</span><span class="va">sv</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"Tra"</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## GBreaks object with 11 ranges and 7 metadata columns:</span></span>
+<span><span class="co">##        seqnames          ranges strand |                     query     score</span></span>
+<span><span class="co">##           &lt;Rle&gt;       &lt;IRanges&gt;  &lt;Rle&gt; |                 &lt;GRanges&gt; &lt;integer&gt;</span></span>
+<span><span class="co">##    [1]     chrI   184533-184781      + | NC_047487.1:176430-176696       249</span></span>
+<span><span class="co">##    [2]   chrIII   168783-168938      + | NC_047502.1:817100-817243       156</span></span>
+<span><span class="co">##    [3]   chrIII   291922-292099      + |   NC_047489.1:41186-41348       178</span></span>
+<span><span class="co">##    [4]    chrIV 1516217-1516645      + | NC_047502.1:898232-898635       429</span></span>
+<span><span class="co">##    [5]     chrV     63460-63638      + | NC_047489.1:317457-317639       179</span></span>
+<span><span class="co">##    [6]   chrVII   402974-403256      + | NC_047487.1:179771-180020       283</span></span>
+<span><span class="co">##    [7]    chrIX   174577-175111      + | NC_047495.1:318220-318793       535</span></span>
+<span><span class="co">##    [8]    chrIX   300905-301573      - | NC_047502.1:665227-665887       669</span></span>
+<span><span class="co">##    [9]   chrXIV   525174-525269      + | NC_047501.1:831810-831906        96</span></span>
+<span><span class="co">##   [10]   chrXIV   777507-778973      - |   NC_047491.1:15022-16471      1467</span></span>
+<span><span class="co">##   [11]    chrXV   969434-970268      - | NC_047501.1:953757-954546       835</span></span>
+<span><span class="co">##            type        name</span></span>
+<span><span class="co">##        &lt;factor&gt; &lt;character&gt;</span></span>
+<span><span class="co">##    [1]      Tra       Tra A</span></span>
+<span><span class="co">##    [2]      Tra       Tra A</span></span>
+<span><span class="co">##    [3]      Tra       Tra A</span></span>
+<span><span class="co">##    [4]      Tra       Tra A</span></span>
+<span><span class="co">##    [5]      Tra       Tra A</span></span>
+<span><span class="co">##    [6]      Tra       Tra A</span></span>
+<span><span class="co">##    [7]      Tra       Tra A</span></span>
+<span><span class="co">##    [8]      Tra       Tra a</span></span>
+<span><span class="co">##    [9]      Tra       Tra A</span></span>
+<span><span class="co">##   [10]      Tra       Tra a</span></span>
+<span><span class="co">##   [11]      Tra       Tra a</span></span>
+<span><span class="co">##                                                               tbreaks</span></span>
+<span><span class="co">##                                                         &lt;GRangesList&gt;</span></span>
+<span><span class="co">##    [1]       chrI:184524-184532,chrI:184782-185342,chrI:187500-187501</span></span>
+<span><span class="co">##    [2] chrIII:168385-168782,chrIII:168939-170003,chrXVI:844333-856880</span></span>
+<span><span class="co">##    [3]                      chrIII:291180-291921,chrIII:292100-292922</span></span>
+<span><span class="co">##    [4]                    chrIV:1513609-1516216,chrIV:1516646-1519643</span></span>
+<span><span class="co">##    [5]         chrIII:289689-290312,chrV:61974-63459,chrV:63639-64319</span></span>
+<span><span class="co">##    [6]   chrI:189196-189812,chrVII:401624-402973,chrVII:403257-405468</span></span>
+<span><span class="co">##    [7]    chrIX:174574-174576,chrIX:175112-175209,chrIX:324381-325896</span></span>
+<span><span class="co">##    [8]   chrIX:300838-300904,chrIX:301574-301573,chrXVI:687960-689553</span></span>
+<span><span class="co">##    [9]  chrXIV:519163-525173,chrXIV:525270-525411,chrXV:854278-855060</span></span>
+<span><span class="co">##   [10]     chrV:18434-18638,chrXIV:772692-777506,chrXIV:778974-778975</span></span>
+<span><span class="co">##   [11]    chrXV:968850-969433,chrXV:970269-976412,chrXV:980863-981029</span></span>
+<span><span class="co">##                                                                              qbreaks</span></span>
+<span><span class="co">##                                                                        &lt;GRangesList&gt;</span></span>
+<span><span class="co">##    [1] NC_047487.1:169505-170367,NC_047487.1:174402-176429,NC_047487.1:176697-177292</span></span>
+<span><span class="co">##    [2] NC_047489.1:195978-197503,NC_047502.1:816913-817099,NC_047502.1:817244-817360</span></span>
+<span><span class="co">##    [3]                                                     NC_047489.1:319065-320893</span></span>
+<span><span class="co">##    [4]                                                   NC_047490.1:1473088-1474592</span></span>
+<span><span class="co">##    [5]   NC_047489.1:317419-317456,NC_047489.1:317640-318193,NC_047491.1:59994-60408</span></span>
+<span><span class="co">##    [6]        NC_047487.1:179770,NC_047487.1:180021-180060,NC_047493.1:399427-406195</span></span>
+<span><span class="co">##    [7] NC_047495.1:168929-175338,NC_047495.1:317483-318219,NC_047495.1:318794-318860</span></span>
+<span><span class="co">##    [8] NC_047495.1:293831-294644,NC_047502.1:665216-665226,NC_047502.1:665888-666788</span></span>
+<span><span class="co">##    [9] NC_047500.1:522561-522647,NC_047501.1:831457-831809,NC_047501.1:831907-832988</span></span>
+<span><span class="co">##   [10]     NC_047491.1:10806-15021,NC_047491.1:16472-16625,NC_047500.1:762711-768250</span></span>
+<span><span class="co">##   [11] NC_047501.1:947264-948878,NC_047501.1:953467-953756,NC_047501.1:954547-954546</span></span>
+<span><span class="co">##            index</span></span>
+<span><span class="co">##        &lt;IRanges&gt;</span></span>
+<span><span class="co">##    [1]         2</span></span>
+<span><span class="co">##    [2]        13</span></span>
+<span><span class="co">##    [3]        16</span></span>
+<span><span class="co">##    [4]        21</span></span>
+<span><span class="co">##    [5]        28</span></span>
+<span><span class="co">##    [6]        37</span></span>
+<span><span class="co">##    [7]        46</span></span>
+<span><span class="co">##    [8]        48</span></span>
+<span><span class="co">##    [9]        62</span></span>
+<span><span class="co">##   [10]        64</span></span>
+<span><span class="co">##   [11]        73</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
-<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">coa</span>, chrT <span class="op">=</span> <span class="st">"chrI"</span>, xlim <span class="op">=</span> <span class="fu"><a href="../reference/gb2xlim.html">gb2xlim</a></span><span class="op">(</span><span class="va">coa</span><span class="op">[</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="GenomicBreaks_files/figure-html/detect_trivial_insertions-1.png" class="r-plt" alt="" width="700"></p>
 </div>
@@ -670,77 +727,36 @@ for definitions.</p>
 <p>More inversions are found after coalescing colinear blocks because of
 situations where <code>+ - +</code> was <code>+ - - +</code> before
 collapsing.</p>
-<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/flagInversions.html">flagInversions</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## GBreaks object with 88 ranges and 3 metadata columns:</span></span>
-<span><span class="co">##        seqnames        ranges strand |                     query     score</span></span>
-<span><span class="co">##           &lt;Rle&gt;     &lt;IRanges&gt;  &lt;Rle&gt; |                 &lt;GRanges&gt; &lt;integer&gt;</span></span>
-<span><span class="co">##    [1]     chrI   5860-184523      + |   NC_047487.1:8723-169504    178664</span></span>
-<span><span class="co">##    [2]     chrI 184533-184781      + | NC_047487.1:176430-176696       249</span></span>
-<span><span class="co">##    [3]     chrI 185343-187499      + | NC_047487.1:170368-174401      2157</span></span>
-<span><span class="co">##    [4]     chrI 187502-189195      + | NC_047487.1:177293-179769      1694</span></span>
-<span><span class="co">##    [5]     chrI 189813-204211      + | NC_047487.1:180061-198812     14399</span></span>
-<span><span class="co">##    ...      ...           ...    ... .                       ...       ...</span></span>
-<span><span class="co">##   [84]     chrM     6313-9737      - |   NC_018044.1:62854-65728      3425</span></span>
-<span><span class="co">##   [85]     chrM   12828-50712      + |   NC_018044.1:22453-53190     37885</span></span>
-<span><span class="co">##   [86]     chrM   56625-57960      + |   NC_018044.1:70280-71345      1336</span></span>
-<span><span class="co">##   [87]     chrM   58008-76168      + |       NC_018044.1:1-16261     18161</span></span>
-<span><span class="co">##   [88]     chrM   77356-85779      + |   NC_018044.1:53206-61592      8424</span></span>
-<span><span class="co">##          inv</span></span>
-<span><span class="co">##        &lt;Rle&gt;</span></span>
-<span><span class="co">##    [1] FALSE</span></span>
-<span><span class="co">##    [2] FALSE</span></span>
-<span><span class="co">##    [3] FALSE</span></span>
-<span><span class="co">##    [4] FALSE</span></span>
-<span><span class="co">##    [5] FALSE</span></span>
-<span><span class="co">##    ...   ...</span></span>
-<span><span class="co">##   [84] FALSE</span></span>
-<span><span class="co">##   [85] FALSE</span></span>
-<span><span class="co">##   [86] FALSE</span></span>
-<span><span class="co">##   [87] FALSE</span></span>
-<span><span class="co">##   [88] FALSE</span></span>
-<span><span class="co">##   -------</span></span>
-<span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
 <div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/showInversions.html">showInversions</a></span><span class="op">(</span><span class="fu"><a href="../reference/flagInversions.html">flagInversions</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## GBreaks object with 12 ranges and 3 metadata columns:</span></span>
-<span><span class="co">##      seqnames         ranges strand |                      query     score</span></span>
-<span><span class="co">##         &lt;Rle&gt;      &lt;IRanges&gt;  &lt;Rle&gt; |                  &lt;GRanges&gt; &lt;integer&gt;</span></span>
-<span><span class="co">##   10   chrIII   11513-149405      + |   NC_047489.1:41910-177147    137893</span></span>
-<span><span class="co">##   11   chrIII  149866-151360      - |  NC_047489.1:178201-178974      1495</span></span>
-<span><span class="co">##   12   chrIII  151968-168384      + |  NC_047489.1:179584-195977     16417</span></span>
-<span><span class="co">##   34   chrVII   10270-110708      + |   NC_047493.1:11332-110230    100439</span></span>
-<span><span class="co">##   35   chrVII  112352-121552      - |  NC_047493.1:111748-121071      9201</span></span>
-<span><span class="co">##   ..      ...            ...    ... .                        ...       ...</span></span>
-<span><span class="co">##   39   chrVII  823466-828795      - |  NC_047493.1:792155-797486      5330</span></span>
-<span><span class="co">##   40   chrVII 828909-1076119      + | NC_047493.1:799044-1046538    247211</span></span>
-<span><span class="co">##   52     chrX   19114-354004      + |   NC_047496.1:12159-351096    334891</span></span>
-<span><span class="co">##   53     chrX  355632-374591      - |  NC_047496.1:353062-371883     18960</span></span>
-<span><span class="co">##   54     chrX  374938-727499      + |  NC_047496.1:373079-722743    352562</span></span>
-<span><span class="co">##        inv</span></span>
-<span><span class="co">##      &lt;Rle&gt;</span></span>
-<span><span class="co">##   10  TRUE</span></span>
-<span><span class="co">##   11 FALSE</span></span>
-<span><span class="co">##   12 FALSE</span></span>
-<span><span class="co">##   34  TRUE</span></span>
-<span><span class="co">##   35 FALSE</span></span>
-<span><span class="co">##   ..   ...</span></span>
-<span><span class="co">##   39 FALSE</span></span>
-<span><span class="co">##   40 FALSE</span></span>
-<span><span class="co">##   52  TRUE</span></span>
-<span><span class="co">##   53 FALSE</span></span>
-<span><span class="co">##   54 FALSE</span></span>
+<code class="sourceCode R"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="va">sv</span><span class="op">[</span><span class="va">sv</span><span class="op">$</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/pkg/BiocGenerics/man/match.html" class="external-link">%in%</a></span> <span class="st">"Inv a"</span><span class="op">]</span>   <span class="co"># Inversions of one range between two flanks</span></span>
+<span><span class="va">inv</span></span></code></pre></div>
+<pre><code><span><span class="co">## GBreaks object with 4 ranges and 7 metadata columns:</span></span>
+<span><span class="co">##       seqnames        ranges strand |                     query     score</span></span>
+<span><span class="co">##          &lt;Rle&gt;     &lt;IRanges&gt;  &lt;Rle&gt; |                 &lt;GRanges&gt; &lt;integer&gt;</span></span>
+<span><span class="co">##   [1]   chrIII 149866-151360      - | NC_047489.1:178201-178974      1495</span></span>
+<span><span class="co">##   [2]   chrVII 112352-121552      - | NC_047493.1:111748-121071      9201</span></span>
+<span><span class="co">##   [3]   chrVII 823466-828795      - | NC_047493.1:792155-797486      5330</span></span>
+<span><span class="co">##   [4]     chrX 355632-374591      - | NC_047496.1:353062-371883     18960</span></span>
+<span><span class="co">##           type        name                                   tbreaks</span></span>
+<span><span class="co">##       &lt;factor&gt; &lt;character&gt;                             &lt;GRangesList&gt;</span></span>
+<span><span class="co">##   [1]      Inv       Inv a chrIII:149406-149865,chrIII:151361-151967</span></span>
+<span><span class="co">##   [2]      Inv       Inv a chrVII:110709-112351,chrVII:121553-122253</span></span>
+<span><span class="co">##   [3]      Inv       Inv a chrVII:811238-823465,chrVII:828796-828908</span></span>
+<span><span class="co">##   [4]      Inv       Inv a     chrX:354005-355631,chrX:374592-374937</span></span>
+<span><span class="co">##                                                   qbreaks     index</span></span>
+<span><span class="co">##                                             &lt;GRangesList&gt; &lt;IRanges&gt;</span></span>
+<span><span class="co">##   [1] NC_047489.1:177148-178200,NC_047489.1:178975-179583        11</span></span>
+<span><span class="co">##   [2] NC_047493.1:110231-111747,NC_047493.1:121072-121491        35</span></span>
+<span><span class="co">##   [3] NC_047493.1:791336-792154,NC_047493.1:797487-799043        39</span></span>
+<span><span class="co">##   [4] NC_047496.1:351097-353061,NC_047496.1:371884-373078        53</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
 <div class="sourceCode" id="cb77"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/showInversions.html">showInversions</a></span><span class="op">(</span><span class="fu"><a href="../reference/flagInversions.html">flagInversions</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/slice-methods.html" class="external-link">slice</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span>   <span class="op">|&gt;</span> <span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-1.png" class="r-plt" alt="" width="700"></p>
-<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/showInversions.html">showInversions</a></span><span class="op">(</span><span class="fu"><a href="../reference/flagInversions.html">flagInversions</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/slice-methods.html" class="external-link">slice</a></span><span class="op">(</span><span class="fl">4</span><span class="op">:</span><span class="fl">9</span><span class="op">)</span>   <span class="op">|&gt;</span> <span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-2.png" class="r-plt" alt="" width="700"></p>
-<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/showInversions.html">showInversions</a></span><span class="op">(</span><span class="fu"><a href="../reference/flagInversions.html">flagInversions</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/slice-methods.html" class="external-link">slice</a></span><span class="op">(</span><span class="fl">10</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-3.png" class="r-plt" alt="" width="700"></p>
+<code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">window</span> <span class="op">&lt;-</span> <span class="va">inv</span><span class="op">$</span><span class="va">index</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span>   <span class="co"># The inverted range and its flanks</span></span>
+<span>  <span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">coa</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">start</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span><span class="op">:</span><span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">end</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-1.png" class="r-plt" alt="" width="700"><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-2.png" class="r-plt" alt="" width="700"><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-3.png" class="r-plt" alt="" width="700"><img src="GenomicBreaks_files/figure-html/detect_trivial_invertions-4.png" class="r-plt" alt="" width="700"></p>
 </div>
 </div>
 </div>
@@ -753,7 +769,7 @@ properties.<a class="anchor" aria-label="anchor" href="#classification-of-the-ge
 <em>bridge</em> regions. The <em>bridge</em> regions are always flanked
 by <em>collinear alignments</em> and the <em>isolated alignments</em>
 are always flanked by <em>breakpoint regions</em>.</p>
-<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wgo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wholeGenomeClassification.html">wholeGenomeClassification</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">coa</span><span class="op">)</span></span>
 <span><span class="va">wgo</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRanges object with 981 ranges and 1 metadata column:</span></span>
@@ -772,7 +788,7 @@ are always flanked by <em>breakpoint regions</em>.</p>
 <span><span class="co">##   [981]     chrM 80919-85779      + | collinear alignment</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
-<div class="sourceCode" id="cb82"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">wgo</span><span class="op">$</span><span class="va">type</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## </span></span>
 <span><span class="co">##  isolated alignment collinear alignment   breakpoint region       bridge region </span></span>
