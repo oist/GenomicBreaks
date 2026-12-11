@@ -487,7 +487,8 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   `index` column whose positions match the starts of the structural
   variants), removes
   the rearranged ranges, and runs `coalesce_contigs(tol = tol)`.
-- `iterateSVs(gb, tol, maxIterations = 10, scales = 0)` coalesces `gb`
+- `iterateSVs(gb, tol, maxIterations = 10, scales = c(0, 250, 500, 1000,
+  2000, 4000, 8000))` (default scales since 2026-12-11) coalesces `gb`
   first, then alternates both; it warns when structural variants remain after
   `maxIterations`, drops
   `index`, adds `iteration` and `scale`, and keeps the remaining object in
@@ -925,6 +926,9 @@ without touching anything else.
 - The tests compare with the definition (coalesce, drop, iterate at scale 0)
   on simulated objects whose ranges are narrowed at random, because the
   simulated blocks all have the same width.
+- 2026-12-11: the default became the ladder above, marked experimental, and
+  a range alone on its sequence on both genomes is no longer dropped (see
+  "Default scales" below).
 
 ### Composite inversions resolved into simple inversions (2026-12-10)
 
@@ -1422,7 +1426,7 @@ answer was not one of the proposed options.
   only inversions contain.  Twin inversions give 0, overlapping ones 1 each,
   the inner of nested ones 2, an exchange of neighbours inside an inversion
   3 (the three junctions of its window).  With the template, on the LAST
-  alignment of OKI2018.I69 and OSKA2016v1.9 (iterateSVs, default scale):
+  alignment of OKI2018.I69 and OSKA2016v1.9 (iterateSVs, scale 0, then the default):
   942 inversions, 689 transpositions, 30 inversion breakpoints in other
   inversions (10 for the longest pair of sequences).
 - Test harness: the tests that read files of `inst/extdata` through
@@ -1469,9 +1473,63 @@ to this case.  The computations are not in the repository.
   region; the inversion needs its flanks adjacent on the _query_ genome.
   Relaxing the strand of the site would therefore not help; the scale 500
   drops it.
-- For the user to decide: a ladder as the default of `scales` (here and in
-  the _Count Features_ template), as the default scale missed the large
-  inversions in both real alignments tested.
+- The default scale (0) missed the large inversions in both real alignments
+  tested: the ladder (0, 250, 500, 1000, 2000, 4000, 8000) became the
+  default on the same day (see "Default scales" below).
+
+### Default scales (2026-12-11)
+
+The user, after the test above: "Regarding scales, having a default is
+good.  Let's mark it experimental."
+
+- `iterateSVs()` defaults to `scales = c(0, 250, 500, 1000, 2000, 4000,
+  8000)`, marked experimental in its help page (section _Scales_ and the
+  `scales` argument), in NEWS and in the vignette _Finding structural
+  variants_.  The _Count Features_ template calls `iterateSVs(coa)`, so it
+  uses the default; its text says so.
+- A range alone on its sequence on both genomes is no longer dropped (the
+  agent's decision, to confirm with the user): it keeps no ranges apart,
+  and was reported as an unexplained structural variant without breakpoint
+  regions.  Without this rule, the default would drop the whole remaining
+  alignment of the example objects, whose blocks are 90 bases wide (for
+  instance, `iterateSVs(exampleInversion)` would end with an `Unx` covering
+  it).
+- Examples in which ranges remain after the scale 0 (`hidden` and `ends` in
+  the vignette, the examples of `findSVs()`, `flagPairs()` and
+  `simulateRearrangements()`) pass `scales = 0` or small scales.  The
+  reference of the test that compares `iterateSVs()` with its definition
+  iterates with `scales = 0`.
+- Statistics of the template that change, scale 0 then default (computed
+  with `iterateSVs()` on the coalesced alignment, without rendering the
+  template):
+  - `OKI2018_I69_1.0__OSKA2016v1.9.gff.gz` of BreakpointsData (30,852
+    alignments): `Inv` 974 then 1,132, `Tra` 656 then 733, `Unx` 0 then
+    3,858; `inverted_width_target_Total` 632 kb then 967 kb;
+    `translocated_width_target_Total` 936 kb then 1.65 Mb;
+    `inversion_breakpoints_in_inversions_target` 32 then 58; 5 s then 23 s.
+    Longest pair: `Inv` 287 then 328, `Tra` 116 then 138, breakpoints in
+    inversions 4 then 12.  No inversion of 100 kb or more either way.
+  - The one-to-one haplotype alignment of the test above (10,416
+    alignments): `Inv` 59 then 79, `Tra` 1,637 then 1,798; inverted width
+    243 kb then 1.38 Mb; breakpoints in inversions 2 then 12; inversions of
+    100 kb or more 0 then 2.  On its longest pair (PAR and PAR_alt), the
+    821 kb inversion is found at the scale 0 too: the alignments that kept
+    its pieces apart came from the other sequences.
+
+### Deferred: one-to-one and overlapping `GBreaks` objects (2026-12-11)
+
+The user: "In a later work, we need to tidy this: o2o GBreaks object have a
+special role, GBreaks that have overlapping ranges are also needed, and we
+have to be careful to not mix or confuse them."
+
+- Where things stand: `load_genomic_breaks()` does not record which
+  reduction an alignment went through (`o2o`, `o2m`, `m2o`, `m2m`); the file
+  name is the only trace.  `findSVs()`, `iterateSVs()` and `findWindows()`
+  warn when ranges overlap.  `coalesce_contigs()` and what is built on it
+  (`wholeGenomeClassification()`, the indices, the _Count Features_
+  template) assume a one-to-one alignment without checking.  The work on
+  many-to-one alignments (branch `many_to_one`, `alignmentDepth()`) needs
+  objects whose ranges overlap.
 
 ### Known issues
 
