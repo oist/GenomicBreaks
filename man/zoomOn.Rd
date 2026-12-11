@@ -9,7 +9,7 @@ zoomOn(gb, region, expand = 1)
 \arguments{
 \item{gb}{A \code{\link{GBreaks}} object.}
 
-\item{region}{A \code{GBreaks} object of one range, such as one structural variant
+\item{region}{A \code{GBreaks} object, such as one or several structural variants
 found by \code{\link[=findSVs]{findSVs()}} or \code{\link[=iterateSVs]{iterateSVs()}}.}
 
 \item{expand}{Width added on each side of the region, as a multiple of its
@@ -27,9 +27,12 @@ given to the plot functions, to look at a structural variant in the object
 in which it was found, or in the alignments before they were coalesced.
 }
 \details{
-The region is given by one range of a \code{GBreaks} object: its
-\emph{target} range and its \emph{query} range, each extended on both sides by \code{expand}
-times its width.  On a plot of the \emph{query} coordinates against the \emph{target}
+The region is given by a \code{GBreaks} object: its \emph{target} range and
+its \emph{query} range, each extended on both sides by \code{expand} times its width.
+When \code{region} has several ranges, such as several structural variants, they
+are merged with \code{\link[=range,GBreaks-method]{range()}}: the region goes from the
+first to the last base that they cover on each genome.  They must be on one
+pair of sequences.  On a plot of the \emph{query} coordinates against the \emph{target}
 coordinates, the region is a rectangle, and \code{zoomOn()} crops the plot to it:
 an alignment is kept when part of it is in the region on both genomes, and
 only that part is kept.
@@ -65,6 +68,8 @@ zoomOn(exampleInversion, sv, expand = 0)
 sv <- iterateSVs(exampleNestedInversions)
 sv
 zoomOn(exampleNestedInversions, sv[2], expand = 0.1)
+# Several structural variants: the region spans them.
+zoomOn(exampleNestedInversions, sv, expand = 0.1)
 
 }
 \seealso{

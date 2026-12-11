@@ -6,9 +6,12 @@
 #' given to the plot functions, to look at a structural variant in the object
 #' in which it was found, or in the alignments before they were coalesced.
 #'
-#' @details The region is given by one range of a `GBreaks` object: its
-#' _target_ range and its _query_ range, each extended on both sides by `expand`
-#' times its width.  On a plot of the _query_ coordinates against the _target_
+#' @details The region is given by a `GBreaks` object: its _target_ range and
+#' its _query_ range, each extended on both sides by `expand` times its width.
+#' When `region` has several ranges, such as several structural variants, they
+#' are merged with [`range()`][range,GBreaks-method]: the region goes from the
+#' first to the last base that they cover on each genome.  They must be on one
+#' pair of sequences.  On a plot of the _query_ coordinates against the _target_
 #' coordinates, the region is a rectangle, and `zoomOn()` crops the plot to it:
 #' an alignment is kept when part of it is in the region on both genomes, and
 #' only that part is kept.
@@ -30,7 +33,7 @@
 #' on its genome.
 #'
 #' @param gb A [`GBreaks`] object.
-#' @param region A `GBreaks` object of one range, such as one structural variant
+#' @param region A `GBreaks` object, such as one or several structural variants
 #'        found by [`findSVs()`] or [`iterateSVs()`].
 #' @param expand Width added on each side of the region, as a multiple of its
 #'        width on each genome.
@@ -56,13 +59,22 @@
 #' sv <- iterateSVs(exampleNestedInversions)
 #' sv
 #' zoomOn(exampleNestedInversions, sv[2], expand = 0.1)
+#' # Several structural variants: the region spans them.
+#' zoomOn(exampleNestedInversions, sv, expand = 0.1)
 #'
 #' @importFrom S4Vectors decode
 #' @export
 
 zoomOn <- function(gb, region, expand = 1) {
-  if (length(region) != 1 || is.null(region$query))
-    stop("'region' must be a GBreaks object of one range.")
+  if (length(region) == 0 || is.null(region$query))
+    stop("'region' must be a GBreaks object of one range or more.")
+  if (length(region) > 1) {
+    # One range per pair of sequences: on one pair, the region spans them all.
+    region <- range(as(region, "GBreaks"))
+    if (length(region) > 1)
+      stop("The ranges of 'region' are on ", length(region), " pairs of sequences: ",
+           "zoom on each pair separately.")
+  }
   if (!is.numeric(expand) || length(expand) != 1 || is.na(expand) || expand < 0)
     stop("'expand' must be one non-negative number.")
   if (length(gb) == 0) return(gb)

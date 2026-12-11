@@ -128,7 +128,29 @@ test_that("empty objects, regions without alignment and wrong arguments", {
   expect_length(z, 0)
   # The moved range of a transposition has its flanks elsewhere on the query.
   expect_equal(as.character(zoomOn(exampleTranslocation, findSVs(exampleTranslocation))), "chrA:201-300:+")
-  expect_error(zoomOn(exampleInversion, exampleInversion), "one range")
-  expect_error(zoomOn(exampleInversion, granges(sv)), "one range")
+  expect_error(zoomOn(exampleInversion, sv[0]), "one range or more")
+  expect_error(zoomOn(exampleInversion, granges(sv)), "one range or more")
   expect_error(zoomOn(exampleInversion, sv, expand = -1), "non-negative")
+})
+
+
+test_that("a region of several ranges is merged into their range on each genome", {
+  sv <- iterateSVs(exampleNestedInversions)
+  z  <- zoomOn(exampleNestedInversions, sv, expand = 0.1)
+  expect_identical(z, zoomOn(exampleNestedInversions, range(sv), expand = 0.1))
+  # The outer inversion contains the inner one: it gives the same region.
+  expect_identical(z, zoomOn(exampleNestedInversions, sv[2], expand = 0.1))
+  # The alignments themselves as the region: all of them, uncut.
+  expect_identical(zoomOn(exampleInversion, exampleInversion, expand = 0),
+                   sort(exampleInversion, ignore.strand = TRUE))
+  # Two structural variants apart: the region spans the alignments between them.
+  gb <- permutationVectorToGBreaks(c(1, -2, 3, 4, 5, -6, 7))
+  sv <- findSVs(gb)
+  expect_identical(sv$name, c("Inv a", "Inv a"))
+  z <- zoomOn(gb, sv, expand = 0)
+  expect_identical(as.character(z), as.character(gb[2:6]))
+  # Ranges on several pairs of sequences can not be merged.
+  twoPairs <- GBreaks(target = GRanges(c("chrA:100-200", "chrA:300-400")),
+                      query  = GRanges(c("chrB:100-200", "chrC:300-400")))
+  expect_error(zoomOn(exampleInversion, twoPairs), "2 pairs of sequences")
 })

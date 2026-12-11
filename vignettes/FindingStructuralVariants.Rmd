@@ -478,7 +478,8 @@ which blocks were removed.  `zoomOn()` extracts the region of a structural
 variant from any object, for instance the original one, with some of its
 surroundings: `expand` is the width added on each side, as a multiple of the
 width of the structural variant.  The blocks that cross the borders of the
-region are cut there.  The widest structural variant is the one with the
+region are cut there.  Given several structural variants on one pair of
+sequences, `zoomOn()` shows the region that spans them.  The widest structural variant is the one with the
 highest `score`:
 
 ```{r zoom}

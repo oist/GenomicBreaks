@@ -44,7 +44,8 @@
    both genomes, such as a structural variant and its surroundings, and cuts
    the alignments at the borders of the region, so that the plot functions
    show the structural variant in the alignments in which it was found, or in
-   the original ones.
+   the original ones.  Several structural variants on one pair of sequences
+   are merged into one region with `range()`.
  * New `findWindows()` function (experimental), for a bottom-up look at the
    patterns of an object: it reports every window of consecutive ranges that
    starts and ends with colinear flanks, has no colinear neighbours and
