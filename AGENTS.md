@@ -447,7 +447,9 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
 
 - `findSVs(gb, tol)` binds two internal tables of structural variants,
   `DataFrame`s with one row each (`svTable()`): positions of the rearranged ranges (`first`, `last`),
-  strand of the flanks, type, name, and the ranges on each side of each
+  strand (of the flanks until 2026-12-11, of the rearranged ranges since:
+  see "Strand of the structural variants" below), type, name, and the
+  ranges on each side of each
   junction on each genome (`IntegerList` columns `tfrom`, `tto`, `qfrom`,
   `qto`).  `windowSVs()` looks the names of `windowPatterns()`
   (widths 3 to 7, one pass) up in `patternReadings()`, the 60 readings of
@@ -457,7 +459,8 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   `X` of each site.
 - Output: a `GBreaks` object with one range per structural variant, covering its
   rearranged ranges on each genome (`range()` of `extractList()`), on the
-  strand of the flanks.  Columns: `score` (the width on the _target_ genome,
+  strand of the flanks (on the strand of the rearranged ranges since
+  2026-12-11).  Columns: `score` (the width on the _target_ genome,
   as in `coalesce_contigs()`; asked by the user on 2026-12-10, to sort the
   results), `type` (factor `Inv`, `Tra`, `Twi`, `Dbl`,
   `Tpl`; since the resolution of composite inversions, below, `Inv` and
@@ -479,7 +482,8 @@ Implementation (`R/findSVs.R`; tests in `tests/testthat/test-findSVs.R`):
   and of its site on opposite strands (another rearrangement inverted one
   of the two contexts, or the places are on sequences aligned in opposite
   orientations): the orientation of the move is undetermined, so the
-  structural variant is on the `*` strand; it is named `Tra Aa` (it was `NA`
+  structural variant was on the `*` strand (on the strand of its moved
+  range since 2026-12-11); it is named `Tra Aa` (it was `NA`
   until 2026-12-10, see "Name of the transpositions between opposite
   strands" below).  Taking one of the two
   contexts made the results depend on which genome is the _target_.
@@ -803,7 +807,8 @@ class and for its explanation in the documentation.
 - The class: transpositions seen at both places, with stranded flanks, on
   opposite strands at the payload region and at the site.  Read with the
   flanks of one place, the moved range is `A`; with those of the other, `a`.
-  Name: `Tra Aa`, on the `*` strand as before.  A name with the two readings
+  Name: `Tra Aa`, on the `*` strand as before (on the strand of the moved
+  range since 2026-12-11).  A name with the two readings
   in a fixed order (payload region, then site) would change when the genomes
   are swapped.
 - `NA` remains only when the moved range or its flanks are on the `*`
@@ -1530,6 +1535,30 @@ have to be careful to not mix or confuse them."
   template) assume a one-to-one alignment without checking.  The work on
   many-to-one alignments (branch `many_to_one`, `alignmentDepth()`) needs
   objects whose ranges overlap.
+
+### Strand of the structural variants (2026-12-11)
+
+The user plotted the structural variants of the one-to-one haplotype
+alignment (`iterateSVs(gb) |> zoomOn(ROI1) |> makeOxfordPlots()`): the
+821 kb inversion, on the `+` strand of its flanks, was drawn rising like a
+colinear block.  The user: "I think that the way the strand is presented is
+confusing."  Asked, the user chose:
+
+- `findSVs()` and `iterateSVs()`: a structural variant is on the strand of
+  its rearranged ranges, as any range of a `GBreaks` object.  An inversion
+  is on the strand opposite to its flanks (`windowSVs()` flips the strand of
+  the reading); a transposition is on the strand of its moved range
+  (`transpositionSVs()`; `Tra Aa`, which was on `*`, too; the two ranges of
+  `Tra B A` have the same strand); an unexplained structural variant stays
+  on the strand of the dropped range.  Names are still read in the direction
+  of the flanks.  The strand of the flanks is not kept in a column: it is
+  the other one for `Inv` and `Tra a`, the same for `Tra A` and `Tra B A`,
+  and undetermined for `Tra Aa`.
+- `findWindows()`: windows stay on the strand of their flanks, as their
+  central ranges can have both orientations; its help page says so.
+- `makeOxfordPlots()` draws the `*` strand like the minus strand
+  (`ifelse(strand == "+", ...)`): unstranded transpositions are drawn
+  falling.  Not changed.
 
 ### Known issues
 
