@@ -43,7 +43,7 @@ orderQuerySeqLevels <- function(gb) {
   stopifnot (length(seqlevels(gb)) == 1) # Not ready for full objects
   seqlevels(gb$query) <- seqlevelsInUse(gb$query)
   gb$weight <- width(gb)
-  gb$midpoint <- round(start(gb), end(gb))
+  gb$midpoint <- (as.numeric(start(gb)) + end(gb)) / 2
   grl <- split(gb, seqnames(gb$query))
   lapply(grl, \(gr) weighted.mean(gr$midpoint, gr$weight)) |> unlist() |> order()
 }
@@ -55,7 +55,7 @@ orderQuerySeqLevels_DF_GR <- function(DF, gr) {
   stopifnot (length(unique(DF$seqnames)) == 1) # Not ready for full objects
   seqlevels(gr) <- seqlevelsInUse(gr)
   DF$weight <- DF$end - DF$start + 1
-  DF$midpoint <- round(DF$start, DF$end)
+  DF$midpoint <- (as.numeric(DF$start) + DF$end) / 2
   DFL <- split(DF, seqnames(gr))
   lapply(DFL, \(DF) weighted.mean(DF$midpoint, DF$weight)) |> unlist() |> order()
 }

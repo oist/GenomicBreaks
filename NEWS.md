@@ -182,6 +182,8 @@
    than `step`, including empty ones (#69).  Its `GBreaks` method sets its two
    columns in one assignment (3.7 s to 1.2 s on 2.26 million ranges), and no
    longer removes a `dist` column from the _query_ ranges.
+ * Fix `orderQuerySeqLevels()` and `orderQuerySeqLevels_DF_GR()`, which used
+   the start of the _target_ ranges instead of their midpoint.
 
 # GenomicBreaks 0.25.0
 
