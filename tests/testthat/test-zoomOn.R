@@ -154,3 +154,18 @@ test_that("a region of several ranges is merged into their range on each genome"
                       query  = GRanges(c("chrB:100-200", "chrC:300-400")))
   expect_error(zoomOn(exampleInversion, twoPairs), "2 pairs of sequences")
 })
+
+test_that("a region on a sequence that the object does not have gives a warning", {
+  # Sequences of the query genome can have other names than those of the
+  # target genome: a region that uses the target names selects nothing.
+  sameNames <- GBreaks(target = GRanges("chrA:100-300"), query = GRanges("chrA:100-300"))
+  expect_warning(z <- zoomOn(exampleInversion, sameNames),
+                 "query sequence of 'region' \\(chrA\\) is not a sequence of the query genome")
+  expect_length(z, 0)
+  otherTarget <- GBreaks(target = GRanges("chrZ:100-300"), query = GRanges("chrB:100-300"))
+  expect_warning(zoomOn(exampleInversion, otherTarget),
+                 "target sequence of 'region' \\(chrZ\\) is not a sequence of the target genome")
+  # A region on known sequences without alignment gives no warning.
+  elsewhere <- GBreaks(target = GRanges("chrA:1000-1100"), query = GRanges("chrB:1000-1100"))
+  expect_no_warning(zoomOn(exampleInversion, elsewhere))
+})

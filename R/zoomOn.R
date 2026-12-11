@@ -11,7 +11,10 @@
 #' When `region` has several ranges, such as several structural variants, they
 #' are merged with [`range()`][range,GBreaks-method]: the region goes from the
 #' first to the last base that they cover on each genome.  They must be on one
-#' pair of sequences.  On a plot of the _query_ coordinates against the _target_
+#' pair of sequences.  The sequence names of the region must be those of `gb`
+#' on each genome, which can differ between the two genomes: `zoomOn()` warns
+#' when one of them is not a sequence of `gb`, as nothing can then be in the
+#' region.  On a plot of the _query_ coordinates against the _target_
 #' coordinates, the region is a rectangle, and `zoomOn()` crops the plot to it:
 #' an alignment is kept when part of it is in the region on both genomes, and
 #' only that part is kept.
@@ -85,6 +88,14 @@ zoomOn <- function(gb, region, expand = 1) {
   }
   tw <- window(granges(region))
   qw <- window(region$query)
+  # A region on a sequence that the object does not have selects nothing,
+  # for instance when the sequences of the two genomes have different names.
+  if (! tw$seq %in% seqlevels(gb))
+    warning("The target sequence of 'region' (", tw$seq, ") is not a sequence of ",
+            "the target genome of 'gb'.", call. = FALSE)
+  if (! qw$seq %in% seqlevels(gb$query))
+    warning("The query sequence of 'region' (", qw$seq, ") is not a sequence of ",
+            "the query genome of 'gb'.", call. = FALSE)
   # The alignments that overlap the region on both genomes
   keep <- as.vector(seqnames(gb) == tw$seq & start(gb) <= tw$end & end(gb) >= tw$start &
                     seqnames(gb$query) == qw$seq &

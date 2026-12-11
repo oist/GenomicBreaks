@@ -32,7 +32,10 @@ its \emph{query} range, each extended on both sides by \code{expand} times its w
 When \code{region} has several ranges, such as several structural variants, they
 are merged with \code{\link[=range,GBreaks-method]{range()}}: the region goes from the
 first to the last base that they cover on each genome.  They must be on one
-pair of sequences.  On a plot of the \emph{query} coordinates against the \emph{target}
+pair of sequences.  The sequence names of the region must be those of \code{gb}
+on each genome, which can differ between the two genomes: \code{zoomOn()} warns
+when one of them is not a sequence of \code{gb}, as nothing can then be in the
+region.  On a plot of the \emph{query} coordinates against the \emph{target}
 coordinates, the region is a rectangle, and \code{zoomOn()} crops the plot to it:
 an alignment is kept when part of it is in the region on both genomes, and
 only that part is kept.

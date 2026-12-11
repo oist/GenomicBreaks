@@ -45,7 +45,8 @@
    the alignments at the borders of the region, so that the plot functions
    show the structural variant in the alignments in which it was found, or in
    the original ones.  Several structural variants on one pair of sequences
-   are merged into one region with `range()`.
+   are merged into one region with `range()`.  It warns when a sequence of
+   the region is not a sequence of the object on the same genome.
  * New `findWindows()` function (experimental), for a bottom-up look at the
    patterns of an object: it reports every window of consecutive ranges that
    starts and ends with colinear flanks, has no colinear neighbours and
