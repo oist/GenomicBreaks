@@ -544,6 +544,8 @@ removed: `flagInversions()`, `flagDoubleInversions()`,
   (`inst/rmarkdown/templates/countFeatures`) uses `findSVs()`: its
   `inverted_width_target` and `translocated_width_target` statistics were the
   widths of the left flanks, and are now those of the rearranged ranges.
+- (Updated 2026-12-11: the template now calls `iterateSVs()`, see
+  _Decisions on the remaining questions_.)
 - `plessy_nf_GenomicBreaks` calls `flagAll()`, but pins the 0.24.0
   container: when it upgrades, it should replace `flagAll()` and
   `coa$flag == "Inv"` by `findSVs()` and `sv$type == "Inv"`, as in the
@@ -1360,6 +1362,68 @@ keeping `tbreaks` and `qbreaks`, when an application needs it.  Names
 considered: _rearranged region_ (parallel to _bridge region_) and _pattern
 region_.
 
+### Decisions on the remaining questions (2026-12-11)
+
+Asked before finishing the branch; the user's words are quoted where the
+answer was not one of the proposed options.
+
+- New patterns for the windows that `findSVs()` leaves unexplained (runs of
+  3 or more neighbouring inversions, `X C B A Y`): none on this branch.
+- Exchanged neighbours of which the larger one is inverted (`X B a Y`):
+  keep the rule on exchanged ranges; they stay unexplained (395 windows after
+  `iterateSVs()` in the 44 alignments of `BreakpointsData`).
+- Twin inversions: "make it more conditional".  The help pages and the
+  vignette say that the two inversions may share a breakpoint: their
+  junction holds one breakpoint of both, or two close breakpoints.  The width
+  of the shared region is shown in the vignette (section _Breakpoint
+  regions_: the regions that two inversions of twins both list); no column
+  and no filter.
+- `load_genomic_breaks()` warns when a GFF3 file has no row of the requested
+  type, and names the types of the file.
+- Translocations: the prose of the vignettes _StructuralVariants_ and
+  _GenomicBreaks_ says transposition.  The user asked to be prompted again
+  if "transposition" implies a mechanism too strongly; asked, no answer, so
+  the word was kept with a definition: `?findSVs` and the vignette say that
+  it names a change of position whatever its mechanism, and that two
+  insertions of one transposable element, one in each genome, can be seen
+  as one.
+- Citations of prior work in help pages: wait for a proper literature
+  search.  The vignette ends with an AI-driven bibliography, marked as a
+  seed for that search.
+- `inverted_width_target`: "we do not need to count Dbl, Tpl etc. anymore.
+  We have Inv, we have an iterative process, and we can count how many
+  inversion breakpoints fall in other inversions.  Dbl and Tpl become
+  implementation details of the pattern-match approach.  The package and the
+  Rmd skeleton template in the package and in the nf_GBreaks pipeline can be
+  simplified in what they report."  Done on this branch:
+  `breakpointsInInversions()` (`R/breakpointsInInversions.R`), the template
+  calls `iterateSVs()` and reports
+  `inversion_breakpoints_in_inversions_target`, and the vignette presents
+  the composite patterns as a means of finding inversions.  The `name`
+  column keeps the pattern in which each inversion was found.  Not done: the
+  pipeline `plessy_nf_GenomicBreaks`, whose `skeleton.Rmd` (v0.24.0.2, with
+  the container of 0.24.0) reports `double_inv_width_target` and
+  `twin_inv_width_target` from `flagAll()`; when it moves to this version,
+  these two can go.
+- Table of window patterns in the template, and a model of chance for
+  window counts: not answered; nothing on this branch.
+- `breakpointsInInversions()`: a breakpoint region lies within an inversion
+  when all its bases are between the first and the last base of the range
+  of the inversion; a region of width zero, when the two bases on its sides
+  are.  It is computed by `findOverlaps(type = "within")` on a probe that
+  covers these two bases.  A region within several inversions is counted
+  once; the breakpoints of all types of structural variants are counted, but
+  only inversions contain.  Twin inversions give 0, overlapping ones 1 each,
+  the inner of nested ones 2, an exchange of neighbours inside an inversion
+  3 (the three junctions of its window).  With the template, on the LAST
+  alignment of OKI2018.I69 and OSKA2016v1.9 (iterateSVs, default scale):
+  942 inversions, 689 transpositions, 30 inversion breakpoints in other
+  inversions (10 for the longest pair of sequences).
+- Test harness: the tests that read files of `inst/extdata` through
+  `system.file()` fail when the package is sourced instead of installed (the
+  error of `test-monkey_indices.R` in the earlier full runs of this
+  session); pointing `system.file()` at the working copy's `inst/` runs them.
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`
@@ -1374,8 +1438,10 @@ tested against a brute-force implementation of its definition on the stored
 simulations):
 
 - Transpositions are moves of one range, possibly inverted, on the same
-  sequence or not; the type `Tra` of `findSVs()` covers both, and the
-  vignettes still call them translocations in places.
+  sequence or not; the type `Tra` of `findSVs()` covers both.  The example
+  objects `exampleTranslocation*` and the statistic
+  `translocated_width_target` of the _Count Features_ template keep their
+  names (the prose of the vignettes was reworded on 2026-12-11).
 - A move of range `A` is seen in two places of the _target_ order, both
   found on the _target_ ranges, without `swap()`:
   - the **payload region** `U A V`: three consecutive _target_ ranges, with
