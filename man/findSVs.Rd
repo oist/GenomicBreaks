@@ -27,8 +27,8 @@ genomes, and the ranges that must be adjacent in a payload region
 or at a site (see the section \emph{Transpositions}).  \code{removeSVs()} and
 \code{iterateSVs()} also pass it to \code{\link[=coalesce_contigs]{coalesce_contigs()}}.}
 
-\item{sv}{The structural variants found in \code{gb} by \code{findSVs()}, or the
-windows found in \code{gb} by \code{\link[=findWindows]{findWindows()}}.}
+\item{sv}{The structural variants found in \code{gb} by \code{findSVs()} or
+\code{iterateSVs()}, or the windows found in \code{gb} by \code{\link[=findWindows]{findWindows()}}.}
 
 \item{maxIterations}{Maximal number of iterations at each scale.  A warning
 is issued when more structural variants remain to be found after the
@@ -60,7 +60,8 @@ The structural variants are ordered by the position of their first
 rearranged range.
 
 \code{removeSVs()} returns \code{gb} without the rearranged ranges of the structural
-variants, coalesced.
+variants, coalesced.  For the structural variants of \code{iterateSVs(gb)}, the
+result has the ranges of \code{metadata(sv)$remaining}.
 
 \code{iterateSVs()} returns the structural variants of all scales and
 iterations, in the order in which they were found, with the columns
@@ -121,7 +122,12 @@ variant is named \verb{Tra Aa} (see the section \emph{Transpositions}).
 
 \code{removeSVs()} removes the rearranged ranges of the structural variants found
 by \code{findSVs()}, and coalesces the ranges that become colinear, which can
-reveal larger structural variants.  \code{iterateSVs()} coalesces \code{gb}, then
+reveal larger structural variants.  It also takes the structural variants
+of \code{iterateSVs()}, which have no \code{index} column: it then removes the ranges
+of \code{gb} that lie within them on the \emph{target} genome, which are their
+rearranged ranges and those of the structural variants that they contain.
+This can for instance remove the unexplained structural variants (\code{Unx})
+from an alignment before plotting it.  \code{iterateSVs()} coalesces \code{gb}, then
 alternates \code{findSVs()} and \code{removeSVs()} until no structural variant is
 found.  The structural variants of a later iteration can contain those of
 earlier ones.
@@ -377,6 +383,8 @@ iterateSVs(gb, scales = 0)
 sv <- iterateSVs(gb, scales = c(0, 50))
 sv
 sv$tbreaks[sv$type == "Unx"]
+# The alignment without them, for instance to plot it
+removeSVs(gb, sv[sv$type == "Unx"])
 
 }
 \seealso{

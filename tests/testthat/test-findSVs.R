@@ -536,8 +536,8 @@ test_that("removing the structural variants coalesces their flanks", {
   # Without structural variants, the object is only coalesced.
   expect_equal(removeSVs(exampleColinear3, findSVs(exampleColinear3)),
                coalesce_contigs(exampleColinear3))
-  # The structural variants must come from findSVs() on the same object.
-  expect_error(removeSVs(exampleNestedInversions, iterateSVs(exampleNestedInversions)), "index")
+  # With an index, the structural variants must come from findSVs() on the
+  # same object.
   expect_error(removeSVs(exampleInversion, findSVs(exampleNestedInversions)), "does not match")
 })
 
@@ -605,6 +605,28 @@ test_that("scales reveal the structural variants hidden by ranges that match no 
   expect_length(iterateSVs(hiddenInversion, scales = c(0, 20)), 0)
   # When the first scale is above 0, ranges are dropped before the first iteration.
   expect_equal(iterateSVs(hiddenInversion, scales = 50)$name, c("Unx", "Unx", "Inv a"))
+})
+
+test_that("removeSVs() takes the structural variants of iterateSVs()", {
+  # They have no index: the ranges that lie within them on the target genome
+  # are removed, which leaves the ranges that remain after the iteration.
+  sameAsRemaining <- function(gb, ...) {
+    sv <- iterateSVs(gb, ...)
+    removed <- removeSVs(gb, sv)
+    remaining <- metadata(sv)$remaining
+    expect_identical(as.character(granges(removed)), as.character(granges(remaining)))
+    expect_identical(as.character(removed$query), as.character(remaining$query))
+  }
+  sameAsRemaining(exampleNestedInversions)
+  sameAsRemaining(exampleDoubleInversion1)
+  sameAsRemaining(hiddenInversion, scales = c(0, 50))
+  for (gb in loadSimulations(20)) sameAsRemaining(gb, scales = c(0, 50))
+  # Removing the unexplained structural variants only reveals the inversion
+  # that they kept apart.
+  sv <- iterateSVs(hiddenInversion, scales = c(0, 50))
+  gb <- removeSVs(hiddenInversion, sv[sv$type == "Unx"])
+  expect_length(gb, 3)
+  expect_identical(findSVs(gb)$name, "Inv a")
 })
 
 test_that("unexplained structural variants have the junctions of the dropped ranges", {

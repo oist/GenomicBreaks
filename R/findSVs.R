@@ -47,7 +47,12 @@
 #'
 #' `removeSVs()` removes the rearranged ranges of the structural variants found
 #' by `findSVs()`, and coalesces the ranges that become colinear, which can
-#' reveal larger structural variants.  `iterateSVs()` coalesces `gb`, then
+#' reveal larger structural variants.  It also takes the structural variants
+#' of `iterateSVs()`, which have no `index` column: it then removes the ranges
+#' of `gb` that lie within them on the _target_ genome, which are their
+#' rearranged ranges and those of the structural variants that they contain.
+#' This can for instance remove the unexplained structural variants (`Unx`)
+#' from an alignment before plotting it.  `iterateSVs()` coalesces `gb`, then
 #' alternates `findSVs()` and `removeSVs()` until no structural variant is
 #' found.  The structural variants of a later iteration can contain those of
 #' earlier ones.
@@ -247,8 +252,8 @@
 #'        genomes, and the ranges that must be adjacent in a payload region
 #'        or at a site (see the section _Transpositions_).  `removeSVs()` and
 #'        `iterateSVs()` also pass it to [`coalesce_contigs()`].
-#' @param sv The structural variants found in `gb` by `findSVs()`, or the
-#'        windows found in `gb` by [`findWindows()`].
+#' @param sv The structural variants found in `gb` by `findSVs()` or
+#'        `iterateSVs()`, or the windows found in `gb` by [`findWindows()`].
 #' @param maxIterations Maximal number of iterations at each scale.  A warning
 #'        is issued when more structural variants remain to be found after the
 #'        last one.
@@ -276,7 +281,8 @@
 #' rearranged range.
 #'
 #' `removeSVs()` returns `gb` without the rearranged ranges of the structural
-#' variants, coalesced.
+#' variants, coalesced.  For the structural variants of `iterateSVs(gb)`, the
+#' result has the ranges of `metadata(sv)$remaining`.
 #'
 #' `iterateSVs()` returns the structural variants of all scales and
 #' iterations, in the order in which they were found, with the columns
@@ -338,6 +344,8 @@
 #' sv <- iterateSVs(gb, scales = c(0, 50))
 #' sv
 #' sv$tbreaks[sv$type == "Unx"]
+#' # The alignment without them, for instance to plot it
+#' removeSVs(gb, sv[sv$type == "Unx"])
 #'
 #' @importFrom S4Vectors decode findMatches metadata metadata<- queryHits
 #' @importFrom S4Vectors splitAsList subjectHits
@@ -405,8 +413,13 @@ svRanges <- function(gb, svs) {
 #' @export
 
 removeSVs <- function(gb, sv, tol = Inf) {
-  if (is.null(sv$index))
-    stop("'sv' has no 'index' column: give the result of findSVs(gb).")
+  if (is.null(sv$index)) {
+    # Structural variants of iterateSVs(): the ranges of gb that lie within
+    # them on the target genome are their rearranged ranges, and those of the
+    # structural variants that they contain.
+    within <- overlapsAny(granges(gb), granges(sv), type = "within", ignore.strand = TRUE)
+    return(coalesce_contigs(gb[!within], tol = tol))
+  }
   rearranged <- unlist(as(sv$index, "IntegerList"), use.names = FALSE)
   # A structural variant spans rearranged ranges, or all of them.
   if (length(rearranged) &&

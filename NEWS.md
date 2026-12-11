@@ -26,7 +26,10 @@
    moved range seen at two places whose flanks are on opposite strands is
    named `Tra Aa`: it has the orientation of its flanks at one place only.
    `removeSVs()` removes the rearranged
-   ranges of the structural variants and coalesces the rest, and
+   ranges of the structural variants and coalesces the rest (given the
+   structural variants of `iterateSVs()`, it removes the ranges that lie
+   within them on the _target_ genome, for instance to plot an alignment
+   without its unexplained structural variants), and
    `iterateSVs()` repeats both steps until none is found, which reveals the
    structural variants that contain others.  The `score` of a structural
    variant is its width on the _target_ genome.  The new vignette _Finding
