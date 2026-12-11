@@ -4,13 +4,22 @@
 \alias{flagPairs}
 \title{Flag successive entries of a \code{GBreaks} object}
 \usage{
-flagPairs(gb)
+flagPairs(gb, tol = Inf, details = FALSE)
 }
 \arguments{
 \item{gb}{A \code{GBreaks()} object.}
+
+\item{tol}{Ranges separated by more than \code{tol} unaligned bases on either
+genome are not considered next to each other.}
+
+\item{details}{If \code{TRUE}, adds a \code{pairsPattern} column holding the
+name of the window of two ranges (for instance \verb{X Y}), or \code{NA} when
+the two ranges are not next to each other or when the class is
+undetermined.}
 }
 \value{
-Returns the \code{GBreaks} object with an extra \code{pairs} metadata column.
+Returns the \code{GBreaks} object with an extra \code{pairs} metadata column,
+and a \code{pairsPattern} column if \code{details} is \code{TRUE}.
 This \code{pairs} column is a factor of all flags, so that \code{table(gb$pairs)}
 always returns a vector of the same length, reporting \code{0} when necessary.
 This allows to easily aggregate results from multiple objects.
@@ -28,16 +37,37 @@ and \verb{-/+} orientations because it will be arbitrary unless the sequence
 features of both genomes are oriented, as in the case of comparing
 chromosomal assemblies of related species.
 
-Depending on whether the \emph{query} ranges precede or follow each other, or
-are not next to each other, and depending on the strand of the alignments,
-a flag is issued on the current entry.  \code{Col} signals colinearity with the
-next entry, \code{Inv} an inversion on either entry, \code{Flp} signals that the order
-of the entries is as if one hand jumped over the other one.  When the \emph{query}
-ranges are not next to each other, a \code{Scr} flag, for \emph{scrambled}, is issued.
-Lastly, \code{Bnd} (for \emph{boundary}) signals that there is no pair to analyse
-because the current entry is the last one for the current sequence level on
-the \emph{target} genome.
+The flag depends on the order of the two entries on the \emph{query} genome and
+on their strands, which the name of the window of two ranges that they form
+summarises: the ranges, called \code{X} and \code{Y} in \emph{target} order, are listed in
+\emph{query} order, in upper case on the plus strand and in lower case on the
+minus strand (see \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}} for this notation).
+\code{Col} (\verb{X Y} or \verb{y x}) signals colinearity with the next entry, \code{Inv}
+(\verb{X y}, \verb{x Y}, \verb{y X} or \verb{Y x}) a change of strand between two neighbours,
+as at one end of an inversion, and \code{Flp} (\verb{x y} or \verb{Y X}) that the order of
+the entries is as if one hand jumped over the other one.  When the \emph{query}
+ranges are not next to each other, a \code{Scr} flag, for \emph{scrambled}, is
+issued.  Lastly, \code{Bnd} (for \emph{boundary}) signals that there is no pair to
+analyse because the current entry is the last one for the current sequence
+level on the \emph{target} genome.  The strand of the \emph{query} ranges is ignored.
 }
+\section{Junctions that structural variants do not explain}{
+
+\code{\link[=findSVs]{findSVs()}} finds the ranges that match the pattern of a structural
+variant, and \code{\link[=iterateSVs]{iterateSVs()}} removes them until none is found.  The
+object that remains (\code{metadata(x)$remaining}) is coalesced, so that none
+of its pairs is colinear (with the same \code{tol}): each of them, apart from
+the boundaries, is a junction of the \emph{target} genome that no structural
+variant explains, and \code{flagPairs()} tells them apart.  An \code{Inv} pair is a
+change of
+strand between two ranges that are neighbours on both genomes, as at the
+breakpoint of an inversion whose other breakpoint is not seen, for instance
+because it is beyond the end of a sequence.  The ranges of a \code{Flp} pair
+are neighbours on both genomes in opposite orders, as in an exchange of two
+ranges that lacks the colinear flanks of a transposition.  The ranges of a
+\code{Scr} pair are not neighbours on the \emph{query} genome.
+}
+
 \section{Unstranded ranges (experimental)}{
 
 A pair that involves a range on the \code{*} strand is flagged \code{Col} when its
@@ -54,47 +84,32 @@ flagPairs(exampleTranslocation)
 # How the pair classes are defined:
 GenomicBreaks:::allPossiblePairClasses
 
+# The junctions that structural variants do not explain: an inversion at
+# the end of a sequence has one flank only, and matches no pattern.
+gb <- permutationVectorToGBreaks(c(1, 2, -3, 4, -5))
+# Scale 0: the ranges of this example are narrower than the default scales.
+sv <- iterateSVs(gb, scales = 0)
+sv
+flagPairs(metadata(sv)$remaining)
+table(flagPairs(metadata(sv)$remaining)$pairs)
+
 }
 \seealso{
-Other Flagging functions:
-\code{\link[=flagAll]{flagAll()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagLongShort]{flagLongShort()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}}
-
-Other Inversion functions:
-\code{\link[=filterDoubleInversions]{filterDoubleInversions()}},
-\code{\link[=filterInversions]{filterInversions()}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}},
-\code{\link[=flipInversions]{flipInversions()}},
-\code{\link[=leftInversionGaps]{leftInversionGaps()}},
-\code{\link[=removeDoubleInversions]{removeDoubleInversions()}},
-\code{\link[=removeInversions]{removeInversions()}},
-\code{\link[=showInversions]{showInversions()}}
-
 Other Colinearity functions:
 \code{\link[=GOC]{GOC()}},
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=chain_contigs]{chain_contigs()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=dist2next]{dist2next()}},
-\code{\link[=filterColinearRegions]{filterColinearRegions()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}}
+\code{\link[=dist2next]{dist2next()}}
 
 Other Structural variants:
 \code{\link{StructuralVariants}},
-\code{\link[=flagDoubleInversions]{flagDoubleInversions()}},
-\code{\link[=flagInversions]{flagInversions()}},
-\code{\link[=flagTranslocations]{flagTranslocations()}},
-\code{\link[=flagTwinInversions]{flagTwinInversions()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
+\code{\link[=findSVs]{findSVs()}},
+\code{\link[=findWindows]{findWindows()}},
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \concept{Colinearity functions}
-\concept{Flagging functions}
-\concept{Inversion functions}
 \concept{Structural variants}

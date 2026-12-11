@@ -47,8 +47,10 @@ GOC <- function(gb, vicinity = 4, debug = FALSE) {
   # Re-sort the object just to be sure
   gb <- sort(gb, ignore.strand = TRUE)
 
-  # Get relative positions of orthologues
-  gb <- flagColinearAlignments(gb, details = TRUE)
+  # Relative positions of the next orthologue on each genome (strand-aware on
+  # the target genome; the strand of the query ranges is ignored)
+  gb$tfoll <- precedeZW(gb) - seq_along(gb)
+  gb$qfoll <- precedeZW(gb$query, ignore.strand = TRUE) - seq_along(gb)
 
   # TRUE if neighbor orthologue within vicinity
   gb$GOCi <- abs(gb$qfoll) <= vicinity

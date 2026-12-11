@@ -149,14 +149,16 @@ gb |> subsetByOverlaps(GBreaks( target = GRanges("chrI:200000-240000")
 ## Arms
 
 If the positions of the centromeres are known, an annotation file can be
-crafted to indicate the coordinates of the short and long arms, and the
-function `flagLongShort()` can be used to transfer this annotation to the
-`GBreaks` object.
+crafted to indicate the coordinates of the short and long arms, and
+`findOverlaps()` can transfer this annotation to the `GBreaks` object.  With
+`select = "first"`, an alignment that overlaps both arms takes the first one.
 
 ```{r}
 annot <- GRanges(c("chrI:1-151465", "chrI:151582-230218"))
 annot$Type <- c("short", "long")
-flagLongShort(gb, annot)
+arms <- gb
+arms$Arm <- annot$Type[findOverlaps(arms, annot, select = "first")]
+arms
 ```
 
 ## Measures of distance
@@ -306,19 +308,20 @@ time.
 getSeq(gb)
 ```
 
-## Trivial translocations
+## Trivial transpositions
 
 ### Definitions
 
 Remember that we are working with one-to-one alignments.  Therefore deletions,
 insertions and as a consequence copy number variations, are not in the aligned
-regions.  Nevertheless, we can detect translocations from one chromosomal
-region to another.  We define them by alignment pairs that interrupt the
-colinearity between two other pairs, and that are not inversions.
+regions.  Nevertheless, we can detect transpositions: changes of position of a
+region, on the same sequence or on another one, whatever their mechanism.  We
+define them by alignment pairs that interrupt the colinearity between two other
+pairs, and that are not inversions.
 
 ### Representation
 
-The translocation below:
+The transposition below, to another sequence of the _query_ genome:
 
 ```
 ┌──────────────┬──────────────┬──────────────┐
@@ -338,16 +341,23 @@ plotApairOfChrs(exampleTranslocation)
 ```
 
 See `vignette("StructuralVariants", package = "GenomicBreaks")` for other
-examples of translocations.
+examples of transpositions.
 
 Note also that *without an outgroup it is not possible to know in which genome
 the move happened*.
 
 ### Detection
 
+`findSVs()` reports each moved range as a structural variant of type `Tra`.
+When two neighbouring ranges are exchanged, either of them can be seen as
+moved: the smaller one is reported, or both as one structural variant
+(`Tra B A`) when they have the same size.
+
 ```{r detect_trivial_insertions}
-flagTranslocations(exampleTranslocation)
-showTranslocations(flagTranslocations(coa))
+findSVs(exampleTranslocation)
+sv <- findSVs(coa)
+table(sv$type)
+sv[sv$type == "Tra"]
 plotApairOfChrs(coa, chrT = "chrI", xlim = gb2xlim(coa[2:4]))
 ```
 
@@ -361,11 +371,12 @@ More inversions are found after coalescing colinear blocks because of situations
 where `+ - +` was `+ - - +` before collapsing. 
 
 ```{r detect_trivial_invertions}
-flagInversions(coa)
-showInversions(flagInversions(coa))
-showInversions(flagInversions(coa)) |> slice(1:3)   |> plotApairOfChrs()
-showInversions(flagInversions(coa)) |> slice(4:9)   |> plotApairOfChrs()
-showInversions(flagInversions(coa)) |> slice(10:12) |> plotApairOfChrs()
+inv <- sv[sv$name %in% "Inv a"]   # Inversions of one range between two flanks
+inv
+for (i in seq_along(inv)) {
+  window <- inv$index[i] + 1   # The inverted range and its flanks
+  plotApairOfChrs(coa[start(window):end(window)])
+}
 ```
 
 # Classification of the genomic regions of a genome by alignment properties.

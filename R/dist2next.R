@@ -80,6 +80,9 @@ setMethod("dist2next", "GBreaks", dist2next_GBreaks)
 # avoid integer overflows) and doubled, which preserves their order.  Objects
 # without zero-width ranges are passed unchanged to precede() and follow().
 
+#' @importFrom GenomicRanges precede follow
+NULL
+
 zeroWidthAsPoints <- function(x) {
   zw <- width(x) == 0
   if (!any(zw)) return(x)

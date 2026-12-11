@@ -55,28 +55,30 @@ names do not matter.
 
 ### Technical details
 
-Remember that the `flagColinearAlignments()` function puts the flag on the first
-member of the pair, ordered by the sequence on the _target_ genome.
+`coalesce_contigs()` merges each run of colinear ranges into one range, so
+that the ranges that it returns show which ranges are colinear, and
+`bridgeRegions()` maps the unaligned regions between colinear ranges.
 
-```{r colinearRegions_flags}
-flagColinearAlignments(exampleColinear)
-flagColinearAlignments(reverse(exampleColinear))
+```{r colinearRegions_coalesce}
+coalesce_contigs(exampleColinear)
+coalesce_contigs(reverse(exampleColinear) |> sort(ignore.strand = TRUE))
+bridgeRegions(exampleColinear)
 
 # Note the tolerance window: the ranges are separated by 100 unaligned bases
-flagColinearAlignments(exampleColinear, tol = 100)
-flagColinearAlignments(exampleColinear, tol = 99)
+coalesce_contigs(exampleColinear, tol = 100)
+coalesce_contigs(exampleColinear, tol = 99)
 
 # Strandless mappings can also be colinear
 library("plyranges") |> suppressPackageStartupMessages()
-exampleColinear |> mutate(strand = "*") |> flagColinearAlignments()
-flagColinearAlignments(exampleNotColinear)
+exampleColinear |> mutate(strand = "*") |> coalesce_contigs()
+coalesce_contigs(exampleNotColinear)
 ```
 
-To make some sanity checks against the other flagging functions there is also
-an object containing three colinear mappings.
+To make some sanity checks against the functions that find structural
+variants, there is also an object containing three colinear mappings.
 
 ```{r colinearRegions_triple}
-flagColinearAlignments(exampleColinear3)
+coalesce_contigs(exampleColinear3)
 ```
 
 ### Limitation
@@ -90,29 +92,30 @@ alignment gap.
 ### Trivial inversions
 
 Trivial inversions are triplets of mapped regions that would be colinear if the
-strand of the second one were reversed.  Note that, like for colinear patterns,
-the flag is put on the first mapping of the triplet.
+strand of the second one were reversed.  `findSVs()` reports each of them as a
+structural variant of type `Inv`, on the inverted range.
 
 ```{r inversions}
-exampleInversion |> flagColinearAlignments() |> flagInversions()
+findSVs(exampleInversion)
 plotApairOfChrs(exampleInversion, main = "An inverted region flanked by colinear regions")
 plotApairOfChrs(reverse(exampleInversion), main = "An inverted region flanked by colinear regions (opposite strands)")
 
 # Removing the inversion restores colinearity
-exampleInversion[-2] |> flagColinearAlignments()
+exampleInversion[-2] |> coalesce_contigs()
 
 # Flipping the inversion restores colinearity
-exampleInversion |> mutate(strand = "+") |> flagColinearAlignments()
+exampleInversion |> mutate(strand = "+") |> coalesce_contigs()
 
 # Note the tolerance window
-flagInversions(exampleInversion, tol = 10)
+findSVs(exampleInversion, tol = 10)
 ```
 
 ### Double inversions
 
-Double inversions are the result of two overlapping trivial inversions, and are
-detected with a different approach, implemented in the `flagDoubleInversions()`
-function.
+Double inversions are the result of two overlapping trivial inversions.
+`findSVs()` reports the two inversions, each with its pair of breakpoints,
+and names them after the pattern in which it found them (`Dbl b c A` or
+`Dbl C a b`, see `?structuralVariantPatterns`).
 
 Here we construct a double inversion in 3 steps:
 
@@ -135,6 +138,7 @@ Same story but showing coalesced alignments.
 exampleColinear5 |> coalesce_contigs() |> plotApairOfChrs()
 exampleInversion5uncollapsed |> coalesce_contigs() |> plotApairOfChrs()
 exampleDoubleInversion1 |> coalesce_contigs() |> plotApairOfChrs()
+exampleDoubleInversion1 |> findSVs()
 ```
 
 Given the double inversion example above, but not its history, we can deduce
@@ -143,15 +147,17 @@ in which they took place.
 
 ### Nested inversions
 
-The `?flagInversions` algorithm only detects the simplest cases.  In order to
-detect nested inversions, the inner ones have to be removed.
+`findSVs()` only detects the simplest cases.  In order to detect nested
+inversions, the inner ones have to be removed, which `removeSVs()` does, and
+`iterateSVs()` repeats.
 
 ```{r nestedInversions}
 exampleNestedInversions |> plotApairOfChrs()
-exampleNestedInversions |> flagInversions()
-(flipped <- (exampleNestedInversions |> flagInversions() |> flipInversions()))
-flipped |> plotApairOfChrs()
-flipped |> coalesce_contigs() |> flagInversions()
+(sv <- exampleNestedInversions |> findSVs())
+(removed <- exampleNestedInversions |> removeSVs(sv))
+removed |> plotApairOfChrs()
+removed |> findSVs()
+exampleNestedInversions |> iterateSVs()
 ```
 
 ### Twin inversions
@@ -161,10 +167,9 @@ reuse.
 
 ```{r twinInversions}
 exampleTwinInversions |> plotApairOfChrs()
-exampleTwinInversions |> flagInversions()
-exampleTwinInversions |> flagTwinInversions()
+exampleTwinInversions |> findSVs()
 exampleTwinInversions |> reverse() |> plotApairOfChrs()
-exampleTwinInversions |> reverse() |> sort(i=TRUE) |> flagTwinInversions()
+exampleTwinInversions |> reverse() |> sort(i=TRUE) |> findSVs()
 ```
 
 ### Other inversions from literature
@@ -211,37 +216,43 @@ Find it in your alignments!
 exampleClownInversion |> makeOxfordPlots(col = "strand") + ggplot2::theme_bw()
 ```
 
-## Translocations
+## Transpositions
 
-If a region has moved, but is not an inversion, then it is a translocation.
-A moved range is seen at two places of the _target_ genome: its _payload
-region_, where it is found on the _target_ genome between two ranges that are
-adjacent on the _query_ genome (`tra` flag), and its _site_, a pair of
-adjacent ranges between which it is found on the _query_ genome (`trs` flag).
+If a region has moved, but is not an inversion, then it is a transposition: a
+change of position of a block, on the same sequence or on another one, whatever
+its mechanism.  A move between chromosomes is also called a translocation.  A
+moved range is seen at two places of the _target_
+genome: its _payload region_, where it is found on the _target_ genome between
+two ranges that are adjacent on the _query_ genome, and its _site_, a pair of
+adjacent ranges between which it is found on the _query_ genome.  `findSVs()`
+reports it as a structural variant of type `Tra`, and the junctions of the
+places where it is seen in the `tbreaks` and `qbreaks` columns (see the
+section _Transpositions_ of `?findSVs`).
 
 ```{r translocation}
-exampleTranslocation |> flagTranslocations()
+exampleTranslocation |> findSVs()
 plotApairOfChrs(exampleTranslocation)
 ```
 
-Here, the moved range is alone on its _query_ sequence, so there is no site.
-When the genomes are swapped, there is a site but no payload region.
+Here, the moved range is alone on its _query_ sequence, so there is no site:
+the junctions are those of the payload region.  When the genomes are swapped,
+there is a site but no payload region.
 
 ```{r translocationSwapped}
-exampleTranslocation |> swap(sort = TRUE) |> flagTranslocations()
+exampleTranslocation |> swap(sort = TRUE) |> findSVs()
 ```
 
 It does not matter if the region moved on the minus strand
 ```{r translocationOnMinus}
-exampleTranslocation2 |> flagTranslocations()
+exampleTranslocation2 |> findSVs()
 plotApairOfChrs(exampleTranslocation2)
 ```
 
-When a range moves along a sequence, both places are flagged.
+When a range moves along a sequence, both places are seen.
 
 ```{r translocationBoth}
 # Target: X Y U A V ; query: X A Y U V
-permutationVectorToGBreaks(c(1, 3, 4, 2, 5)) |> flagTranslocations()
+permutationVectorToGBreaks(c(1, 3, 4, 2, 5)) |> findSVs()
 ```
 
 ## Insertions / Deletions (indels)

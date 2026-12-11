@@ -38,17 +38,14 @@ See also the \code{\link[IRanges:reverse]{IRanges::reverse}} function.
 Other modifier functions:
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=flipInversions]{flipInversions()}},
 \code{\link[=forceSeqLengths]{forceSeqLengths()}},
 \code{\link[=guessSeqLengths]{guessSeqLengths()}},
 \code{\link[=keepLongestPair]{keepLongestPair()}},
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},
-\code{\link[=removeDoubleInversions]{removeDoubleInversions()}},
-\code{\link[=removeInversions]{removeInversions()}},
-\code{\link[=removeTranslocations]{removeTranslocations()}},
 \code{\link[=splitSeqLevel]{splitSeqLevel()}},
-\code{\link[=swap]{swap()}}
+\code{\link[=swap]{swap()}},
+\code{\link[=zoomOn]{zoomOn()}}
 
 Other Bioconductor API functions:
 \code{\link{GBreaks-class}},

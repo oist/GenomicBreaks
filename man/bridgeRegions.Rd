@@ -52,24 +52,19 @@ Other Colinearity functions:
 \code{\link[=chain_contigs]{chain_contigs()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
 \code{\link[=dist2next]{dist2next()}},
-\code{\link[=filterColinearRegions]{filterColinearRegions()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
 \code{\link[=flagPairs]{flagPairs()}}
 
 Other modifier functions:
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=flipInversions]{flipInversions()}},
 \code{\link[=forceSeqLengths]{forceSeqLengths()}},
 \code{\link[=guessSeqLengths]{guessSeqLengths()}},
 \code{\link[=keepLongestPair]{keepLongestPair()}},
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},
-\code{\link[=removeDoubleInversions]{removeDoubleInversions()}},
-\code{\link[=removeInversions]{removeInversions()}},
-\code{\link[=removeTranslocations]{removeTranslocations()}},
 \code{\link[=reverse]{reverse()}},
 \code{\link[=splitSeqLevel]{splitSeqLevel()}},
-\code{\link[=swap]{swap()}}
+\code{\link[=swap]{swap()}},
+\code{\link[=zoomOn]{zoomOn()}}
 }
 \author{
 Charles Plessy

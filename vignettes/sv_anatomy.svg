@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 350" width="720" height="350" font-family="Helvetica, Arial, sans-serif">
+  <title>An inversion as a structural variant</title>
+  <desc>Three aligned blocks, X, A and Y, on the target genome (top) and on the query genome (bottom). A is inverted on the query genome, so the query genome reads X a Y. The structural variant covers A on each genome. Its breakpoint regions are the unaligned regions between X and A and between A and Y, on each genome; their range spans from just after X to just before Y.</desc>
+
+  <!-- Alignments between the genomes, in the colours of plotApairOfChrs() -->
+  <polygon points="90,116 240,116 240,212 90,212" fill="#E9967A"/>
+  <polygon points="490,116 640,116 640,212 490,212" fill="#E9967A"/>
+  <polygon points="290,116 440,116 270,212 420,212" fill="#6495ED"/>
+
+  <!-- Genome lines -->
+  <line x1="80" y1="104" x2="650" y2="104" stroke="#999999" stroke-width="2"/>
+  <line x1="80" y1="224" x2="650" y2="224" stroke="#999999" stroke-width="2"/>
+  <text x="70" y="109" font-size="14" text-anchor="end" fill="#222222">target</text>
+  <text x="70" y="229" font-size="14" text-anchor="end" fill="#222222">query</text>
+
+  <!-- Breakpoint regions: the unaligned bases between neighbouring blocks -->
+  <g stroke="#000000" stroke-width="7">
+    <line x1="240" y1="104" x2="290" y2="104"/>
+    <line x1="440" y1="104" x2="490" y2="104"/>
+    <line x1="240" y1="224" x2="270" y2="224"/>
+    <line x1="420" y1="224" x2="490" y2="224"/>
+  </g>
+
+  <!-- Aligned blocks, as arrows in their direction on each genome -->
+  <g fill="#3C3C3C">
+    <polygon points="90,92 230,92 240,104 230,116 90,116"/>
+    <polygon points="290,92 430,92 440,104 430,116 290,116"/>
+    <polygon points="490,92 630,92 640,104 630,116 490,116"/>
+    <polygon points="90,212 230,212 240,224 230,236 90,236"/>
+    <polygon points="280,212 420,212 420,236 280,236 270,224"/>
+    <polygon points="490,212 630,212 640,224 630,236 490,236"/>
+  </g>
+  <g fill="#FFFFFF" font-size="16" font-weight="bold" text-anchor="middle">
+    <text x="160" y="110">X</text>
+    <text x="360" y="110">A</text>
+    <text x="560" y="110">Y</text>
+    <text x="160" y="230">X</text>
+    <text x="350" y="230">a</text>
+    <text x="560" y="230">Y</text>
+  </g>
+
+  <!-- The structural variant, and the range of its breakpoint regions, on each genome -->
+  <g fill="none" stroke="#333333" stroke-width="1.5">
+    <path d="M240,46 V40 H490 V46"/>
+    <path d="M290,84 V78 H440 V84"/>
+    <path d="M270,244 V250 H420 V244"/>
+    <path d="M240,282 V288 H490 V282"/>
+  </g>
+  <g font-size="14" text-anchor="middle" fill="#222222">
+    <text x="365" y="33">range(tbreaks)</text>
+    <text x="365" y="71">structural variant (target range)</text>
+    <text x="345" y="268">structural variant (query range)</text>
+    <text x="365" y="306">range(qbreaks)</text>
+  </g>
+
+  <!-- Key -->
+  <line x1="90" y1="333" x2="120" y2="333" stroke="#000000" stroke-width="7"/>
+  <text x="130" y="338" font-size="14" fill="#222222">breakpoint regions: tbreaks on the target genome, qbreaks on the query genome</text>
+</svg>

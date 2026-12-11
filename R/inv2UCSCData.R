@@ -1,10 +1,13 @@
 #' Represent inversions as UCSCData objects
 #'
-#' Scan a [`GBreaks`] object for inversions and return UCSC track object
-#' in [`rtracklayer::UCSCData-class`] format for export in BED12 format with
-#' a command such as `rtracklayer::export(x, "test.bed", "BED")`.
+#' Scan a [`GBreaks`] object for inversions of one range between two flanks
+#' (structural variants named `Inv a`, see [`findSVs()`]) and return UCSC track
+#' object in
+#' [`rtracklayer::UCSCData-class`] format for export in BED12 format with
+#' a command such as `rtracklayer::export(x, "test.bed", "BED")`.  Each
+#' inversion is shown with its flanks.
 #'
-#' @param gb A `GBreaks` object.
+#' @param gb A `GBreaks` object, sorted.
 #'
 #' @returns Returns a `UCSCData` object.
 #'
@@ -12,11 +15,13 @@
 #' @export
 
 inv2UCSCData <- function(gb) {
-  gb <- flagInversions(gb)
-  if (sum(gb$inv) == 0) stop("No inversion found!")
+  sv <- findSVs(gb)
+  # Inversions of one range between two flanks
+  sv <- sv[sv$name %in% "Inv a"]
+  if (length(sv) == 0) stop("No inversion found!")
 
-  # Index of the first range in each inversion triplet.
-  invPos <- which(gb$inv)
+  # Index of the first range (the left flank) in each inversion triplet.
+  invPos <- start(sv$index) - 1L
 
   # Function to build one representation for one inversion
   triplet2line <- function(index, gb) {

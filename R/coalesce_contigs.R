@@ -5,11 +5,17 @@
 #' _query_ genome.  It reduces the number of pairs by coalescing pairs that are
 #' within close proximity on the same strand (user determined).
 #'
+#' @details Two consecutive ranges are _colinear_ when they are consecutive on
+#' the _query_ genome too, in the same orientation: the window that they form
+#' reads `X Y`, or `y x` on the minus strand, in the notation of
+#' [`structuralVariantPatterns()`].  Gaps wider than `tol` on either genome
+#' interrupt colinearity, and the strand of the _query_ ranges is ignored.
+#' Each run of colinear ranges becomes one range on each genome, from the
+#' start of its first range to the end of its last one.  The examples use
+#' `precede()` and `follow()` to show the adjacency tests.
+#'
 #' @note Fragmented alignments arising from incorrect basecalls, misassembly or
 #' misalignments can cause us to infer artificial breakpoints
-#'
-#' Internally, `coalesce_contigs` uses [`flagColinearAlignments()`]  See the
-#' examples for details.
 #'
 #' @section Unstranded ranges (experimental):
 #' In an object that contains both oriented ranges and ranges on the `*`
@@ -37,7 +43,7 @@
 #' @author Charles Plessy
 #'
 #' @examples
-#' flagColinearAlignments(exampleColinear3, details = TRUE)
+#' exampleColinear3
 #' coalesce_contigs(exampleColinear3)
 #'
 #' # Target range [1] precedes target range [2]
@@ -47,7 +53,7 @@
 #'
 #' # Ranges on the minus strand
 #' gb2 <- exampleColinear3 |> reverse() |> sort(ignore.strand = TRUE)
-#' flagColinearAlignments(gb2, details = TRUE)
+#' gb2
 #' coalesce_contigs(gb2)
 #'
 #' # Target range [1] follows target range [2]
@@ -77,7 +83,6 @@
 #' @importFrom S4Vectors first second
 #' @importFrom stats na.omit
 #' @include dist2next.R
-#' @include zipWithNext.R
 
 coalesce_contigs <- function(gb, tol = Inf, minwidth = 0) {
 
@@ -120,56 +125,26 @@ coalesce_contigs <- function(gb, tol = Inf, minwidth = 0) {
   # The rest of the algorithm assumes that the reference ranges are sorted
   gb <- sort(gb, ignore.strand = TRUE)
 
-  # Check colinearity of query ranges
-  gb <- flagColinearAlignments(gb, tol = tol, minwidth = minwidth, details = TRUE)
-
-  # apply extension to intersected zone (applying just to end points) (ref only)
-  # Extend by the gap plus one base, so that the ranges overlap and are merged
-  # by reduce(min.gapwidth = 0), which does not merge adjacent ranges.
-  gb$r_add <- gb$tdist + 1
-  gb[gb$colinear != TRUE]$r_add <- 0
-
-  #######################################################################
-
-  # define new GRanges object for output
-  gr_ext <- gb
-  q_ext <- gb$query
-  strand(q_ext) <- strand(gb) # Guard against merging blocks on opposite strands
-
-  end(gr_ext) <- end(gr_ext) + gb$r_add
-
-  # reduce, concatenate, and restore original order
-  reduceAndSort <- function (gr) {
-    gr <- reduce(gr, min.gapwidth = 0, with.revmap = TRUE)
-    gr$order <- order(unlist(lapply(gr$revmap, head, 1)))
-    gr <- gr[gr$order]
-    granges(gr)
+  # Colinear pairs: two consecutive ranges that form one block on the query
+  # genome, read in the same orientation as on the target genome: "X Y" on
+  # the plus strand and "y x" on the minus strand (see windowPatterns.R).
+  # When all ranges are on the `*` strand, the orientation is unknown, and two
+  # ranges that form one block on the query genome in either order are
+  # colinear.
+  la <- windowLookAhead(gb, 2)
+  colinear <- if (all(unstranded)) {
+    oneBlockWindows(la, 2, tol)
+  } else {
+    nameWindows(la, 2, tol) %in% c("X Y", "y x")
   }
 
-  gr_red <- reduceAndSort(gr_ext)
-
-  # apply extension to intersected zone (applying just to end points) (query only)
-  gb$q_add <- gb$qdist + 1
-  gb[gb$colinear != TRUE]$q_add <- 0
-
-  # Guess strand for strandless ranges.
-  # By definition, if the `colinear` flag is `TRUE`, then the query range is
-  # to be merged with the next one.  This is done by extending the start or the
-  # end coordinate of the query range, based on its position relative to the
-  # next query range.
-  gb$zippedStartQueries <- zipWithNext(start(gb$query))
-  gb$guessedStrand <- ifelse(first(gb$zippedStartQueries) < second(gb$zippedStartQueries), '+', '-')
-  strand(gb[strand(gb) == '*' & gb$colinear]) <- gb$guessedStrand[decode(strand(gb)) == '*' & gb$colinear]
-
-  # Extend start or end according to the strand.
-  end(  q_ext[strand(gb) == "+"]) <- end(  q_ext[strand(gb) == "+"]) + gb[strand(gb) == "+"]$q_add
-  start(q_ext[strand(gb) == "-"]) <- start(q_ext[strand(gb) == "-"]) - gb[strand(gb) == "-"]$q_add
-
-  # reduce and concatenate
-  gr_red$query <- reduceAndSort(q_ext)
-  strand(gr_red$query) <- "*" # Restore un-strandedness
-
-  score(gr_red) <- width(gr_red)
-
-  GBreaks(sort(gr_red, ignore.strand = TRUE))
+  # Each run of colinear ranges becomes one range on each genome, from the
+  # start of its first range to the end of its last one.  The runs are the
+  # same on both genomes, so the target and query ranges stay paired.
+  run    <- cumsum(c(TRUE, !head(colinear, -1)))
+  target <- unlist(range(split(granges(gb), run)), use.names = FALSE)
+  query  <- unlist(range(split(unstrand(granges(gb$query)), run)), use.names = FALSE)
+  coa <- GBreaks(target = target, query = query)
+  score(coa) <- width(coa)
+  sort(coa, ignore.strand = TRUE)
 }

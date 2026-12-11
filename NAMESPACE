@@ -28,6 +28,7 @@ export(baker_index)
 export(bp_heatmap)
 export(bp_pair_analysis)
 export(breakpointGraphProperties)
+export(breakpointsInInversions)
 export(bridgeRegions)
 export(chain_contigs)
 export(cleanGaps)
@@ -35,19 +36,9 @@ export(coalesce_contigs)
 export(correlation_index)
 export(dist2next)
 export(feature_coverage)
-export(filterColinearRegions)
-export(filterDoubleInversions)
-export(filterInversions)
-export(filterTranslocations)
-export(flagAll)
-export(flagColinearAlignments)
-export(flagDoubleInversions)
-export(flagInversions)
-export(flagLongShort)
+export(findSVs)
+export(findWindows)
 export(flagPairs)
-export(flagTranslocations)
-export(flagTwinInversions)
-export(flipInversions)
 export(flipStrandNames)
 export(forceSeqLengths)
 export(gapProportion)
@@ -68,10 +59,10 @@ export(inversionEstimate_BD)
 export(inversionEstimate_BD_few)
 export(inversionEstimate_BD_many)
 export(inversionEstimate_BD_setup)
+export(iterateSVs)
 export(jack_index)
 export(karyotype_index)
 export(keepLongestPair)
-export(leftInversionGaps)
 export(load_genomic_breaks)
 export(logDet_distance)
 export(longestMatchesInTarget)
@@ -90,18 +81,15 @@ export(permutationVectorToGBreaks)
 export(plotApairOfChrs)
 export(rafiki_index)
 export(readTrainFile)
-export(removeDoubleInversions)
-export(removeInversions)
-export(removeTranslocations)
+export(removeSVs)
 export(scaf_align_plot)
 export(scaffoldByFlipAndMerge)
-export(showInversions)
-export(showTranslocations)
 export(simulateRearrangements)
 export(slidingWindow)
 export(splitSeqLevel)
 export(strandNames)
 export(strand_randomisation_index)
+export(structuralVariantPatterns)
 export(swap)
 export(synteny_index)
 export(tan_bp)
@@ -109,6 +97,7 @@ export(tau_index)
 export(wholeGenomeClassification)
 export(wukong_index)
 export(zipWithNext)
+export(zoomOn)
 exportClasses(GBreaks)
 exportMethods(dist2next)
 exportMethods(getSeq)
@@ -141,7 +130,9 @@ importFrom(GenomicRanges,
   start
 )
 importFrom(IRanges,
+  CharacterList,
   IRanges,
+  IntegerList,
   reverse
 )
 importFrom(Rcpp,evalCpp)
@@ -149,15 +140,17 @@ importFrom(S4Vectors,
   "metadata<-",
   DataFrame,
   Pairs,
-  Rle,
   decode,
   endoapply,
+  findMatches,
   first,
   isSorted,
   metadata,
   queryHits,
   second,
-  subjectHits
+  splitAsList,
+  subjectHits,
+  unstrsplit
 )
 importFrom(Seqinfo,seqnames)
 importFrom(genoPlotR,

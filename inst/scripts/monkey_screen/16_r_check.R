@@ -7,7 +7,7 @@ out <- file(args[1], "w")
 for (f in readLines(args[2])) {
   t0 <- proc.time()[3]
   gb <- load_genomic_breaks(f)
-  # filter of skeleton.Rmd
+  # filter of skeleton.Rmd (pipeline plessy_nf_GenomicBreaks)
   if (length(seqlevels(gb)) > 250 || length(seqlevels(gb$query)) > 250) {
     gb <- gb[seqnames(gb) %in% names(head(sort(sum(split(width(gb), seqnames(gb))), decr=T), 250))]
     gb <- gb[seqnames(gb$query) %in% names(head(sort(sum(split(width(gb$query), seqnames(gb$query))), decr=T), 250))]

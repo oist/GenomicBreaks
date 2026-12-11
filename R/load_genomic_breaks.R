@@ -22,7 +22,9 @@
 #' @param query_bsgenome A `BSgenome` object or path to a FASTA file representing the _query_ genome.
 #' @param sort Returns the object sorted, ignoring strand information.
 #' @param type In GFF3 files, _Sequence Ontology_ term representing an alignment
-#'        block (default: `match_part`).
+#'        block (default: `match_part`).  Some files have their blocks in
+#'        `match` rows only: a warning names the types of the file when it
+#'        has no row of this type.
 #'
 #' @family Data loading functions
 #'
@@ -174,7 +176,12 @@ load_genomic_breaks_GFF <- function (
     gb <- GRanges(gb, seqinfo = target_seqinfo)
   }
   # Discard cross_genome_match parent (used for block display in Zenbu)
+  types <- unique(as.character(gb$type))
   gb <- gb[gb$type == type]
+  if (length(gb) == 0 && length(types) > 0)
+    warning("No row of type \"", type, "\" in the file, which has rows of type ",
+            paste0("\"", types, "\"", collapse = ", "),
+            ": see the `type` argument.", call. = FALSE)
   # Discard unused information
   gb$phase <- gb$Parent <- gb$Target <- gb$ID <- gb$source <- gb$type <- NULL
   # Convert query coordinates to GRanges

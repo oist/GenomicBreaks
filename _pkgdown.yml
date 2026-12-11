@@ -34,12 +34,15 @@ reference:
     desc: Functions to analyse colinearity and synteny.
   - contents:
     - has_concept("Colinearity functions")
-  - title: Flags and filters
-    desc: Functions to flag patterns of alignments and filter them.
+  - title: Structural variants
+    desc: Functions that find structural variants by matching patterns of alignments.
   - contents:
-    - starts_with("flag")
-    - starts_with("filter")
-    - starts_with("show")
+    - findSVs
+    - findWindows
+    - breakpointsInInversions
+    - structuralVariantPatterns
+    - zoomOn
+    - flagPairs
   - title: Bioconductor API functions
     desc: Functions that provide compatibility with GRanges, etc.
   - contents:
@@ -71,7 +74,6 @@ reference:
     - int_frag
     - inv2UCSCData
     - isSorted
-    - leftInversionGaps
     - makeInversion.chr
     - orderQuerySeqLevels
     - scaf_align_plot

@@ -51,8 +51,6 @@ Other Colinearity functions:
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=chain_contigs]{chain_contigs()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
-\code{\link[=filterColinearRegions]{filterColinearRegions()}},
-\code{\link[=flagColinearAlignments]{flagColinearAlignments()}},
 \code{\link[=flagPairs]{flagPairs()}}
 }
 \concept{Colinearity functions}

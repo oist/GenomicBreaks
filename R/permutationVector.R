@@ -53,7 +53,7 @@ permutationVector <- function(gb) {
 #' # The double inversion of exampleDoubleInversion1
 #' permutationVector(exampleDoubleInversion1)
 #' permutationVectorToGBreaks(c(1, 4, -2, -3, 5))
-#' permutationVectorToGBreaks(c(1, 4, -2, -3, 5)) |> flagDoubleInversions()
+#' permutationVectorToGBreaks(c(1, 4, -2, -3, 5)) |> findSVs()
 #'
 #' # On two target sequences
 #' permutationVectorToGBreaks(c(1, 4, -2, -3, 5), tsplit = c(2, 3))
@@ -63,7 +63,7 @@ permutationVector <- function(gb) {
 permutationVectorToGBreaks <- function(v, tsplit = length(v), qsplit = length(v),
                                        width = 90, spacing = 100) {
   n <- length(v)
-  if (!isTRUE(all.equal(sort(abs(v)), seq_len(n))))
+  if (!isTRUE(all.equal(sort(abs(unname(v))), seq_len(n))))
     stop("`v` must be a signed permutation of 1:", n, ".")
   if (sum(tsplit) != n || sum(qsplit) != n || any(tsplit < 1) || any(qsplit < 1))
     stop("`tsplit` and `qsplit` must be positive and sum to ", n, ".")

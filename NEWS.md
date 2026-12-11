@@ -1,5 +1,154 @@
 # GenomicBreaks 0.26.0
 
+ * New `findSVs()` function (experimental), which finds structural variants
+   by matching patterns and reports them as ranges instead of flags: a
+   `GBreaks` object with one range per structural variant, covering its
+   rearranged ranges on both genomes, on the strand of these ranges, as in
+   any `GBreaks` object (for an inversion, the strand opposite to its
+   flanks).  Each
+   structural variant is an inversion or a transposition (`type` `Inv` or
+   `Tra`), and has a short name made of the kind of pattern in which it was
+   found and of the pattern of the rearranged ranges (`Inv a`, `Dbl b c A`,
+   `Tra A`...), and the regions where its breakpoints can be on each genome
+   (`tbreaks` and `qbreaks`, of width zero when two ranges are adjacent).
+   Twin, double and triple inversions (`Twi`, `Dbl` and `Tpl` patterns) are
+   resolved into their two or three inversions: each is one structural
+   variant of type `Inv`, named after the pattern, with its own breakpoint
+   regions and, on each genome, the range between them.  The inversions of
+   one pattern share their `index`, the rearranged ranges of the pattern,
+   and each of them has two breakpoint regions on each genome, unless two
+   inversions share a breakpoint (`Twi a b` and 8 of the `Tpl` patterns).
+   Of two exchanged ranges, either of which can be
+   seen as moved over the other, the smaller one is reported; two exchanged
+   neighbours of the same size are one structural variant (`Tra B A`).  A
+   moved range that is larger than the ranges between its two places is not
+   reported.  A
+   moved range seen at two places whose flanks are on opposite strands is
+   named `Tra Aa`: it has the orientation of its flanks at one place only.
+   `removeSVs()` removes the rearranged
+   ranges of the structural variants and coalesces the rest (given the
+   structural variants of `iterateSVs()`, it removes the ranges that lie
+   within them on the _target_ genome, for instance to plot an alignment
+   without its unexplained structural variants), and
+   `iterateSVs()` repeats both steps until none is found, which reveals the
+   structural variants that contain others.  The `score` of a structural
+   variant is its width on the _target_ genome.  The new vignette _Finding
+   structural variants_ explains the approach.
+ * `iterateSVs()` can iterate at several `scales`: before the iterations of
+   each scale, the ranges that remain and are narrower than the scale on
+   either genome are dropped, unless they are alone on their sequence on
+   both genomes (they then keep no ranges apart), and the rest is coalesced.
+   Short alignments that match no pattern otherwise keep larger ranges apart
+   and hide the structural variants that they form.  The `scale` column gives
+   the scale at which each structural variant was found.  Each dropped range is reported
+   as an _unexplained_ structural variant (type and name `Unx`, `iteration`
+   0), with the ranges and the strand of the dropped range, and with the
+   regions between it and its neighbours on each genome as breakpoint
+   regions; `Unx` is the third level of the `type` column.  The default
+   scales, 0, 250, 500, 1000, 2000, 4000 and 8000 bases, are experimental;
+   `scales = 0` drops nothing.
+ * `findSVs()`, `iterateSVs()` and `findWindows()` warn when ranges overlap
+   on either genome: their patterns are those of a one-to-one alignment, and
+   two ranges that overlap, as in a one-to-many or many-to-one alignment,
+   are not seen as neighbours.
+ * New `zoomOn()` function, which subsets a `GBreaks` object to a region of
+   both genomes, such as a structural variant and its surroundings, and cuts
+   the alignments at the borders of the region, so that the plot functions
+   show the structural variant in the alignments in which it was found, or in
+   the original ones.  Several structural variants on one pair of sequences
+   are merged into one region with `range()`.  It warns when a sequence of
+   the region is not a sequence of the object on the same genome.
+ * New `findWindows()` function (experimental), for a bottom-up look at the
+   patterns of an object: it reports every window of consecutive ranges that
+   starts and ends with colinear flanks, has no colinear neighbours and
+   contains no smaller window, whatever its pattern, as a `GBreaks` object
+   with the `pattern` of each window (`X a b c Y`), its `name` when the
+   pattern is in the list of `structuralVariantPatterns()`, and its
+   junctions on each genome.  Tabulating the patterns tells which ones recur
+   without being in the list.
+ * New `breakpointsInInversions()` function (experimental), which counts, for
+   each structural variant, its breakpoint regions that fall in another
+   inversion.  Summed over the inversions found by `iterateSVs()`, it tells
+   how often inversions are nested or overlap, whatever the patterns (`Twi`,
+   `Dbl`, `Tpl`) in which they were found.
+ * New `structuralVariantPatterns()` function, which lists the 30 patterns
+   that `findSVs()` matches in windows of consecutive ranges.  26 of them are
+   patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,
+   enumerated by `data-raw/StructuralVariantPatterns.R` under the rule that a
+   transposition counts as one rearrangement, like an inversion.  Its
+   `inversions` column gives the central ranges that each inversion of a
+   pattern spans on the _target_ genome (`A-B` and `B-C` for the two
+   inversions of `Dbl b c A`); the same script computes them from the
+   shortest series of inversions that give the pattern.
+ * **Breaking change:** the functions that flagged structural variants, and
+   those that showed, filtered or removed the flagged ranges, are removed:
+   `flagInversions()`, `flagDoubleInversions()`, `flagTwinInversions()`,
+   `flagTranslocations()`, `flagAll()`, `showInversions()`,
+   `showTranslocations()`, `filterInversions()`, `filterDoubleInversions()`,
+   `filterTranslocations()`, `removeInversions()`, `removeDoubleInversions()`,
+   `removeTranslocations()`, `flipInversions()` and `leftInversionGaps()`.
+   `findSVs()` replaces the flag, show and filter functions: its `type` column
+   replaces the flags, its `index` column gives the positions of the
+   rearranged ranges in the object, and its `tbreaks` and `qbreaks` columns
+   replace `leftInversionGaps()`.  `removeSVs()` and `iterateSVs()` replace
+   the remove functions and `flipInversions()`.  The flags were on the first
+   range of each window (the left flank of an inversion, or the range before
+   a moved range), so that the widths of the flagged ranges were not those of
+   the structural variants; `findSVs()` reports the rearranged ranges.
+ * **Breaking change:** `flagColinearAlignments()`, `filterColinearRegions()`
+   and `flagLongShort()` are removed.  `coalesce_contigs()` merges the runs of
+   colinear ranges, `bridgeRegions()` maps the unaligned regions between
+   colinear ranges, and `flagPairs()` flags the ranges that are colinear with
+   the next one (`Col`).  `flagLongShort()` transferred an annotation of
+   chromosome arms, which `findOverlaps()` does (see the vignette
+   _GenomicBreaks_); its labels were wrong when the ranges of the object
+   reached the arms in another order than that of the annotation.
+ * `flagPairs()` classifies each pair of consecutive ranges by the name of
+   the window that it forms: `X Y` and `y x` are colinear (`Col`), `X y`,
+   `x Y`, `y X` and `Y x` are changes of strand (`Inv`), and `x y` and `Y X`
+   are flips (`Flp`).  The classes are the same as before, except when
+   _query_ ranges overlap.  It gains a `tol` argument, and a `details`
+   argument that adds the name of each window of two ranges (`pairsPattern`).
+   Empty objects and objects of one range have the five factor levels.
+   Applied to the object that remains after `iterateSVs()`
+   (`metadata(x)$remaining`), it classifies the junctions that no structural
+   variant explains.
+ * **Breaking change:** the R Markdown templates _Count Features_ and
+   _Aggregate Results_ are removed: they were no longer used.  The pipeline
+   `plessy_nf_GenomicBreaks` has its own copy of the first one.
+ * `inv2UCSCData()` finds the inversions with `findSVs()`, and displays the
+   inversions of one range (`Inv a`).
+ * `bridgeRegions()` finds colinear ranges with the pattern matcher of
+   `findSVs()` (windows of two ranges that read `X Y` or `y x`), and computes
+   the bridge regions like the breakpoint regions of `findSVs()`, as the bases
+   between the two ranges of each colinear pair on each genome.  It ignores
+   the strand of the _query_ ranges, and a pair with a range on the `*`
+   strand is colinear when one reading of its strand makes it colinear: an
+   unstranded range followed in reverse order by a range on the plus strand,
+   or in the same order by a range on the minus strand, is no longer
+   colinear.  The results also differ when _query_ ranges overlap.  When
+   colinear ranges on the `*` strand, or ranges of the minus strand with
+   unstranded ranges among them, were in reverse order on the _query_ genome,
+   each bridge region was paired with the wrong region of the _query_ genome;
+   this is fixed.  An object without bridge region gives an empty object
+   with the same columns as the other results (`query` only).
+ * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
+   returns only the columns of its own computation.
+ * `coalesce_contigs()` finds colinear ranges with the pattern matcher of
+   `findSVs()` (windows of two ranges that read `X Y` or `y x`), and merges
+   each run of colinear ranges with `range()` on both genomes.  The results
+   are the same, except where it failed: it ignores the strand of the _query_
+   ranges, with which it stopped with an error or did not merge colinear
+   ranges, and it keeps apart ranges that overlap without being colinear,
+   with which it stopped with an error (overlapping _target_ ranges) or gave
+   them the same merged _query_ range (overlapping _query_ ranges).  It is
+   1.6 to 2 times faster.
+ * `permutationVectorToGBreaks()` accepts named vectors.
+ * `load_genomic_breaks()` warns when a GFF3 file has no row of the requested
+   `type`, and names the types that the file has, instead of returning an
+   empty object without a message.  Some files have their alignment blocks
+   in `match` rows only, which the default `type = "match_part"` does not
+   read.
  * `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
    therefore requires Bioconductor 3.22 or later.  The example objects need
    the `Seqinfo` package, where the `Seqinfo` class moved in Bioconductor

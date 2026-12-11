@@ -23,7 +23,9 @@ with \emph{gzip}.}
 \item{sort}{Returns the object sorted, ignoring strand information.}
 
 \item{type}{In GFF3 files, \emph{Sequence Ontology} term representing an alignment
-block (default: \code{match_part}).}
+block (default: \code{match_part}).  Some files have their blocks in
+\code{match} rows only: a warning names the types of the file when it
+has no row of this type.}
 }
 \value{
 Returns a \code{\link{GBreaks}} object where each element represents a pairwise
