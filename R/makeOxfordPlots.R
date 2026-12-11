@@ -10,7 +10,8 @@
 #' @param sp1ChrArms A `GBreaks` object of chromosome arms in sp1 genome
 #' @param sp2ChrArms A `GBreaks` object of chromosome arms in sp2 genome
 #' @param type The type of the plot (`point`, `line` or `none`)
-#' @param size The size of the plotted dots or segments.
+#' @param size The size of the plotted dots, or the width of the plotted
+#'        segments.
 #' @param diag Diagonalise the plot by reordering the _query_ sequence levels
 #'        (see [`orderQuerySeqLevels()`]) and, when there is more than one,
 #'        by reverse-complementing those that are aligned in the opposite
@@ -124,12 +125,12 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
     aes(x = start, y = query.start, xend = end, yend = query.end)
 
   if (type == "point")
-    p <- p + geom_point(aes_string(colour = col), shape = 20, size = size)
+    p <- p + geom_point(aes(colour = .data[[col]]), shape = 20, size = size)
 
   if (type == "line")
-    p <- p + geom_segment(aes_string(colour = col),
-                          lineend = "round",
-                          size    = size)
+    p <- p + geom_segment(aes(colour = .data[[col]]),
+                          lineend   = "round",
+                          linewidth = size)
 
   ## add title of the plot
   p <- p + ggtitle(paste(sp1Name, "vs", sp2Name, "macrosynteny plot")) +

@@ -195,6 +195,10 @@
    designates, unless there is only one, and follows their names with `(-)`
    on the axis.  The _query_ coordinates and the strands in the data of the
    plot are those of the reverse complements.
+ * `makeOxfordPlots()` no longer uses `aes_string()` and the `size` aesthetic
+   for lines, which `ggplot2` deprecated in versions 3.0.0 and 3.4.0, and
+   therefore emits no deprecation warnings.  `GenomicBreaks` now requires
+   `ggplot2` 3.4.0 or later.
 
 # GenomicBreaks 0.25.0
 

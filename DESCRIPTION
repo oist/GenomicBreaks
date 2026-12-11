@@ -22,7 +22,7 @@ Imports:
   BiocGenerics,
   BiocParallel,
   genoPlotR,
-  ggplot2,
+  ggplot2 (>= 3.4.0),
   methods,
   rtracklayer,
   S4Vectors,

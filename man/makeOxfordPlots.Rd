@@ -29,7 +29,8 @@ makeOxfordPlots(
 
 \item{type}{The type of the plot (\code{point}, \code{line} or \code{none})}
 
-\item{size}{The size of the plotted dots or segments.}
+\item{size}{The size of the plotted dots, or the width of the plotted
+segments.}
 
 \item{diag}{Diagonalise the plot by reordering the \emph{query} sequence levels
 (see \code{\link[=orderQuerySeqLevels]{orderQuerySeqLevels()}}) and, when there is more than one,
