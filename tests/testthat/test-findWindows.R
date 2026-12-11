@@ -72,7 +72,9 @@ test_that("the windows with a name are those in which findSVs() finds inversions
     w   <- findWindows(gb)
     sv  <- findSVs(gb)
     inv <- sv[sv$type == "Inv"]
-    expect_setequal(unique(paste(start(inv$index), end(inv$index), inv$name, strand(inv))),
+    # Windows are on the strand of their flanks, inversions on the other one.
+    flanks <- c("+" = "-", "-" = "+")[as.character(strand(inv))]
+    expect_setequal(unique(paste(start(inv$index), end(inv$index), inv$name, flanks)),
                     paste(start(w$index), end(w$index), w$name, strand(w))[!is.na(w$name)])
   }
   # Two windows share a flank at most.

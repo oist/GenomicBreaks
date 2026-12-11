@@ -242,7 +242,10 @@ test_that("variants planted in a self-alignment are found where they are", {
         qs[r] <- S + E - te[r]; qe[r] <- S + E - ts[r]; st[r] <- "-"
       }
       if (kind != "Inv a") qseq[r] <- paste0("new", r[1])
-      expected <- c(expected, paste0(kind, " ", s, ":", S, "-", E, ":+ ", qseq[r[1]], ":", S, "-", E, ":*"))
+      # On the strand of the rearranged ranges: minus when they are inverted
+      svStrand <- if (kind == "Tra A") "+" else "-"
+      expected <- c(expected, paste0(kind, " ", s, ":", S, "-", E, ":", svStrand, " ",
+                                     qseq[r[1]], ":", S, "-", E, ":*"))
       a <- a + len + sample(2:40, 1)
     }
   }

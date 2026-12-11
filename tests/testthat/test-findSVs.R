@@ -51,7 +51,9 @@ test_that("each pattern of the tables gives its simple inversions, in both readi
     expect_equal(end(sv$index), rep(starts + lengths(patterns) - 2, nInversions))
     expect_true(all(sv$type == "Inv"))
     expect_equal(sv$name, rep(expectedNames, nInversions))
-    expect_equal(as.character(strand(sv)), rep(reading$strand, sum(nInversions)))
+    # Inversions are on the strand opposite to their flanks.
+    expect_equal(as.character(strand(sv)),
+                 rep(c("+" = "-", "-" = "+")[[reading$strand]], sum(nInversions)))
   }
 })
 
@@ -149,7 +151,7 @@ test_that("the inversions of a double inversion are between its interleaved brea
   # A|Y (c and A).
   sv <- findSVs(exampleDoubleInversion1)
   expect_equal(sv$name, c("Dbl b c A", "Dbl b c A"))
-  expect_equal(as.character(granges(sv)), c("chrA:200-390:+", "chrA:300-490:+"))
+  expect_equal(as.character(granges(sv)), c("chrA:200-390:-", "chrA:300-490:-"))
   expect_equal(as.character(sv$query),    c("chrB:200-390",   "chrB:300-490"))
   expect_equal(as.character(sv$tbreaks[[1]]), c("chrA:191-199", "chrA:391-399"))
   expect_equal(as.character(sv$tbreaks[[2]]), c("chrA:291-299", "chrA:491-499"))
@@ -159,7 +161,7 @@ test_that("the inversions of a double inversion are between its interleaved brea
   # Twin inversions share their middle breakpoint region.
   sv <- findSVs(exampleTwinInversions)
   expect_equal(sv$name, c("Twi a b", "Twi a b"))
-  expect_equal(as.character(granges(sv)), c("chrA:200-290:+", "chrA:300-390:+"))
+  expect_equal(as.character(granges(sv)), c("chrA:200-290:-", "chrA:300-390:-"))
   expect_equal(as.character(sv$tbreaks[[1]][2]), as.character(sv$tbreaks[[2]][1]))
   expect_equal(as.character(sv$qbreaks[[1]][2]), as.character(sv$qbreaks[[2]][1]))
 })
@@ -321,26 +323,36 @@ test_that("in a chain of exchanged ranges, the ranges without smaller partner ar
 
 test_that("the names of transpositions are relative to the flanks", {
   sv <- function(v, reading = identity) findSVs(reading(permutationVectorToGBreaks(v)))
-  # Moved: Tra A, on the strand of the flanks
+  # Moved: Tra A, on the strand of the moved range, which is that of the
+  # flanks
   expect_equal(sv(c(1, 3, 4, 2, 5))$name, "Tra A")
+  expect_equal(as.character(strand(sv(c(1, 3, 4, 2, 5)))), "+")
   expect_equal(as.character(strand(sv(c(1, 3, 4, 2, 5), otherReading))), "-")
   expect_equal(sv(c(1, 3, 4, 2, 5), otherReading)$name, "Tra A")
-  # Moved and inverted: Tra a
+  # Moved and inverted: Tra a, on the strand of the moved range, opposite to
+  # the flanks
   expect_equal(sv(c(1, 3, 4, -2, 5))$name, "Tra a")
+  expect_equal(as.character(strand(sv(c(1, 3, 4, -2, 5)))), "-")
   expect_equal(sv(c(1, 3, 4, -2, 5), otherReading)$name, "Tra a")
+  expect_equal(as.character(strand(sv(c(1, 3, 4, -2, 5), otherReading))), "+")
   # Flanks on opposite strands at the payload region (U V, plus strand) and
   # at the site (X Y, minus strand): target X Y U A V, query Y A X U V.  The
   # moved range has the orientation of the flanks of one place only.
+  # It is on the strand of the moved range.
   for (reading in list(identity, otherReading, \(gb) swap(gb, sort = TRUE))) {
-    x <- sv(c(-3, -1, 4, 2, 5), reading)
+    g <- reading(permutationVectorToGBreaks(c(-3, -1, 4, 2, 5)))
+    x <- findSVs(g)
     expect_equal(as.character(x$type), "Tra")
-    expect_equal(as.character(strand(x)), "*")
+    expect_equal(as.character(strand(x)), as.character(strand(g))[start(x$index)])
     expect_equal(x$name, "Tra Aa")
     # The same with the moved range on the other strand
-    x <- sv(c(-3, -1, 4, -2, 5), reading)
-    expect_equal(as.character(strand(x)), "*")
+    g <- reading(permutationVectorToGBreaks(c(-3, -1, 4, -2, 5)))
+    x <- findSVs(g)
+    expect_equal(as.character(strand(x)), as.character(strand(g))[start(x$index)])
     expect_equal(x$name, "Tra Aa")
   }
+  expect_equal(as.character(strand(sv(c(-3, -1, 4, 2, 5)))), "+")
+  expect_equal(as.character(strand(sv(c(-3, -1, 4, -2, 5)))), "-")
 })
 
 test_that("only unstranded ranges give transpositions without name", {
@@ -533,7 +545,8 @@ test_that("iterating reveals the structural variants that contain others", {
   sv <- iterateSVs(exampleNestedInversions)
   expect_equal(sv$iteration, 1:2)
   expect_equal(sv$name, c("Inv a", "Inv a"))
-  expect_equal(as.character(strand(sv)), c("-", "+"))
+  # The first inversion has flanks on the minus strand, inside the second.
+  expect_equal(as.character(strand(sv)), c("+", "-"))
   expect_null(sv$index)
   # The structural variants overlap: the second one contains the first one.
   expect_equal(as.character(granges(sv), ignore.strand = TRUE), c("chrA:300-390", "chrA:200-490"))
@@ -545,7 +558,7 @@ test_that("iterating reveals the structural variants that contain others", {
   # (B and C were swapped, then A to D were inverted).
   sv <- iterateSVs(permutationVectorToGBreaks(c(1, -5, -3, -4, -2, 6)))
   expect_equal(sv$name, c("Tra B A", "Inv a"))
-  expect_equal(as.character(strand(sv)), c("-", "+"))
+  expect_equal(as.character(strand(sv)), c("-", "-"))
   expect_equal(sv$iteration, 1:2)
   expect_length(metadata(sv)$remaining, 1)
 })
@@ -583,7 +596,7 @@ test_that("scales reveal the structural variants hidden by ranges that match no 
   expect_equal(as.character(sv$type), c("Unx", "Unx", "Inv"))
   expect_equal(sv$scale, c(50, 50, 50))
   expect_equal(sv$iteration, c(0L, 0L, 1L))
-  expect_equal(as.character(granges(sv)), c("chrT1:300-319:+", "chrT1:400-419:+", "chrT1:200-589:+"))
+  expect_equal(as.character(granges(sv)), c("chrT1:300-319:+", "chrT1:400-419:+", "chrT1:200-589:-"))
   expect_equal(as.character(sv$query), c("chrQ2:100-119", "chrQ3:100-119", "chrQ1:200-389"))
   expect_equal(score(sv), c(20, 20, 390))
   expect_length(metadata(sv)$remaining, 1)

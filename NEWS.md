@@ -3,7 +3,9 @@
  * New `findSVs()` function (experimental), which finds structural variants
    by matching patterns and reports them as ranges instead of flags: a
    `GBreaks` object with one range per structural variant, covering its
-   rearranged ranges on both genomes, on the strand of its flanks.  Each
+   rearranged ranges on both genomes, on the strand of these ranges, as in
+   any `GBreaks` object (for an inversion, the strand opposite to its
+   flanks).  Each
    structural variant is an inversion or a transposition (`type` `Inv` or
    `Tra`), and has a short name made of the kind of pattern in which it was
    found and of the pattern of the rearranged ranges (`Inv a`, `Dbl b c A`,

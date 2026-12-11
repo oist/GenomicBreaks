@@ -16,11 +16,14 @@
 #'
 #' A structural variant is an inversion (`type` `Inv`) or a transposition
 #' (`Tra`).  Its `name` is the kind of pattern in which it was found, followed
-#' by the pattern of the rearranged ranges, and its strand is the strand of
-#' its flanks.  The patterns are listed by [`structuralVariantPatterns()`],
-#' and structural variants without a pattern are not found; `iterateSVs()`
-#' reports the ranges that it drops as _unexplained_ structural variants
-#' (`Unx`, see the section _Scales_):
+#' by the pattern of the rearranged ranges, read in the direction of its
+#' flanks.  Its strand is the strand of its rearranged ranges, as for the
+#' ranges of any `GBreaks` object: an inversion is on the strand opposite to
+#' its flanks, and a transposition on the strand of its moved range, so that
+#' plots draw them as they draw the alignments.  The patterns are listed by
+#' [`structuralVariantPatterns()`], and structural variants without a pattern
+#' are not found; `iterateSVs()` reports the ranges that it drops as
+#' _unexplained_ structural variants (`Unx`, see the section _Scales_):
 #'
 #' - `Inv a`: inversion of one range.
 #' - `Twi a b`: twin inversions, two inverted neighbours that may share a
@@ -40,8 +43,7 @@
 #'   `Tra B A`.  When the flanks of the two places where the moved range is
 #'   seen are on opposite strands, the moved range has the orientation of its
 #'   flanks at one place and the opposite one at the other: the structural
-#'   variant is named `Tra Aa`, and is on the `*` strand (see the section
-#'   _Transpositions_).
+#'   variant is named `Tra Aa` (see the section _Transpositions_).
 #'
 #' `removeSVs()` removes the rearranged ranges of the structural variants found
 #' by `findSVs()`, and coalesces the ranges that become colinear, which can
@@ -189,7 +191,8 @@
 #'
 #' The name of a transposition compares the strand of the moved range with
 #' the strand of its flanks: `Tra A` when they are the same, `Tra a` when the
-#' moved range is inverted.  When both places are seen, the flanks of the
+#' moved range is inverted.  Whatever its name, a transposition is on the
+#' strand of its moved range.  When both places are seen, the flanks of the
 #' payload region and the flanks of the site can be on opposite strands: the
 #' moved range then reads `A` at one place and `a` at the other, and the
 #' transposition is named `Tra Aa`.  This happens when another rearrangement
@@ -255,8 +258,9 @@
 #' @return `findSVs()` returns a `GBreaks` object with one range per structural
 #' variant.  For an inversion, its _target_ range and its `query` range go
 #' from the first to the last breakpoint region on each genome; for a
-#' transposition, they are the moved range.  Its strand is the strand of the
-#' flanks.  Metadata columns:
+#' transposition, they are the moved range.  Its strand is the strand of its
+#' rearranged ranges: for an inversion, the strand opposite to its flanks;
+#' for a transposition, the strand of the moved range.  Metadata columns:
 #'
 #' - `score`: the width of the structural variant on the _target_ genome, as
 #'   in the objects returned by [`coalesce_contigs()`];
@@ -289,7 +293,8 @@
 #'
 #' @examples
 #' findSVs(exampleInversion)
-#' # The same, with the flanks on the minus strand of the query genome
+#' # The same, with the flanks on the minus strand of the query genome: the
+#' # inverted range, and the inversion, are on the plus strand.
 #' findSVs(reverse(exampleInversion, query = TRUE))
 #' findSVs(exampleDoubleInversion1)
 #' findSVs(exampleTranslocation)
@@ -478,7 +483,11 @@ aloneOnItsSequences <- function(gb) {
 # Each kind of structural variant is described by a DataFrame with one row
 # per structural variant:
 #  - first, last: the positions of its rearranged ranges in `gb`;
-#  - strand: the strand of its flanks;
+#  - strand: the strand of its rearranged ranges, as in any GBreaks object:
+#    the strand opposite to its flanks for an inversion, the strand of the
+#    moved range for a transposition, the strand of the dropped range for an
+#    unexplained structural variant (for findWindows(), the strand of the
+#    flanks of the window);
 #  - type, name: see the help page;
 #  - tfrom, tto: the positions of the two ranges of each of its junctions on
 #    the target genome (IntegerList: one vector per structural variant);
@@ -535,9 +544,11 @@ windowSVs <- function(gb, tol) {
   t <- pat$t[r]
   q <- pat$q[r]
   between <- function(junctions) as(IRanges(min(junctions) + 1L, max(junctions)), "IntegerList")
+  # An inversion is on the strand opposite to its flanks (windows have flanks
+  # on the plus or the minus strand).
   svTable(first  = hits$start[h] + 1L,
           last   = hits$start[h] + hits$width[h] - 2L,
-          strand = pat$strand[r],
+          strand = unname(c("+" = "-", "-" = "+")[pat$strand[r]]),
           type   = rep("Inv", length(r)),
           name   = pat$name[r],
           tfrom  = pick(inTarget, t), tto = pick(inTarget, t + 1L),
@@ -740,7 +751,9 @@ transpositionSVs <- function(gb, tol) {
           ifelse(opposite,      "Tra Aa",
           ifelse(flanks == "*", NA_character_,
           ifelse(flanks == moved, "Tra A", "Tra a")))))
-  svTable(first = first, last = last, strand = flanks, type = rep("Tra", nVariants),
+  # A transposition is on the strand of its moved range (of both ranges of
+  # `Tra B A`, which are on the same strand).
+  svTable(first = first, last = last, strand = moved, type = rep("Tra", nVariants),
           name = as.character(name),
           tfrom = tJunctions$from, tto = tJunctions$to,
           qfrom = qJunctions$from, qto = qJunctions$to)

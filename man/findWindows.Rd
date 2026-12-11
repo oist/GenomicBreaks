@@ -17,7 +17,9 @@ genome, are not consecutive.}
 \value{
 A \code{GBreaks} object with one range per window.  Its \emph{target} range
 and its \code{query} range cover the ranges between the flanks on each genome,
-and its strand is the strand of the flanks.  Metadata columns:
+and its strand is the strand of the flanks, as the ranges between them can
+have both orientations (the structural variants of \code{\link[=findSVs]{findSVs()}} are on the
+strand of their rearranged ranges).  Metadata columns:
 \itemize{
 \item \code{score}: the width on the \emph{target} genome;
 \item \code{pattern}: the pattern of the window, with its flanks, such as

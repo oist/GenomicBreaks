@@ -67,7 +67,9 @@ sv
 
 - its _target_ range and its `query` range cover the rearranged block, `A`, on
   each genome;
-- its strand is the strand of the flanks;
+- its strand is the strand of `A`, `-`, as for any range of a `GBreaks`
+  object: an inversion is on the strand opposite to its flanks, so that plots
+  draw it as they draw the inverted block;
 - `score` is its width on the _target_ genome;
 - `type` is the kind of structural variant, here an inversion (`Inv`);
 - `name` is the kind of pattern followed by the pattern without the flanks:
@@ -83,7 +85,7 @@ knitr::include_graphics("sv_anatomy.svg")
 Sequences can be assembled in either orientation.  When the flanks are on the
 minus strand of the _query_ genome, the pattern is still read in the
 direction of the flanks, which gives the same name, and the structural variant
-is on the minus strand:
+is on the plus strand, like the inverted block:
 
 ```{r otherStrand}
 findSVs(reverse(exampleInversion, query = TRUE))
@@ -187,8 +189,8 @@ _target_ genome, and between blocks 2 and 1 on the _query_ genome.  Blocks 3
 and 5 are on the plus strand like block 4, but blocks 1 and 2 are on the
 minus strand: the moved block has the orientation of its flanks at one place
 (`A`), and the opposite orientation at the other (`a`).  Such a transposition
-is named `Tra Aa`, and is on the `*` strand, as its flanks have no common
-strand:
+is named `Tra Aa`.  Like any transposition, it is on the strand of the moved
+block:
 
 ```{r translocationOpposite}
 opposite <- permutationVectorToGBreaks(c(-3, -1, 4, 2, 5))
@@ -348,9 +350,10 @@ metadata(sv)$remaining
 
 The three structural variants are found in two iterations, and one colinear
 block remains: they explain all the differences between the two genomes.  The first
-inversion is on the minus strand because its flanks, block 2 and the merged
-blocks 5 and 6, are inside the second inversion, which contains it: unlike the
-blocks of a one-to-one alignment, structural variants can overlap.
+inversion is on the plus strand because its flanks, block 2 and the merged
+blocks 5 and 6, are on the minus strand, inside the second inversion, which
+contains it: unlike the blocks of a one-to-one alignment, structural variants
+can overlap.
 
 The breakpoint regions of the second iteration are computed after the removal
 of the structural variants of the first one, and can contain their blocks.  Here, the left breakpoint

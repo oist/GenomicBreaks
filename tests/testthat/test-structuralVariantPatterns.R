@@ -91,7 +91,8 @@ test_that("the double inversion examples are found, in both readings", {
   # Two inversions each, named after the pattern
   expect_equal(lengths(sv), rep(2, 4))
   expect_equal(vapply(sv, \(x) unique(x$name), ""), c("Dbl b c A", "Dbl C a b", "Dbl C a b", "Dbl b c A"))
-  expect_equal(vapply(sv, \(x) unique(as.character(strand(x))), ""), c("+", "+", "-", "-"))
+  # Inversions are on the strand opposite to their flanks.
+  expect_equal(vapply(sv, \(x) unique(as.character(strand(x))), ""), c("-", "-", "+", "+"))
   for (x in sv) {
     expect_equal(as.character(x$index), c("2-4", "2-4"))
     expect_equal(as.character(granges(x), ignore.strand = TRUE), c("chrA:200-390", "chrA:300-490"))
@@ -152,7 +153,7 @@ test_that("twin inversions are found in both readings, within tol", {
     expect_length(svAt(moveToOtherTargetSeq(gb, 1), "Twi"), 0)
     expect_length(svAt(moveToOtherTargetSeq(gb, 4), "Twi"), 0)
   }
-  expect_equal(as.character(strand(findSVs(twinRev))), c("-", "-"))
+  expect_equal(as.character(strand(findSVs(twinRev))), c("+", "+"))
   expect_length(svAt(exampleNotTwinInversions, "Twi"), 0)
 })
 
@@ -206,7 +207,7 @@ test_that("a simulation made of three overlapping inversions is found", {
   sv <- sv[startsWith(sv$name, "Tpl")]
   expect_equal(start(sv$index) - 1L, c(1L, 1L, 1L))
   expect_equal(sv$name, rep("Tpl C e B A d", 3))
-  expect_equal(as.character(strand(sv)), c("+", "+", "+"))
+  expect_equal(as.character(strand(sv)), c("-", "-", "-"))
 })
 
 test_that("the bundled examples have no triple inversions", {

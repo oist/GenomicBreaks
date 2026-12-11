@@ -51,7 +51,9 @@
 #'
 #' @return A `GBreaks` object with one range per window.  Its _target_ range
 #' and its `query` range cover the ranges between the flanks on each genome,
-#' and its strand is the strand of the flanks.  Metadata columns:
+#' and its strand is the strand of the flanks, as the ranges between them can
+#' have both orientations (the structural variants of [`findSVs()`] are on the
+#' strand of their rearranged ranges).  Metadata columns:
 #'
 #' - `score`: the width on the _target_ genome;
 #' - `pattern`: the pattern of the window, with its flanks, such as

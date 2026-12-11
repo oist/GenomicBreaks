@@ -41,8 +41,9 @@ last one.}
 \code{findSVs()} returns a \code{GBreaks} object with one range per structural
 variant.  For an inversion, its \emph{target} range and its \code{query} range go
 from the first to the last breakpoint region on each genome; for a
-transposition, they are the moved range.  Its strand is the strand of the
-flanks.  Metadata columns:
+transposition, they are the moved range.  Its strand is the strand of its
+rearranged ranges: for an inversion, the strand opposite to its flanks;
+for a transposition, the strand of the moved range.  Metadata columns:
 \itemize{
 \item \code{score}: the width of the structural variant on the \emph{target} genome, as
 in the objects returned by \code{\link[=coalesce_contigs]{coalesce_contigs()}};
@@ -88,11 +89,14 @@ lower case otherwise.  For instance, \verb{X a Y} is the pattern of an inversion
 
 A structural variant is an inversion (\code{type} \code{Inv}) or a transposition
 (\code{Tra}).  Its \code{name} is the kind of pattern in which it was found, followed
-by the pattern of the rearranged ranges, and its strand is the strand of
-its flanks.  The patterns are listed by \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
-and structural variants without a pattern are not found; \code{iterateSVs()}
-reports the ranges that it drops as \emph{unexplained} structural variants
-(\code{Unx}, see the section \emph{Scales}):
+by the pattern of the rearranged ranges, read in the direction of its
+flanks.  Its strand is the strand of its rearranged ranges, as for the
+ranges of any \code{GBreaks} object: an inversion is on the strand opposite to
+its flanks, and a transposition on the strand of its moved range, so that
+plots draw them as they draw the alignments.  The patterns are listed by
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}}, and structural variants without a pattern
+are not found; \code{iterateSVs()} reports the ranges that it drops as
+\emph{unexplained} structural variants (\code{Unx}, see the section \emph{Scales}):
 \itemize{
 \item \verb{Inv a}: inversion of one range.
 \item \verb{Twi a b}: twin inversions, two inverted neighbours that may share a
@@ -112,8 +116,7 @@ they have the same size, the structural variant covers both, and is named
 \verb{Tra B A}.  When the flanks of the two places where the moved range is
 seen are on opposite strands, the moved range has the orientation of its
 flanks at one place and the opposite one at the other: the structural
-variant is named \verb{Tra Aa}, and is on the \code{*} strand (see the section
-\emph{Transpositions}).
+variant is named \verb{Tra Aa} (see the section \emph{Transpositions}).
 }
 
 \code{removeSVs()} removes the rearranged ranges of the structural variants found
@@ -271,7 +274,8 @@ when the flanks of the payload region are on the \emph{query} sequence of \code{
 
 The name of a transposition compares the strand of the moved range with
 the strand of its flanks: \verb{Tra A} when they are the same, \verb{Tra a} when the
-moved range is inverted.  When both places are seen, the flanks of the
+moved range is inverted.  Whatever its name, a transposition is on the
+strand of its moved range.  When both places are seen, the flanks of the
 payload region and the flanks of the site can be on opposite strands: the
 moved range then reads \code{A} at one place and \code{a} at the other, and the
 transposition is named \verb{Tra Aa}.  This happens when another rearrangement
@@ -328,7 +332,8 @@ future versions.
 
 \examples{
 findSVs(exampleInversion)
-# The same, with the flanks on the minus strand of the query genome
+# The same, with the flanks on the minus strand of the query genome: the
+# inverted range, and the inversion, are on the plus strand.
 findSVs(reverse(exampleInversion, query = TRUE))
 findSVs(exampleDoubleInversion1)
 findSVs(exampleTranslocation)
