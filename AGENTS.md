@@ -1579,6 +1579,47 @@ _Aggregate Results_) is removed.
 - The statistics of the template recorded in "Default scales" were computed
   with the package's template, before its removal.
 
+### Review of the pull request, first comments (2026-12-11)
+
+The user's comments, and what was done (more comments to come):
+
+- `data-raw/StructuralVariantPatterns.R`: "If breakpoint graph theory is not
+  essential to the explanation, please avoid its vocabulary and use the one
+  from GenomicBreaks and Plessy 2024 (ranges, aligned regions, unaligned
+  regions, etc.).  I find "adjascency" extremely difficult and vague for
+  non-specialites (and myself)."  The script, the help pages of `findSVs()`
+  and `structuralVariantPatterns()`, NEWS and the vignette now speak of range
+  starts and ends, junctions (the place between two consecutive ranges of a
+  genome), unaligned regions, shortest series of inversions and shared
+  breakpoints, instead of extremities, adjacencies, cycles, scenarios and
+  reused breakpoints.  Use these words in new text.  The test helper
+  `bruteCycles()` keeps the theory, which is its method, and explains it in
+  these words; the literature summarised in the vignette keeps its own terms.
+- "Should the Checks be in this file or in the regression tests?"  The checks
+  of the script test the enumeration with its search functions, so they stay
+  there.  What `findSVs()` needs from the tables was already tested through
+  `findSVs()` on all 30 patterns; a test now checks the internal tables
+  directly.
+- `R/patternInversions.R`: "shouldn't it be a lazy-loaded data instead?"
+  Lazy-loaded data (`data/`) is not seen by the package's own functions when
+  the package is not attached (checked with a test package: `pkg::f()` fails
+  with "object not found").  The two generated tables are therefore internal
+  data, `R/sysdata.rda`, which the script writes with `save()`; it holds only
+  these two objects.  The harness of a session that sources the R files must
+  also `load()` it.
+- `breakpointsInInversions()`: GPos or IPos were suggested to simplify the
+  probe made with `pmin()` and `pmax()`.  Not used: breakpoint regions are
+  ranges of any width, not positions.  The probe now widens the zero-width
+  regions explicitly with `resize()`, with the reason in a comment:
+  `findOverlaps()` counts a zero-width range that borders a range as within
+  it.
+- "It would be nice if `removeSVs` would also work on the output of
+  `iterateSVs`, at least for plotting purposes."  Without `index` column,
+  `removeSVs()` now removes the ranges of `gb` that lie within a structural
+  variant on the _target_ genome.  `removeSVs(gb, iterateSVs(gb))` gives the
+  ranges of `metadata(sv)$remaining` (checked on the 200 simulations).
+- Templates: see "Templates removed".
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`
