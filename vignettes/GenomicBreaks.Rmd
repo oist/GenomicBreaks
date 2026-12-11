@@ -274,10 +274,14 @@ gb_Neu |> forceSeqLengths() |> reverse(query = TRUE) |>
 ## “Oxford” dot plots
 
 The function `makeOxfordPlots()` outputs “Oxford” macrosynteny plots in which
-all the sequence levels are merged.  By default (`diag = TRUE`), the _query_
-sequences are reordered and, when there are several, the ones aligned in the
-opposite orientation are reverse-complemented and marked with `(-)`, so that
-the alignments follow the diagonal (see `?orientQuerySeqLevels`).
+all the sequence levels are merged, and the alignments are coloured by strand.
+By default (`diag = TRUE`), the _query_ sequences are reordered and, when there
+are several, the ones aligned in the opposite orientation are
+reverse-complemented and marked with `(-)`, so that the alignments follow the
+diagonal (see `?orientQuerySeqLevels`).  To plot a part of an object, such as
+a structural variant and its surroundings, with the same orientations as in the
+plot of the whole object, pass the whole object as `diag`, for instance
+`makeOxfordPlots(zoomOn(gb, region), diag = gb)`.
 
 ```{r oxford_plots}
 makeOxfordPlots(gb)

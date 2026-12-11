@@ -16,9 +16,14 @@
 #'        (see [`orderQuerySeqLevels()`]) and, when there is more than one,
 #'        by reverse-complementing those that are aligned in the opposite
 #'        orientation (see [`orientQuerySeqLevels()`]).  The names of the
-#'        reverse-complemented sequences are followed by `(-)`.
-#' @param col Colour of the plotted dots or lines by `seqnames`, `strand` or
-#'        `score`.
+#'        reverse-complemented sequences are followed by `(-)`.  Instead of
+#'        `TRUE`, `diag` can be a `GBreaks` object, such as the one from which
+#'        `gb` was extracted: the _query_ sequences that are
+#'        reverse-complemented in its plot are then reverse-complemented in
+#'        this one, even if it shows only one of them, so that the two plots
+#'        can be compared.
+#' @param col Colour of the plotted dots or lines by `strand` (default),
+#'        `seqnames` or `score`.
 #'
 #' @return Returns a `ggplot2` object that can be further modified using the
 #' `+` operator.  Use `type = 'none'` to receive an object without _geom_
@@ -38,8 +43,16 @@
 #' # chrQ2 is aligned in the opposite orientation and carries an inversion
 #' # longer than its flanks.  It is reverse-complemented when diagonalising.
 #' gb <- permutationVectorToGBreaks(c(1, 2, 3, -8, 5, 6, 7, -4), qsplit = c(3, 5))
-#' makeOxfordPlots(gb, col = "strand")
-#' makeOxfordPlots(gb, col = "strand", diag = FALSE)
+#' makeOxfordPlots(gb)
+#' makeOxfordPlots(gb, diag = FALSE)
+#'
+#' # Zoomed on the inversion, chrQ2 is not reverse-complemented, as it is the
+#' # only query sequence of the plot.  To compare with the plot of the whole
+#' # object, orient it as in that plot.
+#' sv  <- iterateSVs(gb)
+#' inv <- zoomOn(gb, sv[sv$type == "Inv"], expand = 0.2)
+#' makeOxfordPlots(inv)
+#' makeOxfordPlots(inv, diag = gb)
 #'
 #' @import ggplot2
 #' @importFrom S4Vectors DataFrame
@@ -48,12 +61,14 @@
 makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
                              sp1ChrArms = NULL, sp2ChrArms = NULL,
                              type = c("line", "point", "none"), size = 1,
-                             diag = TRUE, col = c("seqnames", "strand", "score")) {
+                             diag = TRUE, col = c("strand", "seqnames", "score")) {
 
   if (length(gb) == 0) return(ggplot())
 
   col  <- match.arg(col)
   type <- match.arg(type)
+  if (! (isTRUE(diag) || isFALSE(diag) || inherits(diag, "GBreaks")))
+    stop("'diag' must be TRUE, FALSE or a GBreaks object.")
 
   if (sp1Name == "target") {
     possibleName <- unique(genome(gb))
@@ -71,18 +86,34 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
   seqlevels(gb)       <- seqlevelsInUse(gb)
   seqlevels(gb$query) <- seqlevelsInUse(gb$query)
 
-  # Ensure we have sequence lengths
+  # Ensure we have sequence lengths.  The missing lengths of the query
+  # sequences are taken from the reference object if there is one, so that the
+  # coordinates of their reverse complements are the same as in its plot.
+  if (inherits(diag, "GBreaks")) {
+    diag <- forceSeqLengths(diag)
+    refLengths <- seqlengths(diag$query)[seqlevels(gb$query)]
+    missingLengths <- is.na(seqlengths(gb$query)) & ! is.na(refLengths)
+    if (any(missingLengths)) {
+      query <- gb$query
+      seqlengths(query)[missingLengths] <- refLengths[missingLengths]
+      gb$query <- query
+    }
+  }
   gb <- forceSeqLengths(gb)
 
-  # Reverse-complement the query sequences aligned in the opposite orientation,
-  # unless there is only one, so that its coordinates remain the original ones.
-  flipped <- character(0)
-  if (isTRUE(diag) && length(seqlevels(gb$query)) > 1) {
+  # Reverse-complement the query sequences aligned in the opposite orientation
+  # in `gb`, or in the reference object, unless it has only one query
+  # sequence, so that its coordinates remain the original ones.
+  flippedSeqLevels <- function(gb) {
+    if (length(seqlevelsInUse(gb$query)) < 2) return(character(0))
     orientation <- orientQuerySeqLevels(gb)
-    flipped <- names(orientation)[orientation == -1]
-    toFlip <- as.character(seqnames(gb$query)) %in% flipped
-    if (any(toFlip)) gb[toFlip] <- reverse(gb[toFlip], query = TRUE)
+    names(orientation)[orientation == -1]
   }
+  flipped <- character(0)
+  if (isTRUE(diag))              flipped <- flippedSeqLevels(gb)
+  if (inherits(diag, "GBreaks")) flipped <- flippedSeqLevels(diag)
+  toFlip <- as.character(seqnames(gb$query)) %in% flipped
+  if (any(toFlip)) gb[toFlip] <- reverse(gb[toFlip], query = TRUE)
 
   # Merge seq levels if needed.
   mergeSeqLevelsIfMany_and_convert_to_DF <- function(gr, seqs, name) {
@@ -99,7 +130,7 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
 
   targetMerged <- mergeSeqLevelsIfMany_and_convert_to_DF(gb,       seqlevelsInUse(gb),       sp1Name)
 
-  if(isTRUE(diag)) {
+  if(! isFALSE(diag)) {
     newOrder <- orderQuerySeqLevels_DF_GR(targetMerged, gb$query)
     seqlevels(gb$query) <- seqlevels(gb$query)[newOrder]
   }
@@ -172,8 +203,15 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
     breaks$sp2 <- calcBreakPosition(gb$query)
     ticks$sp2  <- calcLabelPosition(breaks$sp2)
     labels$sp2 <- seqlevelsInUse(gb$query)
-    isFlipped  <- labels$sp2 %in% flipped
-    labels$sp2[isFlipped] <- paste(labels$sp2[isFlipped], "(-)")
+    # Follow the names of the reverse-complemented sequences with " (-)", and
+    # the other names with an invisible text of the same width, so that the
+    # names stay aligned whatever the font (padding with spaces would align
+    # them only in fixed-width fonts).
+    if (any(labels$sp2 %in% flipped))
+      labels$sp2 <- lapply(labels$sp2, \(name)
+        if (name %in% flipped) bquote(paste(.(name), " (-)"))
+        else                   bquote(paste(.(name), phantom(" (-)")))
+      ) |> as.expression()
   }
   else {
     breaks$sp2 <- end(sp2ChrArms)

@@ -193,8 +193,15 @@
  * **Breaking change:** with `diag = TRUE` (the default), `makeOxfordPlots()`
    also reverse-complements the _query_ sequences that `orientQuerySeqLevels()`
    designates, unless there is only one, and follows their names with `(-)`
-   on the axis.  The _query_ coordinates and the strands in the data of the
-   plot are those of the reverse complements.
+   on the axis.  The other names are followed by an invisible text of the same
+   width, so that the names stay aligned.  The _query_ coordinates and the
+   strands in the data of the plot are those of the reverse complements.
+ * `diag` in `makeOxfordPlots()` can also be a `GBreaks` object, such as the
+   one from which the plotted object was extracted with `zoomOn()`: the
+   _query_ sequences that are reverse-complemented in its plot are then
+   reverse-complemented in the new plot too, so that the two can be compared.
+ * **Breaking change:** `makeOxfordPlots()` colours the alignments by strand
+   by default (`col = "strand"`).
  * `makeOxfordPlots()` no longer uses `aes_string()` and the `size` aesthetic
    for lines, which `ggplot2` deprecated in versions 3.0.0 and 3.4.0, and
    therefore emits no deprecation warnings.  `GenomicBreaks` now requires
