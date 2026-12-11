@@ -110,15 +110,9 @@
    Applied to the object that remains after `iterateSVs()`
    (`metadata(x)$remaining`), it classifies the junctions that no structural
    variant explains.
- * The _Count Features_ R Markdown template finds structural variants with
-   `iterateSVs()`: its `inverted_width_target` and `translocated_width_target`
-   statistics now measure the inverted and moved ranges of all iterations,
-   instead of the ranges before them, which `flagAll()` flagged.
-   `inverted_width_target` includes the inversions of the twin, double and
-   triple inversions, one width per inversion.  The new statistic
-   `inversion_breakpoints_in_inversions_target` counts the breakpoints of
-   inversions that fall in another inversion (see
-   `breakpointsInInversions()`).
+ * **Breaking change:** the R Markdown templates _Count Features_ and
+   _Aggregate Results_ are removed: they were no longer used.  The pipeline
+   `plessy_nf_GenomicBreaks` has its own copy of the first one.
  * `inv2UCSCData()` finds the inversions with `findSVs()`, and displays the
    inversions of one range (`Inv a`).
  * `bridgeRegions()` finds colinear ranges with the pattern matcher of

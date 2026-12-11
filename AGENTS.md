@@ -546,7 +546,8 @@ removed: `flagInversions()`, `flagDoubleInversions()`,
   `transpositionPlaces()` and `structuralVariantPatterns()`
   (`test-structuralVariantPatterns.R`, `test-transpositions.R`).
 - `inv2UCSCData()` uses `findSVs()`.  The _Count Features_ template
-  (`inst/rmarkdown/templates/countFeatures`) uses `findSVs()`: its
+  (`inst/rmarkdown/templates/countFeatures`, removed on 2026-12-11: see
+  "Templates removed") uses `findSVs()`: its
   `inverted_width_target` and `translocated_width_target` statistics were the
   widths of the left flanks, and are now those of the rearranged ranges.
 - (Updated 2026-12-11: the template now calls `iterateSVs()`, see
@@ -991,7 +992,8 @@ information wanted (where the inversion breakpoints are).
   central ranges that each inversion spans on the _target_ genome (`A-B`,
   `B-C`).
 - `inv2UCSCData()` selects `Inv a`, as its display needs one inverted range
-  between two flanks.  The _Count Features_ template selects `type == "Inv"`:
+  between two flanks.  The _Count Features_ template (removed on
+  2026-12-11) selects `type == "Inv"`:
   its `inverted_width_target` now includes the inversions of the composite
   patterns, one width per inversion (`name == "Inv a"` would restore the
   former statistic).
@@ -1490,8 +1492,8 @@ good.  Let's mark it experimental."
 - `iterateSVs()` defaults to `scales = c(0, 250, 500, 1000, 2000, 4000,
   8000)`, marked experimental in its help page (section _Scales_ and the
   `scales` argument), in NEWS and in the vignette _Finding structural
-  variants_.  The _Count Features_ template calls `iterateSVs(coa)`, so it
-  uses the default; its text says so.
+  variants_.  The _Count Features_ template called `iterateSVs(coa)`, so it
+  used the default; its text said so (templates removed the same day).
 - A range alone on its sequence on both genomes is no longer dropped (the
   agent's decision, to confirm with the user): it keeps no ranges apart,
   and was reported as an unexplained structural variant without breakpoint
@@ -1531,8 +1533,8 @@ have to be careful to not mix or confuse them."
   reduction an alignment went through (`o2o`, `o2m`, `m2o`, `m2m`); the file
   name is the only trace.  `findSVs()`, `iterateSVs()` and `findWindows()`
   warn when ranges overlap.  `coalesce_contigs()` and what is built on it
-  (`wholeGenomeClassification()`, the indices, the _Count Features_
-  template) assume a one-to-one alignment without checking.  The work on
+  (`wholeGenomeClassification()`, the indices) assume a one-to-one
+  alignment without checking.  The work on
   many-to-one alignments (branch `many_to_one`, `alignmentDepth()`) needs
   objects whose ranges overlap.
 
@@ -1560,6 +1562,21 @@ confusing."  Asked, the user chose:
   (`ifelse(strand == "+", ...)`): unstranded transpositions are drawn
   falling.  Not changed.
 
+### Templates removed (2026-12-11)
+
+The user, reviewing the pull request: "I have not used these templates for
+years; let's remove them."  `inst/rmarkdown/templates` (_Count Features_ and
+_Aggregate Results_) is removed.
+
+- The pipeline `plessy_nf_GenomicBreaks` has its own `skeleton.Rmd`
+  (checked at its commit `74baaf8`, v0.24.0.2).  It takes
+  `system.file("extdata/contigs.genome.maf.gz", package = "GenomicBreaks")`
+  as its default input, and it calls `flagColinearAlignments()` and
+  `flagAll()`, which this branch removes: the pipeline must be updated
+  before it uses this version of the package.
+- The statistics of the template recorded in "Default scales" were computed
+  with the package's template, before its removal.
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`
@@ -1576,8 +1593,9 @@ simulations):
 - Transpositions are moves of one range, possibly inverted, on the same
   sequence or not; the type `Tra` of `findSVs()` covers both.  The example
   objects `exampleTranslocation*` and the statistic
-  `translocated_width_target` of the _Count Features_ template keep their
-  names (the prose of the vignettes was reworded on 2026-12-11).
+  `translocated_width_target` (template of the pipeline
+  `plessy_nf_GenomicBreaks`) keep their names (the prose of the vignettes
+  was reworded on 2026-12-11).
 - A move of range `A` is seen in two places of the _target_ order, both
   found on the _target_ ranges, without `swap()`:
   - the **payload region** `U A V`: three consecutive _target_ ranges, with
