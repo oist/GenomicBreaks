@@ -49,14 +49,5 @@ m
 image(m)
 
 makeOxfordPlots(exampleColinear5)
-#> Warning: `aes_string()` was deprecated in ggplot2 3.0.0.
-#> ℹ Please use tidy evaluation idioms with `aes()`.
-#> ℹ See also `vignette("ggplot2-in-packages")` for more information.
-#> ℹ The deprecated feature was likely used in the GenomicBreaks package.
-#>   Please report the issue to the authors.
-#> Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
-#> ℹ Please use `linewidth` instead.
-#> ℹ The deprecated feature was likely used in the GenomicBreaks package.
-#>   Please report the issue to the authors.
 
 ```

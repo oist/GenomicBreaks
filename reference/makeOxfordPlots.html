@@ -100,11 +100,16 @@ concatenating them.</p>
 
 
 <dt id="arg-size">size<a class="anchor" aria-label="anchor" href="#arg-size"></a></dt>
-<dd><p>The size of the plotted dots or segments.</p></dd>
+<dd><p>The size of the plotted dots, or the width of the plotted
+segments.</p></dd>
 
 
 <dt id="arg-diag">diag<a class="anchor" aria-label="anchor" href="#arg-diag"></a></dt>
-<dd><p>Diagonalise the plot by reordering <em>query</em> sequence levels.</p></dd>
+<dd><p>Diagonalise the plot by reordering the <em>query</em> sequence levels
+(see <code><a href="orderQuerySeqLevels.html">orderQuerySeqLevels()</a></code>) and, when there is more than one,
+by reverse-complementing those that are aligned in the opposite
+orientation (see <code><a href="orientQuerySeqLevels.html">orientQuerySeqLevels()</a></code>).  The names of the
+reverse-complemented sequences are followed by <code>(-)</code>.</p></dd>
 
 
 <dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
@@ -116,7 +121,9 @@ concatenating them.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Returns a <code>ggplot2</code> object that can be further modified using the
 <code>+</code> operator.  Use <code>type = 'none'</code> to receive an object without <em>geom</em>
-layer.</p>
+layer.  The <em>query</em> coordinates and the strands of its data are those of
+the plot, that is, of the reverse complement for the <em>query</em> sequences that
+<code>diag</code> reverse-complemented.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -138,6 +145,14 @@ layer.</p>
 <span class="r-plt img"><img src="makeOxfordPlots-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">exampleTranslocation</span>, type <span class="op">=</span> <span class="st">"p"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="makeOxfordPlots-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># chrQ2 is aligned in the opposite orientation and carries an inversion</span></span></span>
+<span class="r-in"><span><span class="co"># longer than its flanks.  It is reverse-complemented when diagonalising.</span></span></span>
+<span class="r-in"><span><span class="va">gb</span> <span class="op">&lt;-</span> <span class="fu"><a href="permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="op">-</span><span class="fl">8</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">7</span>, <span class="op">-</span><span class="fl">4</span><span class="op">)</span>, qsplit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">gb</span>, col <span class="op">=</span> <span class="st">"strand"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="makeOxfordPlots-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">makeOxfordPlots</span><span class="op">(</span><span class="va">gb</span>, col <span class="op">=</span> <span class="st">"strand"</span>, diag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="makeOxfordPlots-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -48,8 +48,8 @@ Bruna Fistarol
 permutationVector(exampleInversion) |>
   GenomicBreaks:::extendedPermutation() |>
   GenomicBreaks:::breakpoint_graph()
-#> IGRAPH 189ce43 U--- 8 4 -- 
+#> IGRAPH 165f38f U--- 8 4 -- 
 #> + attr: color (e/c), unoriented (e/n)
-#> + edges from 189ce43:
+#> + edges from 165f38f:
 #> [1] 3--5 3--4 4--6 5--6
 ```

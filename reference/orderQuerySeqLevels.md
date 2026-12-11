@@ -51,6 +51,11 @@ The order only makes sense relative to a single sequence level of the
 *target* genome, so the function will stop with error if there was more
 than one.
 
+## See also
+
+Other seqlevel functions:
+[`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
+
 ## Author
 
 Charles Plessy

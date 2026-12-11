@@ -543,29 +543,16 @@ gb_Neu |> forceSeqLengths() |> reverse(query = TRUE) |>
 The function
 [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
 outputs “Oxford” macrosynteny plots in which all the sequence levels are
-merged.
+merged. By default (`diag = TRUE`), the *query* sequences are reordered
+and, when there are several, the ones aligned in the opposite
+orientation are reverse-complemented and marked with `(-)`, so that the
+alignments follow the diagonal (see
+[`?orientQuerySeqLevels`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)).
 
 ``` r
 
 makeOxfordPlots(gb)
 ```
-
-    ## Warning: `aes_string()` was deprecated in ggplot2 3.0.0.
-    ## ℹ Please use tidy evaluation idioms with `aes()`.
-    ## ℹ See also `vignette("ggplot2-in-packages")` for more information.
-    ## ℹ The deprecated feature was likely used in the GenomicBreaks package.
-    ##   Please report the issue to the authors.
-    ## This warning is displayed once per session.
-    ## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
-    ## generated.
-
-    ## Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
-    ## ℹ Please use `linewidth` instead.
-    ## ℹ The deprecated feature was likely used in the GenomicBreaks package.
-    ##   Please report the issue to the authors.
-    ## This warning is displayed once per session.
-    ## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
-    ## generated.
 
 ![](GenomicBreaks_files/figure-html/oxford_plots-1.png)
 

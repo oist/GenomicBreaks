@@ -258,6 +258,32 @@
   `GBreaks` method sets its two columns in one assignment (3.7 s to 1.2
   s on 2.26 million ranges), and no longer removes a `dist` column from
   the *query* ranges.
+- Fix
+  [`orderQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orderQuerySeqLevels.md)
+  and
+  [`orderQuerySeqLevels_DF_GR()`](https://oist.github.io/GenomicBreaks/reference/orderQuerySeqLevels.md),
+  which used the start of the *target* ranges instead of their midpoint.
+- New
+  [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
+  function, which tells which *query* sequences to reverse-complement so
+  that their alignments follow the diagonal of a pairwise plot. It uses
+  the covariance of the coordinates of the aligned bases, so that,
+  unlike the orientation of the majority of the aligned bases (as in
+  `last-dotplot --strands2=1`), it follows the flanks of inversions that
+  are longer than them.
+- **Breaking change:** with `diag = TRUE` (the default),
+  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  also reverse-complements the *query* sequences that
+  [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
+  designates, unless there is only one, and follows their names with
+  `(-)` on the axis. The *query* coordinates and the strands in the data
+  of the plot are those of the reverse complements.
+- [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  no longer uses
+  [`aes_string()`](https://ggplot2.tidyverse.org/reference/aes_.html)
+  and the `size` aesthetic for lines, which `ggplot2` deprecated in
+  versions 3.0.0 and 3.4.0, and therefore emits no deprecation warnings.
+  `GenomicBreaks` now requires `ggplot2` 3.4.0 or later.
 
 ## GenomicBreaks 0.25.0
 

@@ -505,26 +505,16 @@ coordinate of the most distal alignment.</p>
 <h3 id="oxford-dot-plots">“Oxford” dot plots<a class="anchor" aria-label="anchor" href="#oxford-dot-plots"></a>
 </h3>
 <p>The function <code><a href="../reference/makeOxfordPlots.html">makeOxfordPlots()</a></code> outputs “Oxford”
-macrosynteny plots in which all the sequence levels are merged.</p>
+macrosynteny plots in which all the sequence levels are merged. By
+default (<code>diag = TRUE</code>), the <em>query</em> sequences are
+reordered and, when there are several, the ones aligned in the opposite
+orientation are reverse-complemented and marked with <code>(-)</code>,
+so that the alignments follow the diagonal (see
+<code><a href="../reference/orientQuerySeqLevels.html">?orientQuerySeqLevels</a></code>).</p>
 <div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/makeOxfordPlots.html">makeOxfordPlots</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Warning: `aes_string()` was deprecated in ggplot2 3.0.0.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> Please use tidy evaluation idioms with `aes()`.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> See also `vignette("ggplot2-in-packages")` for more information.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> The deprecated feature was likely used in the <span style="color: #0000BB;">GenomicBreaks</span> package.</span></span>
-<span><span class="co">##   Please report the issue to the authors.</span></span>
-<span><span class="co">## <span style="color: #555555;">This warning is displayed once per session.</span></span></span>
-<span><span class="co">## <span style="color: #555555;">Call `lifecycle::last_lifecycle_warnings()` to see where this warning was</span></span></span>
-<span><span class="co">## <span style="color: #555555;">generated.</span></span></span></code></pre>
-<pre><code><span><span class="co">## Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> Please use `linewidth` instead.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> The deprecated feature was likely used in the <span style="color: #0000BB;">GenomicBreaks</span> package.</span></span>
-<span><span class="co">##   Please report the issue to the authors.</span></span>
-<span><span class="co">## <span style="color: #555555;">This warning is displayed once per session.</span></span></span>
-<span><span class="co">## <span style="color: #555555;">Call `lifecycle::last_lifecycle_warnings()` to see where this warning was</span></span></span>
-<span><span class="co">## <span style="color: #555555;">generated.</span></span></span></code></pre>
 <p><img src="GenomicBreaks_files/figure-html/oxford_plots-1.png" class="r-plt" alt="" width="700"></p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/makeOxfordPlots.html">makeOxfordPlots</a></span><span class="op">(</span><span class="va">gb_Neu</span>, col <span class="op">=</span> <span class="st">"strand"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"N. crassa chrIII vs P. comata chr7 “Oxford” plot"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="GenomicBreaks_files/figure-html/oxford_plots-2.png" class="r-plt" alt="" width="700"></p>
@@ -532,7 +522,7 @@ macrosynteny plots in which all the sequence levels are merged.</p>
 customised. Also, when there is only one sequence levels in the
 <em>target</em> or <em>query</em> genomes, their name is displayed, and
 addition of numeric scales show meaningful coordinates.</p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/makeOxfordPlots.html">makeOxfordPlots</a></span><span class="op">(</span><span class="va">gb</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">seqnames</span>        <span class="op">==</span> <span class="st">"chrI"</span>,</span>
 <span>                             <span class="fu">seqnames</span><span class="op">(</span><span class="va">query</span><span class="op">)</span> <span class="op">==</span> <span class="st">"NC_047487.1"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -553,7 +543,7 @@ object with no layer, that you can customise at wish.</p>
 <p>You can retrieve the genomic sequences of the ranges in the
 <code>GBreaks</code> objects provided that a <code>BSgenome</code>
 packages are available and were indicated at load time.</p>
-<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/getSeq.html">getSeq</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## DNAStringSet object of length 505:</span></span>
 <span><span class="co">##        width seq</span></span>
@@ -596,7 +586,7 @@ genome:</p>
 │ chrB:101-200 │ chrC:201-300 │ chrB:301-400 │ (Query genome)
 └──────────────┴──────────────┴──────────────┘</code></pre>
 <p>Is represented as:</p>
-<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exampleTranslocation</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 3 ranges and 1 metadata column:</span></span>
 <span><span class="co">##       seqnames    ranges strand |        query</span></span>
@@ -606,7 +596,7 @@ genome:</p>
 <span><span class="co">##   [3]     chrA   301-400      + | chrB:301-400</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">exampleTranslocation</span><span class="op">)</span></span></code></pre></div>
 <p><img src="GenomicBreaks_files/figure-html/ideal_insertions-1.png" class="r-plt" alt="" width="700"></p>
 <p>See
@@ -623,7 +613,7 @@ variant of type <code>Tra</code>. When two neighbouring ranges are
 exchanged, either of them can be seen as moved: the smaller one is
 reported, or both as one structural variant (<code>Tra B A</code>) when
 they have the same size.</p>
-<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exampleTranslocation</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 7 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |        query     score     type        name</span></span>
@@ -634,13 +624,13 @@ they have the same size.</p>
 <span><span class="co">##   [1] chrA:201-200,chrA:301-300  chrB:201-300         2</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">coa</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">sv</span><span class="op">$</span><span class="va">type</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## </span></span>
 <span><span class="co">## Inv Tra Unx </span></span>
 <span><span class="co">##   4  11   0</span></span></code></pre>
-<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv</span><span class="op">[</span><span class="va">sv</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"Tra"</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 11 ranges and 7 metadata columns:</span></span>
 <span><span class="co">##        seqnames          ranges strand |                     query     score</span></span>
@@ -710,7 +700,7 @@ they have the same size.</p>
 <span><span class="co">##   [11]        73</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
-<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">coa</span>, chrT <span class="op">=</span> <span class="st">"chrI"</span>, xlim <span class="op">=</span> <span class="fu"><a href="../reference/gb2xlim.html">gb2xlim</a></span><span class="op">(</span><span class="va">coa</span><span class="op">[</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="GenomicBreaks_files/figure-html/detect_trivial_insertions-1.png" class="r-plt" alt="" width="700"></p>
 </div>
@@ -727,7 +717,7 @@ for definitions.</p>
 <p>More inversions are found after coalescing colinear blocks because of
 situations where <code>+ - +</code> was <code>+ - - +</code> before
 collapsing.</p>
-<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="va">sv</span><span class="op">[</span><span class="va">sv</span><span class="op">$</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/pkg/BiocGenerics/man/match.html" class="external-link">%in%</a></span> <span class="st">"Inv a"</span><span class="op">]</span>   <span class="co"># Inversions of one range between two flanks</span></span>
 <span><span class="va">inv</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 4 ranges and 7 metadata columns:</span></span>
@@ -751,7 +741,7 @@ collapsing.</p>
 <span><span class="co">##   [4] NC_047496.1:351097-353061,NC_047496.1:371884-373078        53</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
-<div class="sourceCode" id="cb77"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">window</span> <span class="op">&lt;-</span> <span class="va">inv</span><span class="op">$</span><span class="va">index</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span>   <span class="co"># The inverted range and its flanks</span></span>
 <span>  <span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">coa</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">start</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span><span class="op">:</span><span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">end</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -769,7 +759,7 @@ properties.<a class="anchor" aria-label="anchor" href="#classification-of-the-ge
 <em>bridge</em> regions. The <em>bridge</em> regions are always flanked
 by <em>collinear alignments</em> and the <em>isolated alignments</em>
 are always flanked by <em>breakpoint regions</em>.</p>
-<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wgo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wholeGenomeClassification.html">wholeGenomeClassification</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">coa</span><span class="op">)</span></span>
 <span><span class="va">wgo</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRanges object with 981 ranges and 1 metadata column:</span></span>
@@ -788,7 +778,7 @@ are always flanked by <em>breakpoint regions</em>.</p>
 <span><span class="co">##   [981]     chrM 80919-85779      + | collinear alignment</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 17 sequences (1 circular) from sacCer3 genome</span></span></code></pre>
-<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">wgo</span><span class="op">$</span><span class="va">type</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## </span></span>
 <span><span class="co">##  isolated alignment collinear alignment   breakpoint region       bridge region </span></span>

@@ -399,6 +399,11 @@ Functions that compute properties of breakpoint graphs.
 
   Ordering permutation for *query* relative to *target*
 
+- [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
+  :
+
+  Orientation of *query* sequences relative to *target*
+
 - [`scaf_align_plot()`](https://oist.github.io/GenomicBreaks/reference/scaf_align_plot.md)
   : Plot Alignment of Single Reference Scaffold
 
