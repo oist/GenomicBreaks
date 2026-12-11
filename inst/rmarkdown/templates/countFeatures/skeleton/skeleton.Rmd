@@ -88,8 +88,12 @@ Find structural variants
 
 Structural variants are found by matching patterns in the coalesced
 alignments, removing them, and searching again until none is found (see
-`?iterateSVs`).  Each variant is reported with the range of its inverted or
-moved blocks.  The inversions found in patterns of two or three neighbouring or
+`?iterateSVs`).  This is repeated at the default scales of `iterateSVs()`
+(experimental): before each scale, from 250 bases to 8 kb, the remaining
+alignments that are narrower than the scale are dropped and reported as
+unexplained (`Unx`), which can reveal the structural variants that they kept
+apart.  Each variant is reported with the range of its inverted or moved
+blocks.  The inversions found in patterns of two or three neighbouring or
 overlapping inversions are reported one by one, as inversions (`Inv`).
 
 ```{r find_SVs}

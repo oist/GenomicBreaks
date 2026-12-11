@@ -87,7 +87,8 @@ GenomicBreaks:::allPossiblePairClasses
 # The junctions that structural variants do not explain: an inversion at
 # the end of a sequence has one flank only, and matches no pattern.
 gb <- permutationVectorToGBreaks(c(1, 2, -3, 4, -5))
-sv <- iterateSVs(gb)
+# Scale 0: the ranges of this example are narrower than the default scales.
+sv <- iterateSVs(gb, scales = 0)
 sv
 flagPairs(metadata(sv)$remaining)
 table(flagPairs(metadata(sv)$remaining)$pairs)

@@ -44,7 +44,8 @@
 #' gb
 #' metadata(gb)$events
 #' permutationVector(gb)
-#' iterateSVs(gb)
+#' # Scale 0: the ranges are narrower than the default scales.
+#' iterateSVs(gb, scales = 0)
 #'
 #' # Pre-computed simulations, stored as permutation vectors
 #' sims <- readRDS(system.file("extdata/simulatedRearrangements.rds",

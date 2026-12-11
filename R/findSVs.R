@@ -60,9 +60,18 @@
 #' genomes is not dropped, as it keeps no ranges apart.  Ranges are therefore
 #' dropped only once the patterns have failed to explain them, and the
 #' structural variants narrower than a scale are still found at the lower
-#' scales.  The `scale` column gives
-#' the scale at which each structural variant was found.  The default scale,
-#' `0`, drops nothing.
+#' scales.  The `scale` column gives the scale at which each structural
+#' variant was found.
+#'
+#' The default scales, 0, 250, 500, 1000, 2000, 4000 and 8000 bases, are
+#' experimental.  They were chosen on one alignment of _Oikopleura_ genomes
+#' and tested on another: in both, the largest inversions (0.75 to 1 Mb) were
+#' missed at the scale 0 and found at the scales 500 to 4000.  `scales = 0`
+#' drops nothing.  The scales are numbers of bases: in objects whose ranges
+#' are narrower than 250 bases, such as the examples of this package, the
+#' default drops every range that remains after the scale 0, except the ranges
+#' alone on their sequence on both genomes.  Use smaller scales, or
+#' `scales = 0`, for such objects.
 #'
 #' Each dropped range is reported as an _unexplained_ structural variant, of
 #' type and name `Unx`.  Its ranges are those of the dropped range on each
@@ -241,7 +250,7 @@
 #'        is issued when more structural variants remain to be found after the
 #'        last one.
 #' @param scales Numbers of bases, in increasing order (see the section
-#'        _Scales_).
+#'        _Scales_).  The default is experimental.
 #'
 #' @return `findSVs()` returns a `GBreaks` object with one range per structural
 #' variant.  For an inversion, its _target_ range and its `query` range go
@@ -316,9 +325,11 @@
 #' gb[3:4]       <- resize(gb[3:4], 20)
 #' gb$query[3:4] <- resize(gb$query[3:4], 20)
 #' gb
-#' iterateSVs(gb)
+#' # Nothing is found at the scale 0.
+#' iterateSVs(gb, scales = 0)
 #' # At scale 50, they are dropped and reported as unexplained (Unx), with
-#' # the regions between them and their neighbours.
+#' # the regions between them and their neighbours.  The default scales, of
+#' # 250 bases and more, would drop all the ranges of this example.
 #' sv <- iterateSVs(gb, scales = c(0, 50))
 #' sv
 #' sv$tbreaks[sv$type == "Unx"]
@@ -404,7 +415,8 @@ removeSVs <- function(gb, sv, tol = Inf) {
 #' @rdname findSVs
 #' @export
 
-iterateSVs <- function(gb, tol = Inf, maxIterations = 10, scales = 0) {
+iterateSVs <- function(gb, tol = Inf, maxIterations = 10,
+                       scales = c(0, 250, 500, 1000, 2000, 4000, 8000)) {
   if (!is.numeric(scales) || length(scales) == 0 || anyNA(scales) ||
       any(scales < 0) || is.unsorted(scales, strictly = TRUE))
     stop("'scales' must be non-negative numbers in increasing order.")

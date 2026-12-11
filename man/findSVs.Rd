@@ -10,7 +10,12 @@ findSVs(gb, tol = Inf)
 
 removeSVs(gb, sv, tol = Inf)
 
-iterateSVs(gb, tol = Inf, maxIterations = 10, scales = 0)
+iterateSVs(
+  gb,
+  tol = Inf,
+  maxIterations = 10,
+  scales = c(0, 250, 500, 1000, 2000, 4000, 8000)
+)
 }
 \arguments{
 \item{gb}{A \code{\link{GBreaks}} object, sorted (see \code{\link[=isSorted]{isSorted()}}) except for
@@ -30,7 +35,7 @@ is issued when more structural variants remain to be found after the
 last one.}
 
 \item{scales}{Numbers of bases, in increasing order (see the section
-\emph{Scales}).}
+\emph{Scales}).  The default is experimental.}
 }
 \value{
 \code{findSVs()} returns a \code{GBreaks} object with one range per structural
@@ -129,9 +134,18 @@ and the rest is coalesced.  A range that is alone on its sequence on both
 genomes is not dropped, as it keeps no ranges apart.  Ranges are therefore
 dropped only once the patterns have failed to explain them, and the
 structural variants narrower than a scale are still found at the lower
-scales.  The \code{scale} column gives
-the scale at which each structural variant was found.  The default scale,
-\code{0}, drops nothing.
+scales.  The \code{scale} column gives the scale at which each structural
+variant was found.
+
+The default scales, 0, 250, 500, 1000, 2000, 4000 and 8000 bases, are
+experimental.  They were chosen on one alignment of \emph{Oikopleura} genomes
+and tested on another: in both, the largest inversions (0.75 to 1 Mb) were
+missed at the scale 0 and found at the scales 500 to 4000.  \code{scales = 0}
+drops nothing.  The scales are numbers of bases: in objects whose ranges
+are narrower than 250 bases, such as the examples of this package, the
+default drops every range that remains after the scale 0, except the ranges
+alone on their sequence on both genomes.  Use smaller scales, or
+\code{scales = 0}, for such objects.
 
 Each dropped range is reported as an \emph{unexplained} structural variant, of
 type and name \code{Unx}.  Its ranges are those of the dropped range on each
@@ -350,9 +364,11 @@ gb <- permutationVectorToGBreaks(c(1, -3, 5, 6, -2, 4), qsplit = c(4, 1, 1))
 gb[3:4]       <- resize(gb[3:4], 20)
 gb$query[3:4] <- resize(gb$query[3:4], 20)
 gb
-iterateSVs(gb)
+# Nothing is found at the scale 0.
+iterateSVs(gb, scales = 0)
 # At scale 50, they are dropped and reported as unexplained (Unx), with
-# the regions between them and their neighbours.
+# the regions between them and their neighbours.  The default scales, of
+# 250 bases and more, would drop all the ranges of this example.
 sv <- iterateSVs(gb, scales = c(0, 50))
 sv
 sv$tbreaks[sv$type == "Unx"]

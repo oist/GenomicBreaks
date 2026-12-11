@@ -453,7 +453,7 @@ test_that("a moved range larger than the ranges between its two places is not re
   wide <- object(300)
   expect_length(findSVs(wide), 0)
   expect_length(findSVs(swap(wide, sort = TRUE)), 0)
-  expect_length(metadata(iterateSVs(wide))$remaining, 6)
+  expect_length(metadata(iterateSVs(wide, scales = 0))$remaining, 6)
   # Without s and t, Y and A are exchanged, and Y is the smaller one.
   sv <- findSVs(wide[-c(3, 5)])
   expect_equal(as.character(granges(sv)), "chrA:200-289:+")
@@ -551,7 +551,7 @@ test_that("iterating reveals the structural variants that contain others", {
 })
 
 test_that("iterations stop at maxIterations, with a warning", {
-  expect_warning(sv <- iterateSVs(exampleNestedInversions, maxIterations = 1), "remain")
+  expect_warning(sv <- iterateSVs(exampleNestedInversions, maxIterations = 1, scales = 0), "remain")
   expect_equal(sv$iteration, 1L)
   expect_length(metadata(sv)$remaining, 3)
 })
@@ -573,7 +573,7 @@ hiddenInversion[3:4]       <- resize(hiddenInversion[3:4], 20)
 hiddenInversion$query[3:4] <- resize(hiddenInversion$query[3:4], 20)
 
 test_that("scales reveal the structural variants hidden by ranges that match no pattern", {
-  sv <- iterateSVs(hiddenInversion)
+  sv <- iterateSVs(hiddenInversion, scales = 0)
   expect_length(sv, 0)
   expect_length(metadata(sv)$remaining, 6)
   sv <- iterateSVs(hiddenInversion, scales = c(0, 50))
@@ -613,7 +613,7 @@ test_that("unexplained structural variants have the junctions of the dropped ran
   # own, and its junctions are on both genomes.
   gb <- GBreaks(target = GRanges(c("chrA:100-189:+", "chrA:200-219:-", "chrA:300-389:-")),
                 query  = GRanges(c("chrB:100-189",   "chrB:200-219",   "chrB:300-389")))
-  expect_length(iterateSVs(gb), 0)
+  expect_length(iterateSVs(gb, scales = 0), 0)
   sv <- iterateSVs(gb, scales = c(0, 50))
   expect_equal(sv$name, "Unx")
   expect_equal(as.character(granges(sv)), "chrA:200-219:-")
@@ -624,7 +624,7 @@ test_that("unexplained structural variants have the junctions of the dropped ran
   # The first and the last ranges of a sequence have one junction.
   gb <- GBreaks(target = GRanges(c("chrA:100-119:+", "chrA:200-289:+", "chrA:300-319:+")),
                 query  = GRanges(c("chrB:300-319",   "chrB:200-289",   "chrB:100-119")))
-  expect_length(iterateSVs(gb), 0)
+  expect_length(iterateSVs(gb, scales = 0), 0)
   sv <- iterateSVs(gb, scales = c(0, 50))
   expect_equal(sv$name, c("Unx", "Unx"))
   expect_equal(as.character(unlist(sv$tbreaks)), c("chrA:120-199", "chrA:290-299"))
@@ -701,7 +701,7 @@ test_that("iterating at several scales follows its definition", {
       unexplained <- c(unexplained, paste(scale, 0, txt(gb), txt(gb$query), "Unx",
                                           gaps(gb), gaps(gb$query))[small])
       gb <- gb[!small]
-      sv <- iterateSVs(gb)
+      sv <- iterateSVs(gb, scales = 0)
       gb <- metadata(sv)$remaining
       sv$scale <- rep(scale, length(sv))
       found <- c(found, describe(sv))
@@ -775,14 +775,14 @@ test_that("ranges that overlap are not neighbours, and give a warning", {
   # An inverted segment in two pieces, as in a one-to-many alignment where
   # the two pieces overlap by five bases on the query genome.
   gb <- permutationVectorToGBreaks(c(1, -3, -2, 4))
-  expect_identical(iterateSVs(gb)$name, "Inv a")
+  expect_identical(iterateSVs(gb, scales = 0)$name, "Inv a")
   overlapping <- gb
   end(overlapping$query[3]) <- start(overlapping$query[2]) + 4L
   msg <- "overlap on the query genome: the patterns are those of a one-to-one alignment"
   expect_warning(sv <- findSVs(overlapping), msg)
   expect_length(sv, 0)
   # One warning, however many iterations
-  w <- capture_warnings(sv <- iterateSVs(overlapping))
+  w <- capture_warnings(sv <- iterateSVs(overlapping, scales = 0))
   expect_length(w, 1)
   expect_match(w, msg)
   expect_length(sv, 0)

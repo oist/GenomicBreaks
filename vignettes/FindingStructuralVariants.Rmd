@@ -381,7 +381,7 @@ hidden <- permutationVectorToGBreaks(c(1, -3, 5, 6, -2, 4), qsplit = c(4, 1, 1))
 hidden[3:4]       <- resize(hidden[3:4], 20)
 hidden$query[3:4] <- resize(hidden$query[3:4], 20)
 hidden
-iterateSVs(hidden)[, c("type", "name")]
+iterateSVs(hidden, scales = 0)[, c("type", "name")]
 ```
 
 With several `scales`, `iterateSVs()` iterates at each scale in turn.  Before
@@ -414,10 +414,18 @@ unexplained$qbreaks
 
 Here, the two dropped ranges are neighbours on the _target_ genome and share
 the region between them; on the _query_ genome, each is alone on its sequence
-and has no breakpoint region.  Look at the remaining ranges of the default
-scale before choosing the scales, and at the unexplained structural variants
+and has no breakpoint region.  Look at the remaining ranges of the scale 0
+before choosing the scales, and at the unexplained structural variants
 afterwards.  Scales that increase in steps drop the shortest ranges first,
 and let the patterns explain the others before their turn comes.
+
+The scales are numbers of bases.  By default, `iterateSVs()` iterates at the
+scales 0, 250, 500, 1000, 2000, 4000 and 8000 (experimental), which were
+chosen on alignments of real genomes.  As the blocks of the examples of this
+vignette are 90 bases wide, the default would drop all of them that remain
+after the scale 0: the examples use smaller scales, or `scales = 0`.  A range
+that is alone on its sequence on both genomes is never dropped, as it keeps
+no ranges apart.
 
 ## What remains
 
@@ -431,7 +439,7 @@ pattern.
 
 ```{r remaining}
 ends <- permutationVectorToGBreaks(c(1, 2, -3, 4, -5))
-sv3 <- iterateSVs(ends)
+sv3 <- iterateSVs(ends, scales = 0)
 sv3[, c("type", "name")]
 flagPairs(metadata(sv3)$remaining)
 ```

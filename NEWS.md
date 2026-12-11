@@ -39,8 +39,9 @@
    as an _unexplained_ structural variant (type and name `Unx`, `iteration`
    0), with the ranges and the strand of the dropped range, and with the
    regions between it and its neighbours on each genome as breakpoint
-   regions; `Unx` is the third level of the `type` column.  The default,
-   `scales = 0`, drops nothing.
+   regions; `Unx` is the third level of the `type` column.  The default
+   scales, 0, 250, 500, 1000, 2000, 4000 and 8000 bases, are experimental;
+   `scales = 0` drops nothing.
  * `findSVs()`, `iterateSVs()` and `findWindows()` warn when ranges overlap
    on either genome: their patterns are those of a one-to-one alignment, and
    two ranges that overlap, as in a one-to-many or many-to-one alignment,

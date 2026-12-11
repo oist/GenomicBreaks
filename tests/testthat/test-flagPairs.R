@@ -75,13 +75,13 @@ test_that("the pairs of what remains after iterateSVs() are not colinear", {
   # An inversion at the end of a sequence has one flank only: no pattern
   # describes it, and its junction remains.
   gb <- permutationVectorToGBreaks(c(1, 2, -3, 4, -5))
-  sv <- iterateSVs(gb)
+  sv <- iterateSVs(gb, scales = 0)
   expect_equal(sv$name, "Inv a")
   expect_equal(as.character(flagPairs(metadata(sv)$remaining)$pairs), c("Inv", "Bnd"))
   # What remains is coalesced.
   classes <- character(0)
   for (gb in loadSimulations(30)) {
-    remaining <- metadata(iterateSVs(gb))$remaining
+    remaining <- metadata(iterateSVs(gb, scales = 0))$remaining
     pairs <- flagPairs(remaining)$pairs
     expect_false(any(pairs %in% "Col"))
     classes <- c(classes, as.character(pairs))
