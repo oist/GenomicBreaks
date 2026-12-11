@@ -13,8 +13,8 @@
 #' of the _query_ genome on which the flanks can be.
 #'
 #' - `Inv`, inversion: `X a Y`.
-#' - `Twi`, twin inversions: `X a b Y`, two neighbouring inversions that share
-#'   a breakpoint.
+#' - `Twi`, twin inversions: `X a b Y`, two neighbouring inversions that may
+#'   share a breakpoint.
 #' - `Dbl`, two overlapping inversions: `X b c A Y` (`A B C`, then `b a C`,
 #'   then `b c A`) and `X C a b Y` (`A B C`, then `A c b`, then `C a b`).
 #'   With flanks on the opposite strand, the same central ranges need three

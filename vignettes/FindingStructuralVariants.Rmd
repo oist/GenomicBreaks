@@ -97,7 +97,7 @@ name tells in which pattern it was found:
 | Type  | Names                                 | Pattern                                                         | Rearrangements |
 |-------|---------------------------------------|-----------------------------------------------------------------|----------------|
 | `Inv` | `Inv a`                               | Inversion of one block                                          | 1              |
-| `Inv` | `Twi a b`                             | Two neighbouring inversions that share a breakpoint             | 2              |
+| `Inv` | `Twi a b`                             | Two neighbouring inversions, which may share a breakpoint       | 2              |
 | `Inv` | `Dbl b c A`, `Dbl C a b`              | Two overlapping inversions                                      | 2              |
 | `Inv` | `Tpl` and 26 patterns                 | Three overlapping inversions (see `?structuralVariantPatterns`) | 3              |
 | `Tra` | `Tra A`, `Tra a`, `Tra Aa`, `Tra B A` | Transposition of one block (see _Transpositions_ below)         | 1              |
@@ -144,7 +144,8 @@ genome.
 
 Each junction of a pattern is a breakpoint of one of its inversions, except
 when a breakpoint is reused.  The two inversions of `Twi a b` share their
-middle junction.  In the 8 patterns of three inversions on 4 central blocks,
+middle junction, which holds one breakpoint of both, or two breakpoints close
+enough to fall in one region (see _Breakpoint regions_ below).  In the 8 patterns of three inversions on 4 central blocks,
 five junctions serve six breakpoints: two of the inversions then have three
 regions on one of the genomes, two of which hold one breakpoint, reused from
 the other inversion, that can be in either.
@@ -258,6 +259,24 @@ sv <- findSVs(exampleTranslocation)
 sv$tbreaks
 width(sv$tbreaks)
 ```
+
+The two inversions of twin inversions (`Twi a b`) share the region between
+their blocks.  Its width limits how far apart their breakpoints can be: a
+region of a few bases is compatible with one breakpoint of both inversions,
+and a wide one with two breakpoints that are close to each other.  The shared
+regions are those that two inversions of twins both list:
+
+```{r twinShared}
+twin <- findSVs(permutationVectorToGBreaks(c(1, -2, -3, 4)))
+twin[, "name"]
+regions <- unlist(twin[startsWith(twin$name, "Twi")]$tbreaks)
+shared  <- regions[duplicated(regions)]
+shared
+width(shared)
+```
+
+The same lines with `qbreaks` give the shared regions on the _query_ genome,
+and they work on the result of `iterateSVs()` too.
 
 The regions of all structural variants can be gathered in one `GRanges`
 object, for instance to compare them with a gene annotation:

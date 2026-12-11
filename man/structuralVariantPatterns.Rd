@@ -41,8 +41,8 @@ breakpoints: colinear neighbours are coalesced first (see
 of the \emph{query} genome on which the flanks can be.
 \itemize{
 \item \code{Inv}, inversion: \verb{X a Y}.
-\item \code{Twi}, twin inversions: \verb{X a b Y}, two neighbouring inversions that share
-a breakpoint.
+\item \code{Twi}, twin inversions: \verb{X a b Y}, two neighbouring inversions that may
+share a breakpoint.
 \item \code{Dbl}, two overlapping inversions: \verb{X b c A Y} (\verb{A B C}, then \verb{b a C},
 then \verb{b c A}) and \verb{X C a b Y} (\verb{A B C}, then \verb{A c b}, then \verb{C a b}).
 With flanks on the opposite strand, the same central ranges need three

@@ -23,8 +23,9 @@
 #' (`Unx`, see the section _Scales_):
 #'
 #' - `Inv a`: inversion of one range.
-#' - `Twi a b`: twin inversions, two inverted neighbours that share a
-#'   breakpoint.
+#' - `Twi a b`: twin inversions, two inverted neighbours that may share a
+#'   breakpoint: the junction between them is one breakpoint region, which
+#'   can hold one breakpoint of both inversions or two close breakpoints.
 #' - `Dbl b c A` and `Dbl C a b`: two overlapping inversions.
 #' - `Tpl` and one of 26 patterns: three overlapping inversions.
 #'
@@ -95,7 +96,9 @@
 #' - Each junction of a pattern is a breakpoint of one of its inversions,
 #'   unless a breakpoint is reused: an inversion and its two breakpoint
 #'   regions on each genome are then one cycle of the breakpoint graph.  The
-#'   two inversions of `Twi a b` share their middle junction.  In the 8
+#'   two inversions of `Twi a b` share their middle junction, which holds
+#'   one breakpoint of both, or two breakpoints close enough to fall in one
+#'   region.  In the 8
 #'   patterns of triple inversions with 4 central ranges, five junctions serve
 #'   six breakpoints: one inversion has two regions on each genome, and the
 #'   two others have three regions on one of the genomes, where one of their
