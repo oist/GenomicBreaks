@@ -49,6 +49,10 @@ seqlevels(gb$query) <- seqlevels(gb$query)[orderQuerySeqLevels(gb)]
 seqlevels(gb$query)
 
 }
+\seealso{
+Other seqlevel functions:
+\code{\link[=orientQuerySeqLevels]{orientQuerySeqLevels()}}
+}
 \author{
 Charles Plessy
 }

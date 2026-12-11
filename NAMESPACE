@@ -76,6 +76,7 @@ export(mizaru_index)
 export(nb_cycles_k)
 export(orderQuerySeqLevels)
 export(orderQuerySeqLevels_DF_GR)
+export(orientQuerySeqLevels)
 export(permutationVector)
 export(permutationVectorToGBreaks)
 export(plotApairOfChrs)
@@ -191,6 +192,7 @@ importFrom(methods,
 importFrom(pwalign,pairwiseAlignment)
 importFrom(rtracklayer,import.gff3)
 importFrom(stats,
+  ave,
   complete.cases,
   cov.wt,
   na.omit,

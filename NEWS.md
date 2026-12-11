@@ -184,6 +184,17 @@
    longer removes a `dist` column from the _query_ ranges.
  * Fix `orderQuerySeqLevels()` and `orderQuerySeqLevels_DF_GR()`, which used
    the start of the _target_ ranges instead of their midpoint.
+ * New `orientQuerySeqLevels()` function, which tells which _query_ sequences
+   to reverse-complement so that their alignments follow the diagonal of a
+   pairwise plot.  It uses the covariance of the coordinates of the aligned
+   bases, so that, unlike the orientation of the majority of the aligned bases
+   (as in `last-dotplot --strands2=1`), it follows the flanks of inversions
+   that are longer than them.
+ * **Breaking change:** with `diag = TRUE` (the default), `makeOxfordPlots()`
+   also reverse-complements the _query_ sequences that `orientQuerySeqLevels()`
+   designates, unless there is only one, and follows their names with `(-)`
+   on the axis.  The _query_ coordinates and the strands in the data of the
+   plot are those of the reverse complements.
 
 # GenomicBreaks 0.25.0
 

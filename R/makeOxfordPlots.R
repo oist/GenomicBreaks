@@ -11,13 +11,19 @@
 #' @param sp2ChrArms A `GBreaks` object of chromosome arms in sp2 genome
 #' @param type The type of the plot (`point`, `line` or `none`)
 #' @param size The size of the plotted dots or segments.
-#' @param diag Diagonalise the plot by reordering _query_ sequence levels.
+#' @param diag Diagonalise the plot by reordering the _query_ sequence levels
+#'        (see [`orderQuerySeqLevels()`]) and, when there is more than one,
+#'        by reverse-complementing those that are aligned in the opposite
+#'        orientation (see [`orientQuerySeqLevels()`]).  The names of the
+#'        reverse-complemented sequences are followed by `(-)`.
 #' @param col Colour of the plotted dots or lines by `seqnames`, `strand` or
 #'        `score`.
 #'
 #' @return Returns a `ggplot2` object that can be further modified using the
 #' `+` operator.  Use `type = 'none'` to receive an object without _geom_
-#' layer.
+#' layer.  The _query_ coordinates and the strands of its data are those of
+#' the plot, that is, of the reverse complement for the _query_ sequences that
+#' `diag` reverse-complemented.
 #'
 #' @author Aleksandra Bliznina
 #' @author Charles Plessy
@@ -27,6 +33,12 @@
 #' @examples
 #' makeOxfordPlots(exampleTranslocation)
 #' makeOxfordPlots(exampleTranslocation, type = "p")
+#'
+#' # chrQ2 is aligned in the opposite orientation and carries an inversion
+#' # longer than its flanks.  It is reverse-complemented when diagonalising.
+#' gb <- permutationVectorToGBreaks(c(1, 2, 3, -8, 5, 6, 7, -4), qsplit = c(3, 5))
+#' makeOxfordPlots(gb, col = "strand")
+#' makeOxfordPlots(gb, col = "strand", diag = FALSE)
 #'
 #' @import ggplot2
 #' @importFrom S4Vectors DataFrame
@@ -60,6 +72,16 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
 
   # Ensure we have sequence lengths
   gb <- forceSeqLengths(gb)
+
+  # Reverse-complement the query sequences aligned in the opposite orientation,
+  # unless there is only one, so that its coordinates remain the original ones.
+  flipped <- character(0)
+  if (isTRUE(diag) && length(seqlevels(gb$query)) > 1) {
+    orientation <- orientQuerySeqLevels(gb)
+    flipped <- names(orientation)[orientation == -1]
+    toFlip <- as.character(seqnames(gb$query)) %in% flipped
+    if (any(toFlip)) gb[toFlip] <- reverse(gb[toFlip], query = TRUE)
+  }
 
   # Merge seq levels if needed.
   mergeSeqLevelsIfMany_and_convert_to_DF <- function(gr, seqs, name) {
@@ -149,6 +171,8 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
     breaks$sp2 <- calcBreakPosition(gb$query)
     ticks$sp2  <- calcLabelPosition(breaks$sp2)
     labels$sp2 <- seqlevelsInUse(gb$query)
+    isFlipped  <- labels$sp2 %in% flipped
+    labels$sp2[isFlipped] <- paste(labels$sp2[isFlipped], "(-)")
   }
   else {
     breaks$sp2 <- end(sp2ChrArms)

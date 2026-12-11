@@ -31,7 +31,11 @@ makeOxfordPlots(
 
 \item{size}{The size of the plotted dots or segments.}
 
-\item{diag}{Diagonalise the plot by reordering \emph{query} sequence levels.}
+\item{diag}{Diagonalise the plot by reordering the \emph{query} sequence levels
+(see \code{\link[=orderQuerySeqLevels]{orderQuerySeqLevels()}}) and, when there is more than one,
+by reverse-complementing those that are aligned in the opposite
+orientation (see \code{\link[=orientQuerySeqLevels]{orientQuerySeqLevels()}}).  The names of the
+reverse-complemented sequences are followed by \verb{(-)}.}
 
 \item{col}{Colour of the plotted dots or lines by \code{seqnames}, \code{strand} or
 \code{score}.}
@@ -39,7 +43,9 @@ makeOxfordPlots(
 \value{
 Returns a \code{ggplot2} object that can be further modified using the
 \code{+} operator.  Use \code{type = 'none'} to receive an object without \emph{geom}
-layer.
+layer.  The \emph{query} coordinates and the strands of its data are those of
+the plot, that is, of the reverse complement for the \emph{query} sequences that
+\code{diag} reverse-complemented.
 }
 \description{
 Takes a \code{\link{GBreaks}} object and prepares an Oxford (macrosynteny) of the
@@ -49,6 +55,12 @@ concatenating them.
 \examples{
 makeOxfordPlots(exampleTranslocation)
 makeOxfordPlots(exampleTranslocation, type = "p")
+
+# chrQ2 is aligned in the opposite orientation and carries an inversion
+# longer than its flanks.  It is reverse-complemented when diagonalising.
+gb <- permutationVectorToGBreaks(c(1, 2, 3, -8, 5, 6, 7, -4), qsplit = c(3, 5))
+makeOxfordPlots(gb, col = "strand")
+makeOxfordPlots(gb, col = "strand", diag = FALSE)
 
 }
 \seealso{
