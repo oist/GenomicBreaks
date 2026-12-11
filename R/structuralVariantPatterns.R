@@ -115,22 +115,27 @@ svTypes      <- c("Inv", "Tra", "Unx")
 
 # The patterns of inversions, twin inversions and double inversions, as
 # signed permutations read with the flanks on the plus strand (see
-# R/windowPatterns.R).  The patterns of triple inversions are generated in
-# R/tripleInversionPatterns.R.
+# R/windowPatterns.R).  The patterns of triple inversions
+# (`tripleInversionPatterns`, in the same form) and the simple inversions of
+# every pattern (`patternInversions`, see patternReadings()) are internal data
+# (R/sysdata.rda), made by data-raw/StructuralVariantPatterns.R.
 inversionPatterns       <- list("X a Y"     = c(1L, -2L, 3L))
 twinInversionPatterns   <- list("X a b Y"   = c(1L, -2L, -3L, 4L))
 doubleInversionPatterns <- list("X b c A Y" = c(1L,  4L, -2L, -3L, 5L),
                                 "X C a b Y" = c(1L, -3L, -4L,  2L, 5L))
 
 # The two readings of each pattern, as findSVs() matches them, with one row
-# per simple inversion of the pattern (see R/patternInversions.R): the name of
-# the window as computed by windowPatterns() (`window`), its width, the name
-# of the pattern, the strand of the flanks, and the junctions of the window
-# where the breakpoints of the inversion are, on the target genome (`t`) and on
-# the query genome (`q`).  Junction i is between the i-th and the (i + 1)-th
-# range of the window, in target order or in query order.  When the flanks are
-# on the minus strand, the query genome is read in the other direction, which
-# reverses the order of its junctions.
+# per simple inversion of the pattern (`patternInversions`): the name of the
+# window as computed by windowPatterns() (`window`), its width, the name of
+# the pattern, the strand of the flanks, and the junctions of the window where
+# the breakpoints of the inversion are, on the target genome (`t`) and on the
+# query genome (`q`).  Junction i is between the i-th and the (i + 1)-th range
+# of the window, in target order or in query order.  An inversion has three
+# junctions on a genome when it shares a breakpoint with another inversion of
+# the pattern: the shared breakpoint is in one of the two junctions that it
+# has in common with that inversion.  When the flanks are on the minus strand,
+# the query genome is read in the other direction, which reverses the order of
+# its junctions.
 
 patternReadings <- function() {
   p     <- structuralVariantPatterns()
