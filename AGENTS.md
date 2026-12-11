@@ -1430,6 +1430,49 @@ answer was not one of the proposed options.
   error of `test-monkey_indices.R` in the earlier full runs of this
   session); pointing `system.file()` at the working copy's `inst/` runs them.
 
+### Test: an inversion of 0.8 Mb between two haplotypes (2026-12-11)
+
+The user gave a one-to-many alignment (LAST `o2m` of nf-core/pairgenomealign,
+MAF, 17,710 alignments) of the alternate assembly of one _Oikopleura_
+individual (_query_: PAR_alt, chr1_alt, chr2_alt) against its primary
+assembly (_target_: PAR, XSR, YSR, chr1, chr2), with an inversion of about
+0.8 Mb on PAR, as a test of the iterative approach, which must not be fitted
+to this case.  The computations are not in the repository.
+
+- One-to-many: the _query_ depth reaches 12, and consecutive pieces of the
+  inverted segment overlap on the _query_ genome by 1 base to 5 kb.
+  `precede()` does not see two ranges that overlap as neighbours, so the
+  pieces stay apart: no inversion of 100 kb or more with the default scale
+  or the ladder (0, 250, 500, 1000, 2000, 4000, 8000); 668 kb of it with
+  (0, 1000, 4000, 16000, 64000).  `findSVs()`, `iterateSVs()` and
+  `findWindows()` now warn when ranges overlap.
+- `last-split` needs the alignments of each _query_ sequence together: run
+  on the `o2m` file as it is (grouped by _target_ sequence), it left the
+  _query_ depth at 12.  Sorted first (`maf-sort -n2 | last-split -m1e-5`):
+  10,416 alignments, depth 1 on both genomes.  The pipeline's own `o2o` file
+  is made the other way (the many-to-one alignment split on the _target_).
+- One-to-one, default scale: not found (largest inversion 55 kb), 844 ranges
+  remain.  Ladders (0, 250, 500, 1000, 2000, 4000, 8000) and (0, 1000, 4000,
+  16000, 64000), both chosen before this test: found whole, PAR:4815385-5636063
+  (821 kb) and PAR_alt:4669746-5411970 (742 kb), at the scales 500 and
+  1000; 12 and 3 ranges remain in the whole alignment.
+- What blocks at scale 0: 15 short alignments (44 to 674 bases, 12 from XSR
+  or YSR, which the _query_ genome lacks) whose _query_ range is between the
+  four pieces of the inverted segment, between it and its right flank, or
+  between two pieces of that flank; two of them are side by side in one gap
+  (the case of the section _Scales_ of `?findSVs`).
+  After the scale 250 the inverted segment is one range, and one alignment
+  of XSR (343 bases) remains on the _query_ genome between it and its right
+  flank.  Neither pattern explains it: the site of a transposition needs two
+  ranges on the same strand (here the inverted range and its flank), and its
+  other place, on XSR, is between alignments to chr1_alt, not a payload
+  region; the inversion needs its flanks adjacent on the _query_ genome.
+  Relaxing the strand of the site would therefore not help; the scale 500
+  drops it.
+- For the user to decide: a ladder as the default of `scales` (here and in
+  the _Count Features_ template), as the default scale missed the large
+  inversions in both real alignments tested.
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`
