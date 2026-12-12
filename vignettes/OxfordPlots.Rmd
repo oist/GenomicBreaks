@@ -1,0 +1,377 @@
+---
+title: "Oxford plots for exploration and for presentation"
+author:
+ - "Claude Fable 5.2 (Anthropic), prompted by Charles Plessy"
+date: "`r format(Sys.time(), '%d %B, %Y')`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteEncoding{UTF-8}
+  %\VignetteIndexEntry{Oxford plots for exploration and for presentation}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options:
+  chunk_output_type: console
+---
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(cache = FALSE, echo = TRUE, fig.width = 6, fig.height = 5)
+# The interactive plot is only built for the website of the package, because
+# it would add several megabytes to the vignette installed with the package.
+online <- identical(Sys.getenv("IN_PKGDOWN"), "true") &&
+  requireNamespace("plotly", quietly = TRUE)
+```
+
+```{r setup}
+library("GenomicBreaks") |> suppressPackageStartupMessages()
+library("ggplot2")
+```
+
+An Oxford plot draws each alignment between two genomes as a line: its
+position along the horizontal axis is its position in the _target_ genome,
+and its position along the vertical axis is its position in the _query_
+genome.  `makeOxfordPlots()` makes such plots from `GBreaks` objects.
+
+The same plot serves two purposes that ask for different things.  To
+_explore_ an alignment, every detail must be available: each alignment, its
+coordinates, and a way to look closer.  To _present_ it, in a manuscript, on
+slides or on a poster, the figure must show the organisation of the genomes
+at a glance, in a file that drawing programs, publishers and printers handle
+without trouble.  This vignette covers the two cases in turn.
+
+# Example data
+
+The examples use a simulated alignment of two genomes of 100 Mb, in which the
+_query_ genome differs from the _target_ genome by an inversion, a segment
+moved to another chromosome, and a chromosome sequenced in the opposite
+orientation.  A tenth of the alignments are short and isolated.
+
+<details>
+<summary>Code of the simulation</summary>
+
+```{r simulation}
+set.seed(2026)
+chromosomes <- c(chr1 = 40e6, chr2 = 34e6, chr3 = 26e6)
+
+# Alignments of about 1.5 kb, about 1.5 kb apart, along a chromosome
+alignedBlocks <- function(name, length) {
+  n     <- length / 2500
+  width <- 100 + round(rexp(n, 1 / 1400))
+  end   <- cumsum(width + 10 + round(rexp(n, 1 / 1490)))
+  keep  <- end <= length
+  GRanges(name, IRanges(end = end[keep], width = width[keep]), strand = "+",
+          seqlengths = chromosomes)
+}
+target <- do.call(c, unname(Map(alignedBlocks, names(chromosomes), chromosomes)))
+
+# The query genome has the same sequences, named chrI to chrIII, ...
+query <- GRanges(c(chr1 = "chrI", chr2 = "chrII", chr3 = "chrIII")[as.character(seqnames(target))],
+                 ranges(target),
+                 seqlengths = c(chrI = 40e6, chrII = 35.2e6, chrIII = 26e6))
+# (ranges in the opposite order between the first start and the last end)
+mirror <- function(x) IRanges(min(start(x)) + max(end(x)) - end(x), width = width(x))
+# ... with an inversion of 5 Mb in chrII, ...
+inverted <- as.logical(seqnames(target) == "chr2" & start(target) > 12e6 & end(target) < 17e6)
+ranges(query)[inverted]  <- mirror(ranges(query)[inverted])
+strand(target)[inverted] <- "-"
+# ... 1.2 Mb of chrI moved to the end of chrII, ...
+moved <- as.logical(seqnames(target) == "chr1" & start(target) > 30e6 & end(target) < 31.2e6)
+query[moved] <- GRanges("chrII", shift(ranges(query)[moved], 4e6), seqinfo = seqinfo(query))
+# ... and chrIII reverse-complemented.
+opposite <- as.logical(seqnames(target) == "chr3")
+ranges(query)[opposite]  <- mirror(ranges(query)[opposite])
+strand(target)[opposite] <- "-"
+
+# Isolated alignments of 200 bases: each one is in a gap between two blocks,
+# on each genome.
+inGaps <- function(gr, n) {
+  gap <- gaps(gr, ignore.strand = TRUE)
+  gap <- sample(gap[width(gap) >= 220 & start(gap) > 1], n)
+  resize(narrow(gap, start = 11), 200)
+}
+isolated <- GBreaks(target = inGaps(target, 3500), query = inGaps(query, 3500))
+strand(isolated) <- sample(c("+", "-"), 3500, replace = TRUE)
+
+gb <- sort(c(GBreaks(target = target, query = query), isolated), ignore.strand = TRUE)
+```
+
+</details>
+
+```{r example_data}
+gb
+```
+
+# Plotting for exploration
+
+## The complete plot
+
+By default, `makeOxfordPlots()` draws every alignment, puts the sequences of
+the _query_ genome in the order that best follows the diagonal, and
+reverse-complements those that are aligned in the opposite orientation: their
+names are followed by `(-)`.  The colour is the strand of the alignments in
+the plot, that is, after this reverse-complementation.
+
+```{r complete_plot}
+makeOxfordPlots(gb)
+```
+
+The three chromosomes follow the diagonal.  The line on the other strand in
+`chr2` is the inversion, and the short line off the diagonal, between `chr1`
+and `chrII`, is the segment that moved.  The dots everywhere else are the
+isolated alignments.
+
+`diag = FALSE` plots the sequences as they are in the object.  `col`
+selects what the colour shows (`strand`, `seqnames` or `score`), and
+`type = "point"` plots a point at the start of each alignment instead of a
+line.
+
+## Interactive plots
+
+`oxfordPlotToPlotly()` converts a plot to an interactive one, with the
+_plotly_ package: drag the pointer to zoom on a region, double-click to
+come back, and point at an alignment to read its coordinates in the object.
+
+```{r interactive_plot, eval = online}
+makeOxfordPlots(gb, resolution = 2000) |> oxfordPlotToPlotly()
+```
+
+```{r interactive_plot_note, echo = FALSE, results = "asis", eval = !online}
+cat("_The interactive plot is displayed in the version of this vignette that",
+    "is on the website of the package._\n")
+```
+
+The plot above was made with `resolution = 2000`, which replaces the
+alignments that would be indistinguishable in an image of 2,000 pixels by
+single lines (see [Simplification](#simplification) below).  The text of such
+a line gives the ranges that its alignments span and their number.  This
+makes the interactive plot of whole genomes lighter:
+`r format(nrow(makeOxfordPlots(gb, resolution = 2000)$data), big.mark = ",")`
+lines here, instead of `r format(length(gb), big.mark = ",")`.  Without
+`resolution`, each alignment is in the plot with its own text, which suits
+smaller objects such as the regions extracted in the next section.
+
+In the interactive plot, the ends of the lines are not round: the isolated
+alignments, which are dots in the plot above, are faint until one zooms on
+them.
+
+## Looking closer
+
+Zooming in an interactive plot shows a region, but does not give an object
+that other functions can use.  `zoomOn()` extracts the alignments of a
+region, and `iterateSVs()` finds regions worth looking at: it finds the
+structural variants, removes them, and searches again in what remains, as
+removing a structural variant can reveal a larger one.
+
+```{r structural_variants}
+sv <- iterateSVs(gb)
+table(sv$type)
+# The widest structural variants
+sv[order(score(sv), decreasing = TRUE), c("score", "type", "name")] |> head(3)
+```
+
+The inversion and the moved segment are found, as well as each isolated
+alignment, which is a short segment at a different place in the other
+genome.  What remains once they are removed is one range per chromosome.
+
+```{r remaining}
+metadata(sv)$remaining
+```
+
+To look at the inversion, extract its region.  Pass the complete object as
+`diag`, so that the sequences of the region have the orientation that they
+have in the plot of the genomes: a _query_ sequence that is alone in a plot
+is not reverse-complemented otherwise.
+
+```{r zoom}
+inversion <- sv[sv$type == "Inv"]
+zoomOn(gb, inversion, expand = 0.2) |> makeOxfordPlots(diag = gb)
+```
+
+See `vignette("FindingStructuralVariants", package = "GenomicBreaks")` for
+the names of the structural variants and for their breakpoint regions.
+
+## Hiding the isolated alignments
+
+`keepLinked()` removes the alignments that have no neighbour on both
+genomes.  It is the method of the `maf-linked` program of
+[LAST](https://gitlab.com/mcfrith/last): an alignment is kept when it
+belongs to a group of at least three alignments that follow each other
+closely on both genomes, whatever their orientation (see `?keepLinked` for
+the details).  According to the documentation of `maf-linked`, this removes
+alignments between non-homologous insertions of homologous transposons.
+
+```{r linked}
+linked <- keepLinked(gb)
+length(gb)
+length(linked)
+makeOxfordPlots(linked)
+```
+
+The moved segment is kept, as its alignments are neighbours of each other.
+
+# Plotting for presentation
+
+## What the dots represent
+
+The lines of the plot have round ends, so that an alignment is visible
+however short it is: it is drawn at least as a dot of the width of the
+lines.  With the default `size`, a line is 0.75 mm wide.  In a plot where
+these genomes of 100 Mb are 12 cm long, 0.75 mm is
+`r format(0.75 / 120 * 100e6 / 1e3, big.mark = ",")` kb: the isolated
+alignments of 200 bases are drawn about
+`r format(round(0.75 / 120 * 100e6 / 200, -2), big.mark = ",")` times longer
+than they are.  This is what one wants when most alignments are short, as
+between distant genomes, where nothing would be visible otherwise.  Between
+closely related genomes, it gives to alignments that cover
+`r round(100 * sum(width(isolated)) / sum(width(gb)), 1)` % of the aligned
+bases, in this example, most of the ink of the figure.
+
+There are two ways to remove them.  Both change what the figure shows, and
+belong in its legend.
+
+- `keepLinked()`, as above, removes the alignments that have no neighbour.
+  The choice does not depend on the size of the figure.
+- The `minPixels` argument of `makeOxfordPlots()` removes the lines that are
+  shorter than a number of pixels of a given `resolution`, once the lines
+  that follow each other are merged (see below).  With `minPixels = 1` and a
+  resolution of 10,000 pixels, the lines shorter than
+  `r max(sum(seqlengths(gb)), sum(seqlengths(gb$query))) / 1e4 / 1e3` kb are
+  removed here.  The choice only depends on what can be seen, but it also
+  removes the short alignments that are not isolated when they are too far
+  from each other to be merged: do not use it when the plot is mostly made of
+  dots.
+
+```{r no_dots}
+makeOxfordPlots(gb, resolution = 1e4, minPixels = 1)
+```
+
+## Simplification
+
+A vector format (SVG, PDF) records each line.  With tens of thousands of
+alignments, the files are heavy, and drawing programs become slow, although
+most lines can not be told apart: here, the alignments are 1.5 kb long and
+1.5 kb apart on average, when the width of a line is several hundred
+kilobases.
+
+`resolution` is the number of pixels of the longest axis in the largest
+rendering of the figure that one has in mind.  The alignments that are on the
+same diagonal, to the nearest pixel, and separated by gaps shorter than one
+pixel, are then replaced by one line from the start of the first to the end
+of the last.  The lines that are not merged are not changed, and the new
+lines pass at less than one pixel of the ones that they replace.  A
+resolution of 10,000 pixels is enough for a figure of 18 cm printed at 1,400
+pixels per inch, or enlarged to the width of a poster of A0 format (84 cm) at
+300 pixels per inch.
+
+The lines of the simplified plot can look thinner than the ones of the
+complete plot in images of low resolution.  They have the same width, but in
+the complete plot thousands of short lines overlap, and the smoothing of
+their edges adds up.
+
+```{r lines}
+plots <- list(
+  "complete"                   = makeOxfordPlots(gb),
+  "simplified"                 = makeOxfordPlots(gb, resolution = 1e4),
+  "linked, simplified"         = makeOxfordPlots(linked, resolution = 1e4),
+  "simplified, minPixels = 1"  = makeOxfordPlots(gb, resolution = 1e4, minPixels = 1))
+sapply(plots, \(p) nrow(p$data))
+```
+
+Most of the lines that remain after the simplification are the isolated
+alignments, which can not be merged with anything: removing them is what
+makes the figure light.
+
+## Saving the figure
+
+```{r devices, include = FALSE}
+canCompare <- requireNamespace("svglite", quietly = TRUE) && capabilities("cairo")
+```
+
+The size of the file also depends on the graphics device that writes it.
+The table below gives the size, in megabytes, of the four plots saved in a
+figure of 18 cm by 15 cm with four devices.
+
+```{r file_sizes, eval = canCompare}
+megabytes <- function(plot, extension, device = NULL) {
+  file <- tempfile(fileext = paste0(".", extension))
+  on.exit(unlink(file))
+  ggsave(file, plot, device = device, width = 18, height = 15, units = "cm")
+  file.size(file) / 1e6
+}
+sizes <- data.frame(
+  lines     = sapply(plots, \(p) nrow(p$data)),
+  svglite   = sapply(plots, megabytes, "svg"),
+  svg       = sapply(plots, megabytes, "svg", grDevices::svg),
+  pdf       = sapply(plots, megabytes, "pdf"),
+  cairo_pdf = sapply(plots, megabytes, "pdf", grDevices::cairo_pdf))
+knitr::kable(sizes, digits = 2, format.args = list(big.mark = ","))
+```
+
+```{r file_sizes_note, echo = FALSE, results = "asis", eval = !canCompare}
+cat("_The table is not computed, because the svglite package or the Cairo",
+    "devices are not available._\n")
+```
+
+For SVG files:
+
+- Use the _svglite_ package, which is what `ggsave("figure.svg")` does.  It
+  writes about 100 bytes per line, with coordinates rounded to 0.01 point
+  (3.5 µm).  The `svg()` device of R writes more than twice as much per
+  line.
+- _svglite_ writes text as text, which stays editable, and which is drawn
+  with the fonts of the computer where the file is opened.  `svg()` converts
+  each letter to a shape, which looks the same everywhere and can not be
+  edited as text.
+- In R Markdown, select it with the chunk option `dev = "svglite"`.
+- A file whose name ends with `.svgz` is compressed by _svglite_, and is
+  several times smaller.  Inkscape opens such files; check that the people
+  or the systems that will receive them do too.
+
+For PDF files, the difference between devices is smaller, as PDF files are
+compressed.  `pdf()` writes smaller files than `cairo_pdf()`, and does not
+embed its fonts: it refers to the standard fonts that every PDF reader
+provides.  `cairo_pdf()` embeds the fonts that it uses, which some publishers
+require.
+
+Whatever the format, the number of lines matters beyond the size of the
+file, as a program has to draw each of them every time the figure is
+displayed.
+
+## Larger alignments
+
+The simulated genomes are small.  The same measurements on a one-to-one
+alignment of two fish genomes of 0.9 Gb, in 149,217 alignments (not
+distributed with the package), in a figure of 18 cm by 18 cm:
+
+|                           |   lines | svglite |   svg |  pdf | cairo_pdf |
+|:--------------------------|--------:|--------:|------:|-----:|----------:|
+| complete                  | 149,217 |   15.23 | 34.89 | 0.52 |      0.80 |
+| simplified                |  26,177 |    2.69 |  6.29 | 0.22 |      0.27 |
+| linked, simplified        |   3,017 |    0.34 |  0.82 | 0.04 |      0.05 |
+| simplified, minPixels = 1 |   1,271 |    0.16 |  0.42 | 0.02 |      0.03 |
+
+Sizes in megabytes, with R 4.5.3, ggplot2 4.0.3 and svglite 2.2.2.  The
+simplification took half a second.  Converting the _svglite_ file to an
+image with librsvg took 2.7 s for the complete plot and 0.6 s for the
+simplified one.
+
+`keepLinked()` removed 24,657 alignments, which cover 2.9 % of the aligned
+bases.  It does not remove every dot.  Counting as isolated the lines that
+are shorter than one pixel and more than two pixels away from every longer
+line, the simplified plot has 23,227 isolated dots, of which 495 remain
+after `keepLinked()` with its default values, and 81 with `count = 10`: they
+belong to groups of alignments that are near each other.  `minPixels = 1`
+removes them all.
+
+## In short
+
+```{r recipe, eval = FALSE}
+# Exploration: every alignment, with its coordinates
+makeOxfordPlots(gb) |> oxfordPlotToPlotly()
+
+# Presentation: without the isolated alignments, simplified for the largest
+# size at which the figure will be seen, in a light vector file
+p <- keepLinked(gb) |> makeOxfordPlots(resolution = 1e4)
+# The same, without the lines that are still shorter than one pixel
+p <- keepLinked(gb) |> makeOxfordPlots(resolution = 1e4, minPixels = 1)
+ggsave("figure.svg", p, width = 18, height = 15, units = "cm")
+ggsave("figure.pdf", p, width = 18, height = 15, units = "cm")
+```

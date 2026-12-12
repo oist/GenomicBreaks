@@ -1647,12 +1647,119 @@ coordinates in the input object (`as.character()` of the ranges on both
 genomes), mapped at the level of the plot, where an aesthetic unknown to
 `ggplot2` gives no warning.  It costs 0.6 s and 18 MB on the alignment above.
 
+Possible follow-up, agreed with the user (2026-12-12): if the `text` column
+makes plots too heavy in memory in interactive sessions (24.5 MB instead of
+6.6 MB of plot data for 149,217 ranges; exported PNG, SVG and PDF files are
+unchanged), add a `hover = FALSE` option to `makeOxfordPlots()`.
+
 Not done: a name is a tick label at the middle of its sequence, and is not
 displayed when the middle is out of view (moving it would need JavaScript run
 at each zoom); the text of an alignment is displayed near its two ends only.
 The tests need `plotly` (`skip_if_not_installed()`).  Do not run `ggplotly()`
 with `lifecycle_verbosity = "error"`: plotly 4.12.1 calls `is.ggplot()`,
 deprecated in ggplot2 3.5.2.
+
+### Oxford plots for presentation (2026-12-12)
+
+The user asked for lighter SVG and PDF files, for a way to remove the
+off-diagonal dots, for a look at the filtering step of LAST, and for a
+vignette (`vignettes/OxfordPlots.Rmd`).  Measurements below: a one-to-one
+alignment of two fish genomes of 0.9 Gb, 149,217 ranges, figure of 18 cm by
+18 cm, R 4.5.3, ggplot2 4.0.3, svglite 2.2.2.
+
+**Simplification** (`resolution`, `minPixels`; `simplifyOxfordData()` in
+`R/makeOxfordPlots.R`).  A pixel is the longest axis divided by `resolution`.
+An alignment is a line of slope 1 or -1 in the plot (`coord_fixed()`), on the
+diagonal `y - slope * x`; a lane is `floor(diagonal / pixel)`.  The
+alignments that have both ends in the same lane, between the same sequences
+and of the same colour, are merged with `reduce()` on their _target_ ranges,
+with `min.gapwidth = ceiling(pixel)`; the line goes from the start of the
+first member to the end of the last one.  Consequences: lines that are not
+merged keep their coordinates; a new line is at less than one pixel, along
+the _query_ axis, of the alignments that it replaces (tested on jittered
+simulations); the rows are in the order of the last member of each line, so
+that crossing lines overlap as in the complete plot.
+
+- Result: 26,177 lines at `resolution = 1e4`, in 0.5 s; 0.13 % of the pixels
+  differ from the complete plot at 600 dpi, 0.09 % at 4 times zoom and 0.07 %
+  at 16 times.  1,271 lines with `minPixels = 1`.  The data of the plot is
+  4.6 MB instead of 24.5 MB.
+- In images of low resolution, the lines of the simplified plot look
+  thinner: in the complete plot, the smoothed edges of thousands of
+  overlapping lines add up (at 96 dpi, 1,936 strongly inked pixels instead
+  of 1,233 for the same lines).
+- Do not snap coordinates to the pixels: lines of length zero are not drawn
+  by the R devices, even with round ends.  A first prototype did (greedy
+  chaining of snapped ends in an R loop, 2 min, 27,753 lines) and lost the
+  dots.
+- Limits: with `col = "score"`, only alignments of the same score are
+  merged; a diagonal that runs along the border of two lanes is cut where it
+  crosses it; `minPixels` also removes the short alignments that are not
+  isolated but more than one pixel apart (plots of distant genomes are made
+  of such alignments: the default is `0`).
+
+**Graphics devices.**  Sizes in MB: complete plot, simplified, simplified
+after `keepLinked()`, simplified with `minPixels = 1`.
+
+| device | complete | simplified | linked | minPixels |
+|---|---|---|---|---|
+| `svglite` | 15.23 | 2.69 | 0.34 | 0.16 |
+| `svglite`, `.svgz` | 0.68 | 0.30 | 0.04 | 0.02 |
+| `grDevices::svg` | 34.89 | 6.29 | 0.82 | 0.42 |
+| `pdf` | 0.52 | 0.22 | 0.04 | 0.02 |
+| `cairo_pdf` | 0.80 | 0.27 | 0.05 | 0.03 |
+
+`svglite` writes 102 bytes per line and `svg()` 234; `svglite` writes text
+as `<text>` elements and `svg()` as glyph shapes; `pdf()` does not embed
+fonts (`pdffonts`: Helvetica, not embedded) and `cairo_pdf()` does.  Rounding
+the coordinates of the `svg()` file to two decimals, as `svglite` and `pdf()`
+already do, gained 13 %.  In SVG, the spaces that start a text are ignored:
+`svglite` writes each string of a plotmath `paste()` as one text, so that
+`paste(name, " (-)")` lost its space; the visible labels are now single
+strings.
+
+**`keepLinked()`** (`R/keepLinked.R`) is the method of `maf-linked` (LAST).
+LAST is under the GPL, version 3 or later, and this package declares
+`BSD_3_clause` (with a placeholder `LICENSE` file, and GPL code from LAST
+already in `src/`).  To leave the choice of a licence open, the code of
+`maf-linked` was not read: the function was written from
+`doc/maf-linked.rst` and `maf-linked --help`, and the points that they do
+not define were settled by running the program on small cases:
+
+- the distance is the number of bases between two ranges, zero when they
+  overlap (`distance()`); a distance equal to `distance` links;
+- on each genome the alignments are sorted by start, then end; alignments of
+  same range are sorted on the _target_ genome by the name of their _query_
+  sequence, compared as text, then by their position on it, and on the
+  _query_ genome by their order in the file;
+- the rule of the half compares the sum of the widths, counted twice where
+  alignments overlap, with half of the length of the sequence (kept when
+  equal).
+
+It keeps the same alignments as `maf-linked` (archive of the main branch of
+LAST, files dated 2026-12-03) on: the alignment above with seven sets of
+values; 1,149 random objects of three kinds (uniform, clustered, on a coarse
+grid so that ranges tie); the yeast example; the combined simulations with
+five sets of values; the three cases of the test distributed with LAST
+(`test/maf-linked-test.sh`: 16 and 3 alignments).
+The tests compare it with a brute-force implementation of the definition
+(`bruteLinked()`), and with `maf-linked` itself when the program is on the
+`PATH` (skipped otherwise); the numbers kept in the simulations are in the
+tests.  On the alignment above it keeps 124,560 ranges in 0.6 s.  It does
+not remove every dot: in the simplified plot (`resolution = 1e4`), the lines
+shorter than one pixel and more than two pixels away from every longer line
+go from 23,227 to 495 (81 with `count = 10`); `minPixels = 1` removes all.
+
+**Vignette.**  It simulates a pair of genomes of 100 Mb (36,802 alignments,
+one-to-one, of which 3,500 isolated), as no alignment distributed with the
+package is large enough.  Its interactive plot is only built when
+`IN_PKGDOWN` is `true`, as it adds 4 MB to the HTML file.  Its table of file
+sizes needs `svglite` and the Cairo devices.  Its last table gives the
+measurements above, which the vignette can not recompute.
+
+Not done: `pkgdown::build_site()` was not run (rendered with
+`rmarkdown::render()` in both modes); the simplified plots were not opened
+in a drawing program.
 
 ### Known issues
 

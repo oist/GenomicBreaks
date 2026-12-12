@@ -235,6 +235,10 @@
  * In the plots of `makeOxfordPlots()`, the name of a reverse-complemented
    sequence and its `(-)` are now one text: in SVG files written by `svglite`,
    the space between them was lost.
+ * New vignette "Oxford plots for exploration and for presentation", on
+   interactive plots, zooming, the removal of isolated alignments, the
+   simplification, and the choice of a graphics device for SVG and PDF files.
+   `svglite` is a suggested package.
 
 # GenomicBreaks 0.25.0
 

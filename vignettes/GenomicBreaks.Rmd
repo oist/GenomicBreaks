@@ -313,6 +313,10 @@ coordinates of an alignment by pointing at it.
 makeOxfordPlots(gb) |> oxfordPlotToPlotly()
 ```
 
+See `vignette("OxfordPlots", package = "GenomicBreaks")` for more on
+exploring alignments with these plots, and on preparing them for
+publication.
+
 ## Genomic sequences
 
 You can retrieve the genomic sequences of the ranges in the `GBreaks` objects
