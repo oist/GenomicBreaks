@@ -217,6 +217,12 @@
    gives the coordinates of each alignment in the plotted object: the _target_
    range with its strand, then the _query_ range.  It is mapped to a `text`
    aesthetic, which static plots ignore and interactive plots display.
+ * New `keepLinked()` function, which removes the isolated alignments: those
+   that are not in a group of alignments that are near each other on both
+   genomes.  In Oxford plots, these are the dots away from the diagonals.  It
+   is the method of the `maf-linked` program of LAST, with the same default
+   values, written from the documentation of that program and tested to keep
+   the same alignments.
 
 # GenomicBreaks 0.25.0
 

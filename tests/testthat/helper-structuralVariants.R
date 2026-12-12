@@ -388,3 +388,38 @@ swappedPattern <- function(pattern, strand) mapply(\(p, s) {
   if (s == "-") u <- rev(sign(u) * (length(u) + 1L - abs(u)))
   patternName(u)
 }, pattern, as.character(strand), USE.NAMES = FALSE)
+
+# Brute-force implementation of the definition of keepLinked(), for an object
+# in which no two ranges of a sequence start at the same position.  It returns
+# the positions of the alignments that are kept.  Every pair of alignments of
+# a target sequence is tested, the alignments between two alignments are
+# counted for each pair, and the groups are made by merging the groups of two
+# linked alignments, one pair at a time.
+bruteLinked <- function(gb, count = 3, distance = 1e6, tween = 5) {
+  tg <- asTable(granges(gb))
+  qr <- asTable(gb$query)
+  # Bases between two ranges of the same sequence, zero when they overlap.
+  gap     <- function(x, i, j)
+    max(0, max(x$start[i], x$start[j]) - min(x$end[i], x$end[j]) - 1)
+  # Other ranges of the same sequence that start between the two ranges.
+  starts  <- function(x) split(x$start, x$seq)
+  between <- function(x, starts, i, j) {
+    onSeq <- starts[[x$seq[i]]]
+    sum(onSeq > min(x$start[i], x$start[j]) & onSeq < max(x$start[i], x$start[j]))
+  }
+  tstarts <- starts(tg)
+  qstarts <- starts(qr)
+  group   <- seq_along(gb)
+  for (onTarget in split(seq_along(gb), tg$seq))
+    for (i in onTarget) for (j in onTarget)
+      if (i < j && qr$seq[i] == qr$seq[j] &&
+          gap(tg, i, j) <= distance && gap(qr, i, j) <= distance &&
+          between(tg, tstarts, i, j) <= tween && between(qr, qstarts, i, j) <= tween)
+        group[group == group[j]] <- group[i]
+  half <- function(gr) {
+    covered <- tapply(width(gr), group, sum)[as.character(group)]
+    len     <- seqlengths(gr)[as.character(seqnames(gr))]
+    ! is.na(len) & covered >= len / 2
+  }
+  which(unname(table(group)[as.character(group)] >= count | half(granges(gb)) | half(gb$query)))
+}

@@ -90,6 +90,7 @@ Other modifier functions:
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
 \code{\link[=forceSeqLengths]{forceSeqLengths()}},
 \code{\link[=guessSeqLengths]{guessSeqLengths()}},
+\code{\link[=keepLinked]{keepLinked()}},
 \code{\link[=keepLongestPair]{keepLongestPair()}},
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},

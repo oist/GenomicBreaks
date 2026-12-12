@@ -47,6 +47,7 @@ Other modifier functions:
 \code{\link[=bridgeRegions]{bridgeRegions()}},
 \code{\link[=coalesce_contigs]{coalesce_contigs()}},
 \code{\link[=guessSeqLengths]{guessSeqLengths()}},
+\code{\link[=keepLinked]{keepLinked()}},
 \code{\link[=keepLongestPair]{keepLongestPair()}},
 \code{\link[=matchPairs]{matchPairs()}},
 \code{\link[=mergeSeqLevels]{mergeSeqLevels()}},

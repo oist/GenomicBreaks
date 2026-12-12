@@ -96,6 +96,7 @@ Collate:
     'inversionDistance.R'
     'inversionEstimate_BD.R'
     'karyotype_index.R'
+    'keepLinked.R'
     'keepLongestPair.R'
     'load_genomic_breaks.R'
     'logDet_distance.R'
