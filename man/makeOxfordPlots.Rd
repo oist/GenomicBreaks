@@ -13,7 +13,9 @@ makeOxfordPlots(
   type = c("line", "point", "none"),
   size = 1,
   diag = TRUE,
-  col = c("strand", "seqnames", "score")
+  col = c("strand", "seqnames", "score"),
+  resolution = NULL,
+  minPixels = 0
 )
 }
 \arguments{
@@ -45,6 +47,15 @@ can be compared.}
 
 \item{col}{Colour of the plotted dots or lines by \code{strand} (default),
 \code{seqnames} or \code{score}.}
+
+\item{resolution}{Simplify the plot so that it looks the same as the
+complete one in an image where the longest axis has this number of
+pixels (see the section \emph{Simplification}).  The default, \code{NULL},
+plots each alignment.}
+
+\item{minPixels}{With \code{resolution}, remove the lines that are shorter than
+this number of pixels after the simplification.  The default, \code{0},
+removes none.}
 }
 \value{
 Returns a \code{ggplot2} object that can be further modified using the
@@ -56,12 +67,48 @@ coordinates of each alignment in \code{gb}: the \emph{target} range with its str
 then the \emph{query} range.  It is mapped to an aesthetic of the same name, which
 \code{ggplot2} does not draw, and which interactive plots display when the
 pointer is on an alignment (see \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}}).
+
+With \code{resolution}, the data has one row per line.  For a line that replaces
+several alignments, the text gives the ranges that they span on each
+genome and their number, and the score is the sum of their scores.
 }
 \description{
 Takes a \code{\link{GBreaks}} object and prepares an Oxford (macrosynteny) of the
 coordinates of the \emph{query} ranges against the \emph{target} ranges after
 concatenating them.
 }
+\section{Simplification}{
+
+Each alignment is one line of the plot, however short: with tens of
+thousands of alignments, the files saved in vector formats (SVG, PDF) are
+heavy and slow to display, although most lines are too short or too close
+to each other to be told apart.  \code{resolution} gives the size of the
+smallest detail that needs to be drawn, the \emph{pixel}: the length of the
+longest axis divided by \code{resolution}.  A value of 10,000 is enough for a
+figure of 18 cm at 1,400 pixels per inch, or a poster of 84 cm (A0 format)
+at 300 pixels per inch.
+
+The lines that are on the same diagonal (less than one pixel apart across
+it), between the same sequences and of the same colour, are replaced by one
+line when the gaps between them are shorter than one pixel.  The new line
+goes from the start of the first one to the end of the last one, so that
+the lines that are not merged are not changed, and that the new lines pass
+at less than one pixel of the ones that they replace.  With
+\code{type = "point"}, one point is kept per pixel and per colour.  With
+\code{col = "score"}, only alignments of the same score are merged: prefer the
+other colours.
+
+A line shorter than one pixel is drawn as a dot of the width of the line,
+which can be much wider than the sequences that it represents.  In
+comparisons of closely related genomes, many of these dots are isolated
+alignments, away from the diagonals.  \code{minPixels = 1} removes them, which
+further reduces the size of the files, but it also removes the short
+alignments that are informative: do not use it on plots that are mostly
+made of dots, such as comparisons of distant genomes.  See \code{\link[=keepLinked]{keepLinked()}}
+for another way to remove isolated alignments, which considers their
+neighbours instead of their length.
+}
+
 \examples{
 makeOxfordPlots(exampleTranslocation)
 makeOxfordPlots(exampleTranslocation, type = "p")
@@ -79,6 +126,11 @@ sv  <- iterateSVs(gb)
 inv <- zoomOn(gb, sv[sv$type == "Inv"], expand = 0.2)
 makeOxfordPlots(inv)
 makeOxfordPlots(inv, diag = gb)
+
+# In an image of 50 pixels, the gaps between the alignments could not be
+# seen: the alignments that follow each other are drawn as one line.
+makeOxfordPlots(gb, resolution = 50)
+makeOxfordPlots(gb, resolution = 50)$data
 
 }
 \seealso{

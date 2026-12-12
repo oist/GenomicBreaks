@@ -223,6 +223,18 @@
    is the method of the `maf-linked` program of LAST, with the same default
    values, written from the documentation of that program and tested to keep
    the same alignments.
+ * `makeOxfordPlots()` gains a `resolution` argument, which simplifies the
+   plot so that it looks the same as the complete one in an image of that
+   number of pixels: the alignments that are on the same diagonal and less
+   than one pixel apart are drawn as a single line.  This reduces the number
+   of lines, and therefore the size of the files in vector formats (SVG,
+   PDF), the memory used by the plot and the weight of interactive plots.
+   With it, the new `minPixels` argument removes the lines that remain
+   shorter than a number of pixels, such as the dots of the isolated
+   alignments.
+ * In the plots of `makeOxfordPlots()`, the name of a reverse-complemented
+   sequence and its `(-)` are now one text: in SVG files written by `svglite`,
+   the space between them was lost.
 
 # GenomicBreaks 0.25.0
 
