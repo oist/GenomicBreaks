@@ -1761,6 +1761,29 @@ Not done: `pkgdown::build_site()` was not run (rendered with
 `rmarkdown::render()` in both modes); the simplified plots were not opened
 in a drawing program.
 
+**To do, licence (asked by the user on 2026-12-12, not yet settled).**
+Check the licence of the package before a release: `DESCRIPTION` declares
+`BSD_3_clause + file LICENSE`, but `LICENSE` is a placeholder (year 2020,
+holder "CW and CP, or maybe just OIST?"), `src/mcf_zstream.h` is GPLv3+ code
+from LAST, and `keepLinked()` reimplements `maf-linked` (GPLv3+) from its
+documentation (commit `d6d3cb5`, which can be reverted on its own).
+Questions to settle: whether the package as a whole becomes GPL-3-or-later
+(which would also allow porting LAST code directly), or stays BSD, in which
+case `src/mcf_zstream.h` needs replacing and `keepLinked()` a decision.
+
+**Orientation by covariance in LAST (2026-12-12).**  A patch for
+`last-dotplot` (`--strands1=2`, `--strands2=2`) ports the method of
+`orientQuerySeqLevels()`, over the gapless blocks instead of the whole
+alignments; not submitted upstream.  It gave the same orientations as
+`orientQuerySeqLevels()` for 694 sequences (300 random objects and the fish
+alignment above).  Limit shared by both: within a pair of sequences, an
+alignment far from the others weighs more than one near them, so a few
+scattered alignments can outweigh a cluster.  On the test file `102.maf` of
+LAST (one read aligned to many chromosomes) 11 of 22 chromosomes changed
+orientation, chr19 among them, whose cluster of eight reverse-strand
+alignments is outweighed by three alignments 16 to 46 Mb away.  Fine for
+one-to-one genome alignments; not for reads or repeats.
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`
