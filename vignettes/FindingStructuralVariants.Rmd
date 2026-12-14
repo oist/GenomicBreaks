@@ -130,6 +130,14 @@ dbl
 Both are named after the pattern, and both have the same `index`: the
 rearranged blocks of the pattern, which `removeSVs()` removes together.
 
+In an Oxford plot, `highlightRegions()` can draw each inversion as two arcs,
+which cross when the inversions overlap (see _Showing structural variants in
+an Oxford plot_ below):
+
+```{r doubleInversionArcs, fig.width = 5, fig.height = 4}
+makeOxfordPlots(exampleDoubleInversion1) |> highlightRegions(dbl, shape = "arc")
+```
+
 ```{r doubleInversionBreaks}
 dbl$tbreaks
 dbl$qbreaks
@@ -371,6 +379,44 @@ in which they were found:
 breakpointsInInversions(sv)
 sum(breakpointsInInversions(sv)[sv$type == "Inv"])
 ```
+
+## Showing structural variants in an Oxford plot
+
+`highlightRegions()` draws structural variants over a plot made by
+`makeOxfordPlots()`.  With `shape = "arc"`, each inversion is drawn as two
+arcs, on each side of the line of its flanks: one joins its breakpoints on the
+_target_ genome (horizontal axis), the other its breakpoints on the _query_
+genome (vertical axis).  A dot marks each breakpoint, in the middle of its
+breakpoint regions.  Nested inversions give nested arcs, and overlapping ones
+crossing arcs.  When an inversion has the same length on both genomes, its two
+arcs make a circle around its inverted blocks; otherwise their ends are
+shifted along the line of the flanks.  `linetype = "iteration"` tells apart
+the structural variants of each iteration.
+
+`svTypeOfAlignments()` gives, for each alignment, the type of the narrowest
+structural variant that contains it.  Here, it is used to draw the moved block
+in grey.  `makeOxfordPlots()` can colour the alignments by any of their
+metadata columns.
+
+```{r oxfordArcs, fig.width = 6, fig.height = 5}
+coloured <- gb
+coloured$colour <- ifelse(svTypeOfAlignments(gb, sv) %in% "Tra", "moved",
+                          as.character(strand(gb)))
+makeOxfordPlots(coloured, col = "colour") |>
+  highlightRegions(sv, shape = "arc", linetype = "iteration") +
+  ggplot2::scale_colour_manual(name = "alignment",
+                               values = c("+" = "#F8766D", "-" = "#00BFC4",
+                                          moved = "grey50"))
+```
+
+The first inversion, found at the first iteration (solid line), is nested in
+the second one (dashed line).  The arcs of the second inversion do not meet at
+its first breakpoint: on the _query_ genome, its breakpoint region spans the
+moved block 8, so that the middle of that region is farther from the inversion
+than on the _target_ genome.  Inversions too small to be seen as arcs are
+still shown by their breakpoints, whose dots keep the same size whatever the
+scale.  By default, `highlightRegions()` draws rectangles (`shape = "box"`)
+instead of arcs.
 
 ## Iterating at several scales
 

@@ -6,7 +6,9 @@
    for instance around the inversions found by `iterateSVs()`, dropping or
    enlarging the ones too small to be seen; and `svTypeOfAlignments()`,
    which gives the type of the structural variant that contains each
-   alignment, to colour the translocated alignments.
+   alignment, to colour the translocated alignments.  The vignette _Finding
+   structural variants_ shows inversions drawn as arcs
+   (`highlightRegions(shape = "arc")`).
 
 # GenomicBreaks 1.0.0
 
