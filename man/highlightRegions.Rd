@@ -10,17 +10,20 @@ highlightRegions(
   resolution = 1000,
   minPixels = 1,
   small = c("drop", "enlarge"),
-  fill = "type",
+  fill = NA,
   alpha = 0.25,
-  colour = "grey30",
-  linewidth = 0.2,
-  above = FALSE
+  colour = "darkorange3",
+  linewidth = 0.4,
+  linetype = "solid",
+  breakpoints = TRUE,
+  pointSize = 1.5,
+  above = TRUE
 )
 }
 \arguments{
 \item{p}{A plot made by \code{\link[=makeOxfordPlots]{makeOxfordPlots()}}.}
 
-\item{regions}{A \code{\link{GBreaks}} object, such as the structural variants of
+\item{regions}{A \code{\link{GBreaks}} object, such as the inversions found by
 \code{\link[=iterateSVs]{iterateSVs()}}: each range becomes a rectangle spanning its \emph{target}
 and its \emph{query} coordinates.  Or a \code{GRanges} object of \emph{target}
 coordinates, which become bands across the whole plot.}
@@ -28,29 +31,60 @@ coordinates, which become bands across the whole plot.}
 \item{resolution, minPixels}{Size of the smallest rectangle drawn: a
 rectangle whose sides are both shorter than \code{minPixels} pixels, a
 pixel being the length of the longest axis divided by \code{resolution},
-is dropped (\code{small = "drop"}) or drawn with this size
-(\code{small = "enlarge"}), around its centre.}
+is dropped (\code{small = "drop"}, its breakpoints being still drawn) or
+drawn with this size around its centre (\code{small = "enlarge"}).}
 
 \item{small}{What to do with the rectangles smaller than \code{minPixels}.}
 
-\item{fill}{Column of \code{regions} giving the colour of the rectangles (such as
-\code{"type"}), or a colour.}
+\item{fill}{Colour of the inside of the rectangles (none by default), or
+a column of \code{regions} that gives it, such as \code{"type"}.}
 
-\item{alpha}{Opacity of the rectangles.}
+\item{alpha}{Opacity of the inside of the rectangles.}
+
+\item{colour, linewidth}{Colour and width of the outline of the
+rectangles; the colour is also the colour of the dots.}
+
+\item{linetype}{Type of the outline, or a column of \code{regions} that gives
+it, such as \code{"iteration"}, to tell apart the inversions found at
+each iteration of \code{\link[=iterateSVs]{iterateSVs()}}.}
+
+\item{breakpoints}{Draw the breakpoints of the inversions as dots.}
+
+\item{pointSize}{Size of the dots.}
+
+\item{above}{Draw the rectangles over the alignments (default) or under
+them.  The dots are always drawn over them.}
 }
 \value{
-The plot with one more layer, under the others.  The data of the
-new layer has a column \code{text}, which \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}} displays when
-pointing at a rectangle.
+The plot with one or two more layers.  Their data have a column
+\code{text}, which \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}} displays when pointing at a corner of
+a rectangle or at a dot.
 }
 \description{
-Adds rectangles to a plot made by \code{\link[=makeOxfordPlots]{makeOxfordPlots()}}, behind its
-alignments, for instance to show where the inversions found by
-\code{\link[=iterateSVs]{iterateSVs()}} are.
+Adds rectangles to a plot made by \code{\link[=makeOxfordPlots]{makeOxfordPlots()}}, for instance around
+the inversions found by \code{\link[=iterateSVs]{iterateSVs()}}, and dots at their breakpoints.
+}
+\details{
+Each rectangle spans the \emph{target} and the \emph{query} range of a region.  The
+rectangles have no background by default, so that nested or overlapping
+inversions stay visible.
+
+When \code{regions} has the \code{tbreaks} and \code{qbreaks} columns of \code{\link[=findSVs]{findSVs()}} and
+\code{\link[=iterateSVs]{iterateSVs()}}, a dot is drawn at each breakpoint of each inversion, in the
+middle of its breakpoint regions on the two genomes.  The dots are at the
+two corners of the rectangle that lie on the diagonal of the flanks:
+bottom-left and top-right when the inversion is on the \code{-} strand (its
+flanks on the \code{+} strand), top-left and bottom-right otherwise.  When an
+inversion has three breakpoint regions on a genome (some triple
+inversions), only the first and the last one are used.  Unlike the
+rectangles, the dots keep the same size whatever the scale of the plot, so
+that inversions too small to be seen as rectangles are still shown.
 }
 \examples{
-p <- makeOxfordPlots(exampleInversion)
-highlightRegions(p, iterateSVs(exampleInversion))
+sv <- iterateSVs(exampleClownInversion)
+makeOxfordPlots(exampleClownInversion) |> highlightRegions(sv)
+makeOxfordPlots(exampleClownInversion) |>
+  highlightRegions(sv, linetype = "iteration")
 
 }
 \author{
