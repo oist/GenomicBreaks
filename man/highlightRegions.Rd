@@ -70,15 +70,17 @@ rectangles have no background by default, so that nested or overlapping
 inversions stay visible.
 
 When \code{regions} has the \code{tbreaks} and \code{qbreaks} columns of \code{\link[=findSVs]{findSVs()}} and
-\code{\link[=iterateSVs]{iterateSVs()}}, a dot is drawn at each breakpoint of each inversion, in the
-middle of its breakpoint regions on the two genomes.  The dots are at the
-two corners of the rectangle that lie on the diagonal of the flanks:
-bottom-left and top-right when the inversion is on the \code{-} strand (its
-flanks on the \code{+} strand), top-left and bottom-right otherwise.  When an
-inversion has three breakpoint regions on a genome (some triple
-inversions), only the first and the last one are used.  Unlike the
-rectangles, the dots keep the same size whatever the scale of the plot, so
-that inversions too small to be seen as rectangles are still shown.
+\code{\link[=iterateSVs]{iterateSVs()}}, the rectangles go to the middle of the breakpoint regions
+on each side of the range (where a range has none on one side, to the end
+of the range), and a dot is drawn at each breakpoint of each inversion,
+on a corner of its rectangle: bottom-left and top-right when the inversion
+is on the \code{-} strand (its flanks on the \code{+} strand), top-left and
+bottom-right otherwise.  These are the corners on the diagonal of the
+flanks, where their lines stop.  When an inversion has three breakpoint
+regions on a genome (some triple inversions), the middle one, which is
+inside the range, is not used.  Unlike the rectangles, the dots keep the
+same size whatever the scale of the plot, so that inversions too small to
+be seen as rectangles are still shown.
 }
 \examples{
 sv <- iterateSVs(exampleClownInversion)

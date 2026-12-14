@@ -8,15 +8,17 @@
 #' inversions stay visible.
 #'
 #' When `regions` has the `tbreaks` and `qbreaks` columns of [findSVs()] and
-#' [iterateSVs()], a dot is drawn at each breakpoint of each inversion, in the
-#' middle of its breakpoint regions on the two genomes.  The dots are at the
-#' two corners of the rectangle that lie on the diagonal of the flanks:
-#' bottom-left and top-right when the inversion is on the `-` strand (its
-#' flanks on the `+` strand), top-left and bottom-right otherwise.  When an
-#' inversion has three breakpoint regions on a genome (some triple
-#' inversions), only the first and the last one are used.  Unlike the
-#' rectangles, the dots keep the same size whatever the scale of the plot, so
-#' that inversions too small to be seen as rectangles are still shown.
+#' [iterateSVs()], the rectangles go to the middle of the breakpoint regions
+#' on each side of the range (where a range has none on one side, to the end
+#' of the range), and a dot is drawn at each breakpoint of each inversion,
+#' on a corner of its rectangle: bottom-left and top-right when the inversion
+#' is on the `-` strand (its flanks on the `+` strand), top-left and
+#' bottom-right otherwise.  These are the corners on the diagonal of the
+#' flanks, where their lines stop.  When an inversion has three breakpoint
+#' regions on a genome (some triple inversions), the middle one, which is
+#' inside the range, is not used.  Unlike the rectangles, the dots keep the
+#' same size whatever the scale of the plot, so that inversions too small to
+#' be seen as rectangles are still shown.
 #'
 #' @param p A plot made by [makeOxfordPlots()].
 #' @param regions A [`GBreaks`] object, such as the inversions found by
@@ -76,13 +78,26 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
     u <- ifelse(axis$flipped[i], axis$length[i] - pos + 1, pos)
     axis$start[i] + u
   }
+  # Edges of the rectangles, in genome coordinates: the ends of the ranges,
+  # or the middles of their breakpoint regions when they have some.
+  tlo <- start(regions); thi <- end(regions)
   isGB <- inherits(regions, "GBreaks") || ! is.null(regions$query)
+  if (isGB) { qlo <- start(regions$query); qhi <- end(regions$query) }
+  hasBreaks <- isGB && ! is.null(regions$tbreaks) && ! is.null(regions$qbreaks)
+  if (hasBreaks) {
+    te <- breakpointEdges(regions$tbreaks, granges(regions))
+    qe <- breakpointEdges(regions$qbreaks, regions$query)
+    tlo <- ifelse(is.na(te$left),  tlo, te$left)
+    thi <- ifelse(is.na(te$right), thi, te$right)
+    qlo <- ifelse(is.na(qe$left),  qlo, qe$left)
+    qhi <- ifelse(is.na(qe$right), qhi, qe$right)
+  }
   rect <- data.frame(
-    xmin = toPlot(x, seqnames(regions), start(regions)),
-    xmax = toPlot(x, seqnames(regions), end(regions)))
+    xmin = toPlot(x, seqnames(regions), tlo),
+    xmax = toPlot(x, seqnames(regions), thi))
   if (isGB) {
-    y1 <- toPlot(y, seqnames(regions$query), start(regions$query))
-    y2 <- toPlot(y, seqnames(regions$query), end(regions$query))
+    y1 <- toPlot(y, seqnames(regions$query), qlo)
+    y2 <- toPlot(y, seqnames(regions$query), qhi)
     rect$ymin <- pmin(y1, y2)
     rect$ymax <- pmax(y1, y2)
   } else {
@@ -95,36 +110,30 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
   rect$fill     <- if (isColumn(fill))     as.character(mcols(regions)[[fill]])     else fill
   rect$linetype <- if (isColumn(linetype)) as.character(mcols(regions)[[linetype]]) else linetype
 
-  # Breakpoints, before the small rectangles are dropped.
+  # Breakpoints, at two corners of the rectangles, before the small
+  # rectangles are dropped.  An inversion on the - strand has its flanks on
+  # the + strand: its breakpoint before it on the target genome is also
+  # before it on the query genome, hence the bottom-left and top-right
+  # corners.  On the + strand, the top-left and bottom-right ones.
   dots <- NULL
-  if (isTRUE(breakpoints) && isGB && ! is.null(regions$tbreaks) && ! is.null(regions$qbreaks)) {
-    keep <- lengths(regions$tbreaks) > 0 & lengths(regions$qbreaks) > 0
-    if (! is.null(regions$type)) keep <- keep & regions$type == "Inv"
-    if (any(keep)) {
-      ends <- function(grl, which) {
-        part <- PartitioningByEnd(grl)
-        unlist(grl)[if (which == "first") start(part) else end(part)]
-      }
-      middle <- function(gr) (start(gr) + end(gr)) / 2
-      tb <- regions$tbreaks[keep]; qb <- regions$qbreaks[keep]
-      t1 <- ends(tb, "first"); t2 <- ends(tb, "last")
-      q1 <- ends(qb, "first"); q2 <- ends(qb, "last")
-      # An inversion on the - strand has its flanks on the + strand: its
-      # first breakpoint on the target genome is also its first on the query
-      # genome.  On the + strand, it is the last one.
-      minus <- as.character(strand(regions))[keep] == "-"
-      qa <- ifelse(minus, middle(q1), middle(q2))
-      qz <- ifelse(minus, middle(q2), middle(q1))
-      qaName <- ifelse(minus, as.character(q1), as.character(q2))
-      qzName <- ifelse(minus, as.character(q2), as.character(q1))
-      dots <- data.frame(
-        x = c(toPlot(x, seqnames(t1), middle(t1)), toPlot(x, seqnames(t2), middle(t2))),
-        y = c(toPlot(y, seqnames(q1), qa),         toPlot(y, seqnames(q2), qz)),
-        text = paste0(rep(label[keep], 2), "breakpoint<br>",
-                      c(as.character(t1), as.character(t2)), "<br>",
-                      c(qaName, qzName)))
-      dots <- dots[! is.na(dots$x) & ! is.na(dots$y), ]
+  if (isTRUE(breakpoints) && hasBreaks) {
+    inv   <- if (is.null(regions$type)) rep(TRUE, length(regions)) else regions$type == "Inv"
+    minus <- as.character(strand(regions)) == "-"
+    corner <- function(tside, qside, use) {
+      tpos <- te[[tside]]; qpos <- qe[[qside]]
+      ok <- use & ! is.na(tpos) & ! is.na(qpos)
+      data.frame(
+        x = toPlot(x, seqnames(regions), tpos)[ok],
+        y = toPlot(y, seqnames(regions$query), qpos)[ok],
+        text = paste0(rep_len(label, length(regions)), "breakpoint<br>",
+                      te[[paste0(tside, "Name")]], "<br>",
+                      qe[[paste0(qside, "Name")]])[ok])
     }
+    dots <- rbind(corner("left",  "left",  inv &   minus),
+                  corner("right", "right", inv &   minus),
+                  corner("left",  "right", inv & ! minus),
+                  corner("right", "left",  inv & ! minus))
+    dots <- dots[! is.na(dots$x) & ! is.na(dots$y), ]
   }
 
   # Rectangles out of the plot (sequences not shown) are dropped.
@@ -211,4 +220,31 @@ svTypeOfAlignments <- function(gb, sv) {
   pairs <- pairs[! duplicated(pairs[, 1]), , drop = FALSE]
   type[pairs[, 1]] <- as.character(sv$type[pairs[, 2]])
   type
+}
+
+# Middles of the breakpoint regions that delimit each range: for each element
+# of `breaks` (a GRangesList parallel to `ranges`), the middle of its last
+# region before the range and of its first region after it, on the same
+# sequence, with these regions as text; NA when there is none.  A region of
+# width zero (two adjacent ranges) has its middle between two bases.
+
+breakpointEdges <- function(breaks, ranges) {
+  n    <- length(breaks)
+  flat <- unlist(breaks, use.names = FALSE)
+  idx  <- rep(seq_len(n), lengths(breaks))
+  mid  <- (start(flat) + end(flat)) / 2
+  same <- as.character(seqnames(flat)) == as.character(seqnames(ranges))[idx]
+  pick <- function(selected, decreasing) {
+    i <- which(selected & same)
+    i <- i[order(idx[i], if (decreasing) -mid[i] else mid[i])]
+    i <- i[! duplicated(idx[i])]
+    out <- rep(NA_integer_, n)
+    out[idx[i]] <- i
+    out
+  }
+  left  <- pick(mid < start(ranges)[idx], decreasing = TRUE)
+  right <- pick(mid > end(ranges)[idx],   decreasing = FALSE)
+  list(left = mid[left], right = mid[right],
+       leftName  = as.character(flat)[left],
+       rightName = as.character(flat)[right])
 }
