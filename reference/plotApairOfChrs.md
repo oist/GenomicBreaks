@@ -75,7 +75,8 @@ Other plot functions:
 [`bp_heatmap()`](https://oist.github.io/GenomicBreaks/reference/bp_heatmap.md),
 [`bp_pair_analysis()`](https://oist.github.io/GenomicBreaks/reference/bp_pair_analysis.md),
 [`feature_coverage()`](https://oist.github.io/GenomicBreaks/reference/feature_coverage.md),
-[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md),
+[`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
 
 Other Structural variants:
 [`StructuralVariants`](https://oist.github.io/GenomicBreaks/reference/StructuralVariants.md),

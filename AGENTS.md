@@ -1923,6 +1923,198 @@ The user’s comments, and what was done (more comments to come):
   of `metadata(sv)$remaining` (checked on the 200 simulations).
 - Templates: see “Templates removed”.
 
+### Interactive Oxford plots (2026-12-11)
+
+The user asked whether the plots of
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+can be passed to plotly for interactive zooming. Tested with plotly
+4.12.1 and ggplot2 4.0.3 on a real alignment of 149,217 ranges,
+[`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html)
+runs without warning, but:
+
+- it drops the secondary axes, which carry the sequence names, and the
+  breaks of the primary axes, which have no label and draw the lines
+  between the sequences;
+- it displays the coordinates of the concatenated axes;
+- in SVG, it does not draw the segments shorter than about one pixel
+  (the plot of the whole genomes was empty), and redraws in 2 s instead
+  of 0.3 s with WebGL;
+- it makes one trace per distinct colour (`col = "score"`: 47 s for
+  5,000 ranges).
+
+[`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
+(`R/oxfordPlotToPlotly.R`) therefore reads the breaks and the labels in
+the scales of the plot (`p$scales$get_scales()`), writes the names as
+tick labels (plotmath’s `phantom()` becomes a hidden `<span>`), draws
+the lines as shapes (the `minor` grid of plotly.js would need plotly
+4.12.0, of 2026-01) and calls `toWebGL()`. The text displayed at the
+pointer is the `text` column that
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+adds to its data: the coordinates in the input object
+([`as.character()`](https://rdrr.io/r/base/character.html) of the ranges
+on both genomes), mapped at the level of the plot, where an aesthetic
+unknown to `ggplot2` gives no warning. It costs 0.6 s and 18 MB on the
+alignment above.
+
+Possible follow-up, agreed with the user (2026-12-12): if the `text`
+column makes plots too heavy in memory in interactive sessions (24.5 MB
+instead of 6.6 MB of plot data for 149,217 ranges; exported PNG, SVG and
+PDF files are unchanged), add a `hover = FALSE` option to
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md).
+
+Not done: a name is a tick label at the middle of its sequence, and is
+not displayed when the middle is out of view (moving it would need
+JavaScript run at each zoom); the text of an alignment is displayed near
+its two ends only. The tests need `plotly` (`skip_if_not_installed()`).
+Do not run `ggplotly()` with `lifecycle_verbosity = "error"`: plotly
+4.12.1 calls `is.ggplot()`, deprecated in ggplot2 3.5.2.
+
+### Oxford plots for presentation (2026-12-12)
+
+The user asked for lighter SVG and PDF files, for a way to remove the
+off-diagonal dots, for a look at the filtering step of LAST, and for a
+vignette (`vignettes/OxfordPlots.Rmd`). Measurements below: a one-to-one
+alignment of two fish genomes of 0.9 Gb, 149,217 ranges, figure of 18 cm
+by 18 cm, R 4.5.3, ggplot2 4.0.3, svglite 2.2.2.
+
+**Simplification** (`resolution`, `minPixels`; `simplifyOxfordData()` in
+`R/makeOxfordPlots.R`). A pixel is the longest axis divided by
+`resolution`. An alignment is a line of slope 1 or -1 in the plot
+(`coord_fixed()`), on the diagonal `y - slope * x`; a lane is
+`floor(diagonal / pixel)`. The alignments that have both ends in the
+same lane, between the same sequences and of the same colour, are merged
+with `reduce()` on their *target* ranges, with
+`min.gapwidth = ceiling(pixel)`; the line goes from the start of the
+first member to the end of the last one. Consequences: lines that are
+not merged keep their coordinates; a new line is at less than one pixel,
+along the *query* axis, of the alignments that it replaces (tested on
+jittered simulations); the rows are in the order of the last member of
+each line, so that crossing lines overlap as in the complete plot.
+
+- Result: 26,177 lines at `resolution = 1e4`, in 0.5 s; 0.13 % of the
+  pixels differ from the complete plot at 600 dpi, 0.09 % at 4 times
+  zoom and 0.07 % at 16 times. 1,271 lines with `minPixels = 1`. The
+  data of the plot is 4.6 MB instead of 24.5 MB.
+- In images of low resolution, the lines of the simplified plot look
+  thinner: in the complete plot, the smoothed edges of thousands of
+  overlapping lines add up (at 96 dpi, 1,936 strongly inked pixels
+  instead of 1,233 for the same lines).
+- Do not snap coordinates to the pixels: lines of length zero are not
+  drawn by the R devices, even with round ends. A first prototype did
+  (greedy chaining of snapped ends in an R loop, 2 min, 27,753 lines)
+  and lost the dots.
+- Limits: with `col = "score"`, only alignments of the same score are
+  merged; a diagonal that runs along the border of two lanes is cut
+  where it crosses it; `minPixels` also removes the short alignments
+  that are not isolated but more than one pixel apart (plots of distant
+  genomes are made of such alignments: the default is `0`).
+
+**Graphics devices.** Sizes in MB: complete plot, simplified, simplified
+after
+[`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md),
+simplified with `minPixels = 1`.
+
+| device | complete | simplified | linked | minPixels |
+|----|----|----|----|----|
+| `svglite` | 15.23 | 2.69 | 0.34 | 0.16 |
+| `svglite`, `.svgz` | 0.68 | 0.30 | 0.04 | 0.02 |
+| [`grDevices::svg`](https://rdrr.io/r/grDevices/cairo.html) | 34.89 | 6.29 | 0.82 | 0.42 |
+| `pdf` | 0.52 | 0.22 | 0.04 | 0.02 |
+| `cairo_pdf` | 0.80 | 0.27 | 0.05 | 0.03 |
+
+`svglite` writes 102 bytes per line and
+[`svg()`](https://rdrr.io/r/grDevices/cairo.html) 234; `svglite` writes
+text as `<text>` elements and
+[`svg()`](https://rdrr.io/r/grDevices/cairo.html) as glyph shapes;
+[`pdf()`](https://rdrr.io/r/grDevices/pdf.html) does not embed fonts
+(`pdffonts`: Helvetica, not embedded) and
+[`cairo_pdf()`](https://rdrr.io/r/grDevices/cairo.html) does. Rounding
+the coordinates of the [`svg()`](https://rdrr.io/r/grDevices/cairo.html)
+file to two decimals, as `svglite` and
+[`pdf()`](https://rdrr.io/r/grDevices/pdf.html) already do, gained 13 %.
+In SVG, the spaces that start a text are ignored: `svglite` writes each
+string of a plotmath [`paste()`](https://rdrr.io/r/base/paste.html) as
+one text, so that `paste(name, " (-)")` lost its space; the visible
+labels are now single strings.
+
+**[`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)**
+(`R/keepLinked.R`) is the method of `maf-linked` (LAST). LAST is under
+the GPL, version 3 or later, and this package declares `BSD_3_clause`
+(with a placeholder `LICENSE` file, and GPL code from LAST already in
+`src/`). To leave the choice of a licence open, the code of `maf-linked`
+was not read: the function was written from `doc/maf-linked.rst` and
+`maf-linked --help`, and the points that they do not define were settled
+by running the program on small cases:
+
+- the distance is the number of bases between two ranges, zero when they
+  overlap (`distance()`); a distance equal to `distance` links;
+- on each genome the alignments are sorted by start, then end;
+  alignments of same range are sorted on the *target* genome by the name
+  of their *query* sequence, compared as text, then by their position on
+  it, and on the *query* genome by their order in the file;
+- the rule of the half compares the sum of the widths, counted twice
+  where alignments overlap, with half of the length of the sequence
+  (kept when equal).
+
+It keeps the same alignments as `maf-linked` (archive of the main branch
+of LAST, files dated 2026-12-03) on: the alignment above with seven sets
+of values; 1,149 random objects of three kinds (uniform, clustered, on a
+coarse grid so that ranges tie); the yeast example; the combined
+simulations with five sets of values; the three cases of the test
+distributed with LAST (`test/maf-linked-test.sh`: 16 and 3 alignments).
+The tests compare it with a brute-force implementation of the definition
+(`bruteLinked()`), and with `maf-linked` itself when the program is on
+the `PATH` (skipped otherwise); the numbers kept in the simulations are
+in the tests. On the alignment above it keeps 124,560 ranges in 0.6 s.
+It does not remove every dot: in the simplified plot
+(`resolution = 1e4`), the lines shorter than one pixel and more than two
+pixels away from every longer line go from 23,227 to 495 (81 with
+`count = 10`); `minPixels = 1` removes all.
+
+**Vignette.** It simulates a pair of genomes of 100 Mb (36,802
+alignments, one-to-one, of which 3,500 isolated), as no alignment
+distributed with the package is large enough. Its interactive plot is
+only built when `IN_PKGDOWN` is `true`, as it adds 4 MB to the HTML
+file. Its table of file sizes needs `svglite` and the Cairo devices. Its
+last table gives the measurements above, which the vignette can not
+recompute.
+
+Not done:
+[`pkgdown::build_site()`](https://pkgdown.r-lib.org/reference/build_site.html)
+was not run (rendered with
+[`rmarkdown::render()`](https://pkgs.rstudio.com/rmarkdown/reference/render.html)
+in both modes); the simplified plots were not opened in a drawing
+program.
+
+**To do, licence (asked by the user on 2026-12-12, not yet settled).**
+Check the licence of the package before a release: `DESCRIPTION`
+declares `BSD_3_clause + file LICENSE`, but `LICENSE` is a placeholder
+(year 2020, holder “CW and CP, or maybe just OIST?”),
+`src/mcf_zstream.h` is GPLv3+ code from LAST, and
+[`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)
+reimplements `maf-linked` (GPLv3+) from its documentation (commit
+`d6d3cb5`, which can be reverted on its own). Questions to settle:
+whether the package as a whole becomes GPL-3-or-later (which would also
+allow porting LAST code directly), or stays BSD, in which case
+`src/mcf_zstream.h` needs replacing and
+[`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)
+a decision.
+
+**Orientation by covariance in LAST (2026-12-12).** A patch for
+`last-dotplot` (`--strands1=2`, `--strands2=2`) ports the method of
+[`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md),
+over the gapless blocks instead of the whole alignments; not submitted
+upstream. It gave the same orientations as
+[`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
+for 694 sequences (300 random objects and the fish alignment above).
+Limit shared by both: within a pair of sequences, an alignment far from
+the others weighs more than one near them, so a few scattered alignments
+can outweigh a cluster. On the test file `102.maf` of LAST (one read
+aligned to many chromosomes) 11 of 22 chromosomes changed orientation,
+chr19 among them, whose cluster of eight reverse-strand alignments is
+outweighed by three alignments 16 to 46 Mb away. Fine for one-to-one
+genome alignments; not for reads or repeats.
+
 ### Known issues
 
 **Positions depend on the row order.** The `index` column of

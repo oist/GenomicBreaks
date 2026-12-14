@@ -297,6 +297,53 @@
   and the `size` aesthetic for lines, which `ggplot2` deprecated in
   versions 3.0.0 and 3.4.0, and therefore emits no deprecation warnings.
   `GenomicBreaks` now requires `ggplot2` 3.4.0 or later.
+- New
+  [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
+  function, which converts the plots of
+  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  to interactive plots of the `plotly` package, in which one can zoom
+  and pan, and read the coordinates of an alignment by pointing at it.
+  [`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html)
+  alone loses the names of the sequences and the lines between them,
+  and, in vector graphics, does not draw the alignments shorter than
+  about one pixel: the new function restores the names and the lines,
+  and draws with WebGL by default. When zooming in shows fewer than two
+  sequence names, the axes show positions instead (`chr1 12.5 Mb`),
+  computed by the web browser (`coordinates` argument). `plotly` and
+  `htmlwidgets` are suggested packages.
+- The data of the plots of
+  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  has a new `text` column, which gives the coordinates of each alignment
+  in the plotted object: the *target* range with its strand, then the
+  *query* range. It is mapped to a `text` aesthetic, which static plots
+  ignore and interactive plots display.
+- New
+  [`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)
+  function, which removes the isolated alignments: those that are not in
+  a group of alignments that are near each other on both genomes. In
+  Oxford plots, these are the dots away from the diagonals. It is the
+  method of the `maf-linked` program of LAST, with the same default
+  values, written from the documentation of that program and tested to
+  keep the same alignments.
+- [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  gains a `resolution` argument, which simplifies the plot so that it
+  looks the same as the complete one in an image of that number of
+  pixels: the alignments that are on the same diagonal and less than one
+  pixel apart are drawn as a single line. This reduces the number of
+  lines, and therefore the size of the files in vector formats (SVG,
+  PDF), the memory used by the plot and the weight of interactive plots.
+  With it, the new `minPixels` argument removes the lines that remain
+  shorter than a number of pixels, such as the dots of the isolated
+  alignments.
+- In the plots of
+  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md),
+  the name of a reverse-complemented sequence and its `(-)` are now one
+  text: in SVG files written by `svglite`, the space between them was
+  lost.
+- New vignette “Oxford plots for exploration and for presentation”, on
+  interactive plots, zooming, the removal of isolated alignments, the
+  simplification, and the choice of a graphics device for SVG and PDF
+  files. `svglite` is a suggested package.
 
 ## GenomicBreaks 0.25.0
 

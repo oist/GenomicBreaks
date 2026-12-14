@@ -6,6 +6,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/articles/FindingStructuralVariants.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/GenomicBreaks.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/MonkeyIndices.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/articles/OxfordPlots.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/StructuralVariants.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/articles/index.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/authors.html</loc></url>
@@ -73,6 +74,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/is_fortress.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/is_interleaving.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/karyotype_index.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/keepLinked.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/keepLongestPair.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/logDet_distance.html</loc></url>
@@ -85,6 +87,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/nb_cycles_k.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/orderQuerySeqLevels.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/pairwiseAlignment.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/permutationVector.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/permutationVectorToGBreaks.html</loc></url>

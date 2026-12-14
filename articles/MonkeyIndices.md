@@ -846,7 +846,7 @@ sessionInfo()
     ##  [57] rstudioapi_0.19.0           dichromat_2.0-1            
     ##  [59] abind_1.4-8                 yaml_2.3.12                
     ##  [61] EBImage_4.54.0              codetools_0.2-20           
-    ##  [63] curl_8.2.0                  lattice_0.23-1             
+    ##  [63] curl_8.3.0                  lattice_0.23-1             
     ##  [65] tibble_3.3.1                withr_3.0.3                
     ##  [67] Biobase_2.72.0              S7_1.0.1                   
     ##  [69] evaluate_1.0.5              foreign_0.8-92             

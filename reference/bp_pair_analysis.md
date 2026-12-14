@@ -51,6 +51,7 @@ Other plot functions:
 [`bp_heatmap()`](https://oist.github.io/GenomicBreaks/reference/bp_heatmap.md),
 [`feature_coverage()`](https://oist.github.io/GenomicBreaks/reference/feature_coverage.md),
 [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md),
+[`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md),
 [`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md)
 
 Other heatmap functions:

@@ -594,6 +594,21 @@ makeOxfordPlots(gb |> filter(seqnames        == "chrI",
 Pass `type = 'none'` to receive a `ggplot` object with no layer, that
 you can customise at wish.
 
+To explore a plot interactively, convert it with
+[`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md),
+which uses the *plotly* package: one can then zoom on a region, and read
+the coordinates of an alignment by pointing at it.
+
+``` r
+
+makeOxfordPlots(gb) |> oxfordPlotToPlotly()
+```
+
+See
+[`vignette("OxfordPlots", package = "GenomicBreaks")`](https://oist.github.io/GenomicBreaks/articles/OxfordPlots.md)
+for more on exploring alignments with these plots, and on preparing them
+for publication.
+
 ### Genomic sequences
 
 You can retrieve the genomic sequences of the ranges in the `GBreaks`

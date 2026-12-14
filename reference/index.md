@@ -32,6 +32,9 @@ Graphical display of pairwise alignments
 - [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
   : Make Oxford Plots
 
+- [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
+  : Interactive Oxford plots
+
 - [`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md)
   :
 
@@ -245,6 +248,8 @@ Functions that take `GBreaks` objects and return them modified.
   : Set sequence lengths if there were none
 - [`guessSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/guessSeqLengths.md)
   : Guesstimate seqlevel lengths
+- [`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)
+  : Keep the alignments that are linked to others
 - [`keepLongestPair()`](https://oist.github.io/GenomicBreaks/reference/keepLongestPair.md)
   : Keep the longest pair of features
 - [`matchPairs()`](https://oist.github.io/GenomicBreaks/reference/matchPairs.md)

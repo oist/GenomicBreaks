@@ -27,6 +27,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/FindingStructuralVariants.html">Finding structural variants</a></li>
     <li><a class="dropdown-item" href="articles/MonkeyIndices.html">Monkey indices</a></li>
+    <li><a class="dropdown-item" href="articles/OxfordPlots.html">Oxford plots for exploration and for presentation</a></li>
     <li><a class="dropdown-item" href="articles/StructuralVariants.html">Structural Variants</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -570,6 +571,69 @@
 <li>“It would be nice if <code>removeSVs</code> would also work on the output of <code>iterateSVs</code>, at least for plotting purposes.” Without <code>index</code> column, <code><a href="reference/findSVs.html">removeSVs()</a></code> now removes the ranges of <code>gb</code> that lie within a structural variant on the <em>target</em> genome. <code>removeSVs(gb, iterateSVs(gb))</code> gives the ranges of <code>metadata(sv)$remaining</code> (checked on the 200 simulations).</li>
 <li>Templates: see “Templates removed”.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="interactive-oxford-plots-2026-12-11">Interactive Oxford plots (2026-12-11)<a class="anchor" aria-label="anchor" href="#interactive-oxford-plots-2026-12-11"></a></h3>
+<p>The user asked whether the plots of <code><a href="reference/makeOxfordPlots.html">makeOxfordPlots()</a></code> can be passed to plotly for interactive zooming. Tested with plotly 4.12.1 and ggplot2 4.0.3 on a real alignment of 149,217 ranges, <code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">plotly::ggplotly()</a></code> runs without warning, but:</p>
+<ul><li>it drops the secondary axes, which carry the sequence names, and the breaks of the primary axes, which have no label and draw the lines between the sequences;</li>
+<li>it displays the coordinates of the concatenated axes;</li>
+<li>in SVG, it does not draw the segments shorter than about one pixel (the plot of the whole genomes was empty), and redraws in 2 s instead of 0.3 s with WebGL;</li>
+<li>it makes one trace per distinct colour (<code>col = "score"</code>: 47 s for 5,000 ranges).</li>
+</ul><p><code><a href="reference/oxfordPlotToPlotly.html">oxfordPlotToPlotly()</a></code> (<code>R/oxfordPlotToPlotly.R</code>) therefore reads the breaks and the labels in the scales of the plot (<code>p$scales$get_scales()</code>), writes the names as tick labels (plotmath’s <code>phantom()</code> becomes a hidden <code>&lt;span&gt;</code>), draws the lines as shapes (the <code>minor</code> grid of plotly.js would need plotly 4.12.0, of 2026-01) and calls <code>toWebGL()</code>. The text displayed at the pointer is the <code>text</code> column that <code><a href="reference/makeOxfordPlots.html">makeOxfordPlots()</a></code> adds to its data: the coordinates in the input object (<code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> of the ranges on both genomes), mapped at the level of the plot, where an aesthetic unknown to <code>ggplot2</code> gives no warning. It costs 0.6 s and 18 MB on the alignment above.</p>
+<p>Possible follow-up, agreed with the user (2026-12-12): if the <code>text</code> column makes plots too heavy in memory in interactive sessions (24.5 MB instead of 6.6 MB of plot data for 149,217 ranges; exported PNG, SVG and PDF files are unchanged), add a <code>hover = FALSE</code> option to <code><a href="reference/makeOxfordPlots.html">makeOxfordPlots()</a></code>.</p>
+<p>Not done: a name is a tick label at the middle of its sequence, and is not displayed when the middle is out of view (moving it would need JavaScript run at each zoom); the text of an alignment is displayed near its two ends only. The tests need <code>plotly</code> (<code>skip_if_not_installed()</code>). Do not run <code>ggplotly()</code> with <code>lifecycle_verbosity = "error"</code>: plotly 4.12.1 calls <code>is.ggplot()</code>, deprecated in ggplot2 3.5.2.</p>
+</div>
+<div class="section level3">
+<h3 id="oxford-plots-for-presentation-2026-12-12">Oxford plots for presentation (2026-12-12)<a class="anchor" aria-label="anchor" href="#oxford-plots-for-presentation-2026-12-12"></a></h3>
+<p>The user asked for lighter SVG and PDF files, for a way to remove the off-diagonal dots, for a look at the filtering step of LAST, and for a vignette (<code>vignettes/OxfordPlots.Rmd</code>). Measurements below: a one-to-one alignment of two fish genomes of 0.9 Gb, 149,217 ranges, figure of 18 cm by 18 cm, R 4.5.3, ggplot2 4.0.3, svglite 2.2.2.</p>
+<p><strong>Simplification</strong> (<code>resolution</code>, <code>minPixels</code>; <code>simplifyOxfordData()</code> in <code>R/makeOxfordPlots.R</code>). A pixel is the longest axis divided by <code>resolution</code>. An alignment is a line of slope 1 or -1 in the plot (<code>coord_fixed()</code>), on the diagonal <code>y - slope * x</code>; a lane is <code>floor(diagonal / pixel)</code>. The alignments that have both ends in the same lane, between the same sequences and of the same colour, are merged with <code>reduce()</code> on their <em>target</em> ranges, with <code>min.gapwidth = ceiling(pixel)</code>; the line goes from the start of the first member to the end of the last one. Consequences: lines that are not merged keep their coordinates; a new line is at less than one pixel, along the <em>query</em> axis, of the alignments that it replaces (tested on jittered simulations); the rows are in the order of the last member of each line, so that crossing lines overlap as in the complete plot.</p>
+<ul><li>Result: 26,177 lines at <code>resolution = 1e4</code>, in 0.5 s; 0.13 % of the pixels differ from the complete plot at 600 dpi, 0.09 % at 4 times zoom and 0.07 % at 16 times. 1,271 lines with <code>minPixels = 1</code>. The data of the plot is 4.6 MB instead of 24.5 MB.</li>
+<li>In images of low resolution, the lines of the simplified plot look thinner: in the complete plot, the smoothed edges of thousands of overlapping lines add up (at 96 dpi, 1,936 strongly inked pixels instead of 1,233 for the same lines).</li>
+<li>Do not snap coordinates to the pixels: lines of length zero are not drawn by the R devices, even with round ends. A first prototype did (greedy chaining of snapped ends in an R loop, 2 min, 27,753 lines) and lost the dots.</li>
+<li>Limits: with <code>col = "score"</code>, only alignments of the same score are merged; a diagonal that runs along the border of two lanes is cut where it crosses it; <code>minPixels</code> also removes the short alignments that are not isolated but more than one pixel apart (plots of distant genomes are made of such alignments: the default is <code>0</code>).</li>
+</ul><p><strong>Graphics devices.</strong> Sizes in MB: complete plot, simplified, simplified after <code><a href="reference/keepLinked.html">keepLinked()</a></code>, simplified with <code>minPixels = 1</code>.</p>
+<table class="table"><thead><tr><th>device</th>
+<th>complete</th>
+<th>simplified</th>
+<th>linked</th>
+<th>minPixels</th>
+</tr></thead><tbody><tr><td><code>svglite</code></td>
+<td>15.23</td>
+<td>2.69</td>
+<td>0.34</td>
+<td>0.16</td>
+</tr><tr><td>
+<code>svglite</code>, <code>.svgz</code>
+</td>
+<td>0.68</td>
+<td>0.30</td>
+<td>0.04</td>
+<td>0.02</td>
+</tr><tr><td><code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">grDevices::svg</a></code></td>
+<td>34.89</td>
+<td>6.29</td>
+<td>0.82</td>
+<td>0.42</td>
+</tr><tr><td><code>pdf</code></td>
+<td>0.52</td>
+<td>0.22</td>
+<td>0.04</td>
+<td>0.02</td>
+</tr><tr><td><code>cairo_pdf</code></td>
+<td>0.80</td>
+<td>0.27</td>
+<td>0.05</td>
+<td>0.03</td>
+</tr></tbody></table><p><code>svglite</code> writes 102 bytes per line and <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">svg()</a></code> 234; <code>svglite</code> writes text as <code>&lt;text&gt;</code> elements and <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">svg()</a></code> as glyph shapes; <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code> does not embed fonts (<code>pdffonts</code>: Helvetica, not embedded) and <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">cairo_pdf()</a></code> does. Rounding the coordinates of the <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">svg()</a></code> file to two decimals, as <code>svglite</code> and <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code> already do, gained 13 %. In SVG, the spaces that start a text are ignored: <code>svglite</code> writes each string of a plotmath <code><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste()</a></code> as one text, so that <code>paste(name, " (-)")</code> lost its space; the visible labels are now single strings.</p>
+<p><strong><code><a href="reference/keepLinked.html">keepLinked()</a></code></strong> (<code>R/keepLinked.R</code>) is the method of <code>maf-linked</code> (LAST). LAST is under the GPL, version 3 or later, and this package declares <code>BSD_3_clause</code> (with a placeholder <code>LICENSE</code> file, and GPL code from LAST already in <code>src/</code>). To leave the choice of a licence open, the code of <code>maf-linked</code> was not read: the function was written from <code>doc/maf-linked.rst</code> and <code>maf-linked --help</code>, and the points that they do not define were settled by running the program on small cases:</p>
+<ul><li>the distance is the number of bases between two ranges, zero when they overlap (<code>distance()</code>); a distance equal to <code>distance</code> links;</li>
+<li>on each genome the alignments are sorted by start, then end; alignments of same range are sorted on the <em>target</em> genome by the name of their <em>query</em> sequence, compared as text, then by their position on it, and on the <em>query</em> genome by their order in the file;</li>
+<li>the rule of the half compares the sum of the widths, counted twice where alignments overlap, with half of the length of the sequence (kept when equal).</li>
+</ul><p>It keeps the same alignments as <code>maf-linked</code> (archive of the main branch of LAST, files dated 2026-12-03) on: the alignment above with seven sets of values; 1,149 random objects of three kinds (uniform, clustered, on a coarse grid so that ranges tie); the yeast example; the combined simulations with five sets of values; the three cases of the test distributed with LAST (<code>test/maf-linked-test.sh</code>: 16 and 3 alignments). The tests compare it with a brute-force implementation of the definition (<code>bruteLinked()</code>), and with <code>maf-linked</code> itself when the program is on the <code>PATH</code> (skipped otherwise); the numbers kept in the simulations are in the tests. On the alignment above it keeps 124,560 ranges in 0.6 s. It does not remove every dot: in the simplified plot (<code>resolution = 1e4</code>), the lines shorter than one pixel and more than two pixels away from every longer line go from 23,227 to 495 (81 with <code>count = 10</code>); <code>minPixels = 1</code> removes all.</p>
+<p><strong>Vignette.</strong> It simulates a pair of genomes of 100 Mb (36,802 alignments, one-to-one, of which 3,500 isolated), as no alignment distributed with the package is large enough. Its interactive plot is only built when <code>IN_PKGDOWN</code> is <code>true</code>, as it adds 4 MB to the HTML file. Its table of file sizes needs <code>svglite</code> and the Cairo devices. Its last table gives the measurements above, which the vignette can not recompute.</p>
+<p>Not done: <code><a href="https://pkgdown.r-lib.org/reference/build_site.html" class="external-link">pkgdown::build_site()</a></code> was not run (rendered with <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/render.html" class="external-link">rmarkdown::render()</a></code> in both modes); the simplified plots were not opened in a drawing program.</p>
+<p><strong>To do, licence (asked by the user on 2026-12-12, not yet settled).</strong> Check the licence of the package before a release: <code>DESCRIPTION</code> declares <code>BSD_3_clause + file LICENSE</code>, but <code>LICENSE</code> is a placeholder (year 2020, holder “CW and CP, or maybe just OIST?”), <code>src/mcf_zstream.h</code> is GPLv3+ code from LAST, and <code><a href="reference/keepLinked.html">keepLinked()</a></code> reimplements <code>maf-linked</code> (GPLv3+) from its documentation (commit <code>d6d3cb5</code>, which can be reverted on its own). Questions to settle: whether the package as a whole becomes GPL-3-or-later (which would also allow porting LAST code directly), or stays BSD, in which case <code>src/mcf_zstream.h</code> needs replacing and <code><a href="reference/keepLinked.html">keepLinked()</a></code> a decision.</p>
+<p><strong>Orientation by covariance in LAST (2026-12-12).</strong> A patch for <code>last-dotplot</code> (<code>--strands1=2</code>, <code>--strands2=2</code>) ports the method of <code><a href="reference/orientQuerySeqLevels.html">orientQuerySeqLevels()</a></code>, over the gapless blocks instead of the whole alignments; not submitted upstream. It gave the same orientations as <code><a href="reference/orientQuerySeqLevels.html">orientQuerySeqLevels()</a></code> for 694 sequences (300 random objects and the fish alignment above). Limit shared by both: within a pair of sequences, an alignment far from the others weighs more than one near them, so a few scattered alignments can outweigh a cluster. On the test file <code>102.maf</code> of LAST (one read aligned to many chromosomes) 11 of 22 chromosomes changed orientation, chr19 among them, whose cluster of eight reverse-strand alignments is outweighed by three alignments 16 to 46 Mb away. Fine for one-to-one genome alignments; not for reads or repeats.</p>
+</div>
 <div class="section level3">
 <h3 id="known-issues">Known issues<a class="anchor" aria-label="anchor" href="#known-issues"></a></h3>
 <p><strong>Positions depend on the row order.</strong> The <code>index</code> column of <code><a href="reference/findSVs.html">findSVs()</a></code> gives positions in the object that it was given. Any transformation of a <code>GBreaks</code> object (subsetting, <code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code>, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, <code><a href="reference/coalesce_contigs.html">coalesce_contigs()</a></code>, <code><a href="reference/reverse.html">reverse()</a></code>, <code><a href="reference/swap.html">swap()</a></code>) can invalidate them without warning. Recompute them after a transformation; <code><a href="reference/findSVs.html">removeSVs()</a></code> checks that <code>index</code> matches the object.</p>

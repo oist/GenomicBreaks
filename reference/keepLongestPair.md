@@ -34,6 +34,7 @@ Other modifier functions:
 [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md),
 [`forceSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/forceSeqLengths.md),
 [`guessSeqLengths()`](https://oist.github.io/GenomicBreaks/reference/guessSeqLengths.md),
+[`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md),
 [`matchPairs()`](https://oist.github.io/GenomicBreaks/reference/matchPairs.md),
 [`mergeSeqLevels()`](https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.md),
 [`reverse()`](https://oist.github.io/GenomicBreaks/reference/reverse.md),
