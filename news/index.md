@@ -2,212 +2,25 @@
 
 ## GenomicBreaks 0.26.0
 
+### New functions
+
 - New
   [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  function (experimental), which finds structural variants by matching
-  patterns and reports them as ranges instead of flags: a `GBreaks`
-  object with one range per structural variant, covering its rearranged
-  ranges on both genomes, on the strand of these ranges, as in any
-  `GBreaks` object (for an inversion, the strand opposite to its
-  flanks). Each structural variant is an inversion or a transposition
-  (`type` `Inv` or `Tra`), and has a short name made of the kind of
-  pattern in which it was found and of the pattern of the rearranged
-  ranges (`Inv a`, `Dbl b c A`, `Tra A`…), and the regions where its
-  breakpoints can be on each genome (`tbreaks` and `qbreaks`, of width
-  zero when two ranges are adjacent). Twin, double and triple inversions
-  (`Twi`, `Dbl` and `Tpl` patterns) are resolved into their two or three
-  inversions: each is one structural variant of type `Inv`, named after
-  the pattern, with its own breakpoint regions and, on each genome, the
-  range between them. The inversions of one pattern share their `index`,
-  the rearranged ranges of the pattern, and each of them has two
-  breakpoint regions on each genome, unless two inversions share a
-  breakpoint (`Twi a b` and 8 of the `Tpl` patterns). Of two exchanged
-  ranges, either of which can be seen as moved over the other, the
-  smaller one is reported; two exchanged neighbours of the same size are
-  one structural variant (`Tra B A`). A moved range that is larger than
-  the ranges between its two places is not reported. A moved range seen
-  at two places whose flanks are on opposite strands is named `Tra Aa`:
-  it has the orientation of its flanks at one place only.
-  [`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  removes the rearranged ranges of the structural variants and coalesces
-  the rest (given the structural variants of
-  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
-  it removes the ranges that lie within them on the *target* genome, for
-  instance to plot an alignment without its unexplained structural
-  variants), and
-  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  repeats both steps until none is found, which reveals the structural
-  variants that contain others. The `score` of a structural variant is
-  its width on the *target* genome. The new vignette *Finding structural
-  variants* explains the approach.
-- [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  can iterate at several `scales`: before the iterations of each scale,
-  the ranges that remain and are narrower than the scale on either
-  genome are dropped, unless they are alone on their sequence on both
-  genomes (they then keep no ranges apart), and the rest is coalesced.
-  Short alignments that match no pattern otherwise keep larger ranges
-  apart and hide the structural variants that they form. The `scale`
-  column gives the scale at which each structural variant was found.
-  Each dropped range is reported as an *unexplained* structural variant
-  (type and name `Unx`, `iteration` 0), with the ranges and the strand
-  of the dropped range, and with the regions between it and its
-  neighbours on each genome as breakpoint regions; `Unx` is the third
-  level of the `type` column. The default scales, 0, 250, 500, 1000,
-  2000, 4000 and 8000 bases, are experimental; `scales = 0` drops
-  nothing.
-- [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
-  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
   and
-  [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md)
-  warn when ranges overlap on either genome: their patterns are those of
-  a one-to-one alignment, and two ranges that overlap, as in a
-  one-to-many or many-to-one alignment, are not seen as neighbours.
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
+  functions (experimental), which find structural variants by matching
+  patterns and reports them as a `GBreaks` object.
 - New
   [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
   function, which subsets a `GBreaks` object to a region of both
-  genomes, such as a structural variant and its surroundings, and cuts
-  the alignments at the borders of the region, so that the plot
-  functions show the structural variant in the alignments in which it
-  was found, or in the original ones. Several structural variants on one
-  pair of sequences are merged into one region with
-  [`range()`](https://rdrr.io/r/base/range.html). It warns when a
-  sequence of the region is not a sequence of the object on the same
-  genome.
-- New
-  [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md)
-  function (experimental), for a bottom-up look at the patterns of an
-  object: it reports every window of consecutive ranges that starts and
-  ends with colinear flanks, has no colinear neighbours and contains no
-  smaller window, whatever its pattern, as a `GBreaks` object with the
-  `pattern` of each window (`X a b c Y`), its `name` when the pattern is
-  in the list of
-  [`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md),
-  and its junctions on each genome. Tabulating the patterns tells which
-  ones recur without being in the list.
+  genomes, and leaves some flanking information for easier plotting.
 - New
   [`breakpointsInInversions()`](https://oist.github.io/GenomicBreaks/reference/breakpointsInInversions.md)
   function (experimental), which counts, for each structural variant,
-  its breakpoint regions that fall in another inversion. Summed over the
-  inversions found by
-  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
-  it tells how often inversions are nested or overlap, whatever the
-  patterns (`Twi`, `Dbl`, `Tpl`) in which they were found.
+  its breakpoint regions that fall in another inversion.
 - New
   [`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md)
-  function, which lists the 30 patterns that
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  matches in windows of consecutive ranges. 26 of them are patterns of
-  three overlapping inversions (`Tpl`) on 4 or 5 central ranges,
-  enumerated by `data-raw/StructuralVariantPatterns.R` under the rule
-  that a transposition counts as one rearrangement, like an inversion.
-  Its `inversions` column gives the central ranges that each inversion
-  of a pattern spans on the *target* genome (`A-B` and `B-C` for the two
-  inversions of `Dbl b c A`); the same script computes them from the
-  shortest series of inversions that give the pattern.
-- **Breaking change:** the functions that flagged structural variants,
-  and those that showed, filtered or removed the flagged ranges, are
-  removed: `flagInversions()`, `flagDoubleInversions()`,
-  `flagTwinInversions()`, `flagTranslocations()`, `flagAll()`,
-  `showInversions()`, `showTranslocations()`, `filterInversions()`,
-  `filterDoubleInversions()`, `filterTranslocations()`,
-  `removeInversions()`, `removeDoubleInversions()`,
-  `removeTranslocations()`, `flipInversions()` and
-  `leftInversionGaps()`.
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  replaces the flag, show and filter functions: its `type` column
-  replaces the flags, its `index` column gives the positions of the
-  rearranged ranges in the object, and its `tbreaks` and `qbreaks`
-  columns replace `leftInversionGaps()`.
-  [`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  and
-  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  replace the remove functions and `flipInversions()`. The flags were on
-  the first range of each window (the left flank of an inversion, or the
-  range before a moved range), so that the widths of the flagged ranges
-  were not those of the structural variants;
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  reports the rearranged ranges.
-- **Breaking change:** `flagColinearAlignments()`,
-  `filterColinearRegions()` and `flagLongShort()` are removed.
-  [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
-  merges the runs of colinear ranges,
-  [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
-  maps the unaligned regions between colinear ranges, and
-  [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
-  flags the ranges that are colinear with the next one (`Col`).
-  `flagLongShort()` transferred an annotation of chromosome arms, which
-  [`findOverlaps()`](https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html)
-  does (see the vignette *GenomicBreaks*); its labels were wrong when
-  the ranges of the object reached the arms in another order than that
-  of the annotation.
-- [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md)
-  classifies each pair of consecutive ranges by the name of the window
-  that it forms: `X Y` and `y x` are colinear (`Col`), `X y`, `x Y`,
-  `y X` and `Y x` are changes of strand (`Inv`), and `x y` and `Y X` are
-  flips (`Flp`). The classes are the same as before, except when *query*
-  ranges overlap. It gains a `tol` argument, and a `details` argument
-  that adds the name of each window of two ranges (`pairsPattern`).
-  Empty objects and objects of one range have the five factor levels.
-  Applied to the object that remains after
-  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  (`metadata(x)$remaining`), it classifies the junctions that no
-  structural variant explains.
-- **Breaking change:** the R Markdown templates *Count Features* and
-  *Aggregate Results* are removed: they were no longer used. The
-  pipeline `plessy_nf_GenomicBreaks` has its own copy of the first one.
-- [`inv2UCSCData()`](https://oist.github.io/GenomicBreaks/reference/inv2UCSCData.md)
-  finds the inversions with
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
-  and displays the inversions of one range (`Inv a`).
-- [`bridgeRegions()`](https://oist.github.io/GenomicBreaks/reference/bridgeRegions.md)
-  finds colinear ranges with the pattern matcher of
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  (windows of two ranges that read `X Y` or `y x`), and computes the
-  bridge regions like the breakpoint regions of
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
-  as the bases between the two ranges of each colinear pair on each
-  genome. It ignores the strand of the *query* ranges, and a pair with a
-  range on the `*` strand is colinear when one reading of its strand
-  makes it colinear: an unstranded range followed in reverse order by a
-  range on the plus strand, or in the same order by a range on the minus
-  strand, is no longer colinear. The results also differ when *query*
-  ranges overlap. When colinear ranges on the `*` strand, or ranges of
-  the minus strand with unstranded ranges among them, were in reverse
-  order on the *query* genome, each bridge region was paired with the
-  wrong region of the *query* genome; this is fixed. An object without
-  bridge region gives an empty object with the same columns as the other
-  results (`query` only).
-- [`GOC()`](https://oist.github.io/GenomicBreaks/reference/GOC.md)
-  ignores the strand of the *query* ranges; with `debug = TRUE`, it
-  returns only the columns of its own computation.
-- [`coalesce_contigs()`](https://oist.github.io/GenomicBreaks/reference/coalesce_contigs.md)
-  finds colinear ranges with the pattern matcher of
-  [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
-  (windows of two ranges that read `X Y` or `y x`), and merges each run
-  of colinear ranges with [`range()`](https://rdrr.io/r/base/range.html)
-  on both genomes. The results are the same, except where it failed: it
-  ignores the strand of the *query* ranges, with which it stopped with
-  an error or did not merge colinear ranges, and it keeps apart ranges
-  that overlap without being colinear, with which it stopped with an
-  error (overlapping *target* ranges) or gave them the same merged
-  *query* range (overlapping *query* ranges). It is 1.6 to 2 times
-  faster.
-- [`permutationVectorToGBreaks()`](https://oist.github.io/GenomicBreaks/reference/permutationVectorToGBreaks.md)
-  accepts named vectors.
-- [`load_genomic_breaks()`](https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.md)
-  warns when a GFF3 file has no row of the requested `type`, and names
-  the types that the file has, instead of returning an empty object
-  without a message. Some files have their alignment blocks in `match`
-  rows only, which the default `type = "match_part"` does not read.
-- `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
-  therefore requires Bioconductor 3.22 or later. The example objects
-  need the `Seqinfo` package, where the `Seqinfo` class moved in
-  Bioconductor 3.22, but installation on earlier releases did not stop
-  for lack of it
-  ([\#70](https://github.com/oist/GenomicBreaks/issues/70)). The
-  functions that `GenomicBreaks` took from `GenomeInfoDb` are all
-  defined in `Seqinfo`, which `GenomeInfoDb` re-exports only
-  temporarily.
+  function, which lists the patterns used by \`findSVs()
 - New *monkey indices*:
   [`wukong_index()`](https://oist.github.io/GenomicBreaks/reference/monkey_indices.md),
   [`abu_index()`](https://oist.github.io/GenomicBreaks/reference/monkey_indices.md),
@@ -229,40 +42,6 @@
   shuffled alignments, and not strongly correlated with the existing
   statistics nor with each other. See
   [`?monkey_indices`](https://oist.github.io/GenomicBreaks/reference/monkey_indices.md).
-- New vignette *Monkey indices*
-  ([`vignette("MonkeyIndices")`](https://oist.github.io/GenomicBreaks/articles/MonkeyIndices.md)),
-  which defines the monkey indices and reports how they were selected
-  and how they behave on the alignments of the screen. The code of the
-  screen is in `inst/scripts/monkey_screen/`.
-- [`slidingWindow()`](https://oist.github.io/GenomicBreaks/reference/slidingWindow.md)
-  cuts the alignments of all windows in one call instead of one call per
-  window (13 s to 0.2 s on the yeast example alignment).
-- **Breaking change:**
-  [`slidingWindow()`](https://oist.github.io/GenomicBreaks/reference/slidingWindow.md)
-  now returns a `GRangesList`, as it already did with `cut = FALSE`,
-  instead of a list of `GBreaks` objects.
-- Fix
-  [`slidingWindow()`](https://oist.github.io/GenomicBreaks/reference/slidingWindow.md),
-  which did not cut the *query* ranges of objects loaded by
-  [`load_genomic_breaks()`](https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.md):
-  it read the orientation of the alignments on the *query* ranges
-  instead of the *target* ranges.
-- [`slidingWindow()`](https://oist.github.io/GenomicBreaks/reference/slidingWindow.md)
-  accepts objects without a `score` column, and its example runs on the
-  lazy-loaded `exampleInversion` object.
-- Fix
-  [`dist2next()`](https://oist.github.io/GenomicBreaks/reference/dist2next.md),
-  which stopped with an error on objects with fewer ranges than `step`,
-  including empty ones
-  ([\#69](https://github.com/oist/GenomicBreaks/issues/69)). Its
-  `GBreaks` method sets its two columns in one assignment (3.7 s to 1.2
-  s on 2.26 million ranges), and no longer removes a `dist` column from
-  the *query* ranges.
-- Fix
-  [`orderQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orderQuerySeqLevels.md)
-  and
-  [`orderQuerySeqLevels_DF_GR()`](https://oist.github.io/GenomicBreaks/reference/orderQuerySeqLevels.md),
-  which used the start of the *target* ranges instead of their midpoint.
 - New
   [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
   function, which tells which *query* sequences to reverse-complement so
@@ -271,15 +50,67 @@
   unlike the orientation of the majority of the aligned bases (as in
   `last-dotplot --strands2=1`), it follows the flanks of inversions that
   are longer than them.
-- **Breaking change:** with `diag = TRUE` (the default),
+- New
+  [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
+  function, which converts the plots of
   [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
-  also reverse-complements the *query* sequences that
-  [`orientQuerySeqLevels()`](https://oist.github.io/GenomicBreaks/reference/orientQuerySeqLevels.md)
-  designates, unless there is only one, and follows their names with
-  `(-)` on the axis. The other names are followed by an invisible text
-  of the same width, so that the names stay aligned. The *query*
-  coordinates and the strands in the data of the plot are those of the
-  reverse complements.
+  to interactive plots of the `plotly` package.
+- New
+  [`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)
+  function, which removes the isolated alignments like the `maf-linked`
+  program of LAST
+
+### New vignettes
+
+- New vignette *Monkey indices*
+  ([`vignette("MonkeyIndices")`](https://oist.github.io/GenomicBreaks/articles/MonkeyIndices.md)),
+  which defines the monkey indices and reports how they were selected
+  and how they behave on the alignments of the screen. The code of the
+  screen is in `inst/scripts/monkey_screen/`.
+- New vignette “Oxford plots for exploration and for presentation”, on
+  interactive plots, zooming, the removal of isolated alignments, the
+  simplification, and the choice of a graphics device for SVG and PDF
+  files. `svglite` is a suggested package.
+
+### Breaking changes
+
+- The functions that flagged structural variants, and those that showed,
+  filtered or removed the flagged ranges, are removed: `flagInversions`,
+  `flagDoubleInversions`, `flagTwinInversions`, `flagTranslocations`,
+  `flagAll`, `showInversions`, `showTranslocations`, `filterInversions`,
+  `filterDoubleInversions`, `filterTranslocations`, `removeInversions`,
+  `removeDoubleInversions`, `removeTranslocations`, `flipInversions`,
+  `leftInversionGaps`, `flagColinearAlignments`, `filterColinearRegions`
+  and `flagLongShort` are removed.
+- The R Markdown templates *Count Features* and *Aggregate Results* are
+  removed.
+- [`slidingWindow()`](https://oist.github.io/GenomicBreaks/reference/slidingWindow.md)
+  now returns a `GRangesList`, as it already did with `cut = FALSE`,
+  instead of a list of `GBreaks` objects.
+- [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  colours the alignments by strand by default.
+
+### Other
+
+- [`permutationVectorToGBreaks()`](https://oist.github.io/GenomicBreaks/reference/permutationVectorToGBreaks.md)
+  accepts named vectors.
+- [`load_genomic_breaks()`](https://oist.github.io/GenomicBreaks/reference/load_genomic_breaks.md)
+  warns when a GFF3 file has no row of the requested `type`, and names
+  the types that the file has, instead of returning an empty object
+  without a message. Some files have their alignment blocks in `match`
+  rows only, which the default `type = "match_part"` does not read.
+- `GenomicBreaks` now imports `Seqinfo` instead of `GenomeInfoDb`, and
+  therefore requires Bioconductor 3.22 or later. The example objects
+  need the `Seqinfo` package, where the `Seqinfo` class moved in
+  Bioconductor 3.22, but installation on earlier releases did not stop
+  for lack of it
+  ([\#70](https://github.com/oist/GenomicBreaks/issues/70)). The
+  functions that `GenomicBreaks` took from `GenomeInfoDb` are all
+  defined in `Seqinfo`, which `GenomeInfoDb` re-exports only
+  temporarily.
+- [`slidingWindow()`](https://oist.github.io/GenomicBreaks/reference/slidingWindow.md)
+  cuts the alignments of all windows in one call instead of one call per
+  window (13 s to 0.2 s on the yeast example alignment).
 - `diag` in
   [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
   can also be a `GBreaks` object, such as the one from which the plotted
@@ -288,62 +119,21 @@
   the *query* sequences that are reverse-complemented in its plot are
   then reverse-complemented in the new plot too, so that the two can be
   compared.
-- **Breaking change:**
-  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
-  colours the alignments by strand by default (`col = "strand"`).
 - [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
   no longer uses
   [`aes_string()`](https://ggplot2.tidyverse.org/reference/aes_.html)
   and the `size` aesthetic for lines, which `ggplot2` deprecated in
   versions 3.0.0 and 3.4.0, and therefore emits no deprecation warnings.
   `GenomicBreaks` now requires `ggplot2` 3.4.0 or later.
-- New
-  [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
-  function, which converts the plots of
-  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
-  to interactive plots of the `plotly` package, in which one can zoom
-  and pan, and read the coordinates of an alignment by pointing at it.
-  [`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html)
-  alone loses the names of the sequences and the lines between them,
-  and, in vector graphics, does not draw the alignments shorter than
-  about one pixel: the new function restores the names and the lines,
-  and draws with WebGL by default. When zooming in shows fewer than two
-  sequence names, the axes show positions instead (`chr1 12.5 Mb`),
-  computed by the web browser (`coordinates` argument). `plotly` and
-  `htmlwidgets` are suggested packages.
-- The data of the plots of
-  [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
-  has a new `text` column, which gives the coordinates of each alignment
-  in the plotted object: the *target* range with its strand, then the
-  *query* range. It is mapped to a `text` aesthetic, which static plots
-  ignore and interactive plots display.
-- New
-  [`keepLinked()`](https://oist.github.io/GenomicBreaks/reference/keepLinked.md)
-  function, which removes the isolated alignments: those that are not in
-  a group of alignments that are near each other on both genomes. In
-  Oxford plots, these are the dots away from the diagonals. It is the
-  method of the `maf-linked` program of LAST, with the same default
-  values, written from the documentation of that program and tested to
-  keep the same alignments.
 - [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
   gains a `resolution` argument, which simplifies the plot so that it
   looks the same as the complete one in an image of that number of
-  pixels: the alignments that are on the same diagonal and less than one
-  pixel apart are drawn as a single line. This reduces the number of
-  lines, and therefore the size of the files in vector formats (SVG,
-  PDF), the memory used by the plot and the weight of interactive plots.
-  With it, the new `minPixels` argument removes the lines that remain
-  shorter than a number of pixels, such as the dots of the isolated
-  alignments.
+  pixels, but takes less memory or disk space.
 - In the plots of
   [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md),
   the name of a reverse-complemented sequence and its `(-)` are now one
   text: in SVG files written by `svglite`, the space between them was
   lost.
-- New vignette “Oxford plots for exploration and for presentation”, on
-  interactive plots, zooming, the removal of isolated alignments, the
-  simplification, and the choice of a graphics device for SVG and PDF
-  files. `svglite` is a suggested package.
 
 ## GenomicBreaks 0.25.0
 
