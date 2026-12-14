@@ -43,14 +43,21 @@
 #' @param pointSize Size of the dots.
 #' @param above Draw the rectangles over the alignments (default) or under
 #'        them.  The dots are always drawn over them.
-#' @param shape Draw each inversion as a rectangle (`"box"`), or as an arc
-#'        (`"arc"`) between its two breakpoints, on the circle that passes
-#'        through the four corners of its rectangle, on the upper side.  An
-#'        arc is a single line, so that nested inversions make nested arcs,
-#'        and overlapping ones make crossing arcs.  Regions without two
-#'        breakpoints have no arc.
-#' @param bulge For arcs, their distance from the straight line between the
-#'        two breakpoints, relative to the circle (1).
+#' @param shape Draw each inversion as a rectangle (`"box"`), or as two arcs
+#'        (`"arc"`), one for each genome, on each side of the diagonal of its
+#'        flanks.  The _target_ arc joins the target breakpoints (X1 to X2) and
+#'        bulges towards the corner of the box at (X2, Y1); the _query_ arc
+#'        joins the query breakpoints (Y1 to Y2) and bulges towards the corner
+#'        at (X1, Y2).  Their ends are the projections of X1, X2, Y1 and Y2 on
+#'        the diagonal of the flanks: the two arcs meet at the breakpoints when
+#'        the inversion has the same length on both genomes, and their ends are
+#'        shifted along the diagonal when it does not.  Nested inversions give
+#'        nested pairs of arcs, and overlapping ones crossing pairs.  Regions
+#'        without two breakpoints get no arcs.
+#' @param bulge Height of each arc relative to half its length: 1 (default)
+#'        draws half circles, so that an inversion of the same length on both
+#'        genomes is a circle around its inverted alignments; smaller values
+#'        flatten the arcs.
 #'
 #' @return The plot with one or two more layers.  Their data have a column
 #' `text`, which [oxfordPlotToPlotly()] displays when pointing at a corner of
@@ -118,6 +125,8 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
   label <- if (! is.null(regions$name)) paste0(regions$name, "<br>") else ""
   rect$text <- paste0(label, as.character(granges(regions)),
     if (isGB) paste0("<br>", as.character(regions$query)) else "")
+  rect$ttext <- paste0(label, as.character(granges(regions)))
+  rect$qtext <- if (isGB) paste0(label, as.character(regions$query)) else rect$ttext
   rect$fill     <- if (isColumn(fill))     as.character(mcols(regions)[[fill]])     else fill
   rect$linetype <- if (isColumn(linetype)) as.character(mcols(regions)[[linetype]]) else linetype
 
@@ -183,7 +192,7 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
       c(list(mapping = do.call(aes, aesthetics), data = rect, inherit.aes = FALSE), constant)))
   } else {
     arcs <- rect[! is.na(rect$ax) & ! is.na(rect$ay) & ! is.na(rect$bx) & ! is.na(rect$by), ]
-    arcs <- arcPaths(arcs, bulge)
+    arcs <- lensPaths(arcs, bulge)
     aesthetics <- alist(x = .data$x, y = .data$y, group = .data$group, text = .data$text)
     if (isColumn(linetype)) aesthetics$linetype <- linetypeAes
     shapeLayer <- suppressWarnings(do.call(ggplot2::geom_path,
@@ -274,35 +283,37 @@ breakpointEdges <- function(breaks, ranges) {
        rightName = as.character(flat)[right])
 }
 
-# Arcs from corner A to corner B of each rectangle, on the circle that passes
-# through the four corners (centred on the rectangle), on the side of the
-# upper one of the two other corners.  `bulge` scales the distance of the arc
-# from the line between A and B: 1 is the circle, smaller values flatten it.
+# Two arcs per inversion: the target arc from X1 to X2 and the query
+# arc from Y1 to Y2, with their ends projected on the diagonal of the flanks,
+# the line through the two breakpoints A = (ax, ay) and B = (bx, by), whose
+# slope is +1 or -1.  The target arc bulges towards (bx, ay), the query arc
+# towards (ax, by).  `bulge` is the height of an arc relative to half of its
+# length (1: half circle).
 
-arcPaths <- function(rect, bulge = 1, n = 65) {
-  if (nrow(rect) == 0)
-    return(data.frame(x = numeric(0), y = numeric(0), group = integer(0), text = character(0), linetype = character(0)))
+lensPaths <- function(rect, bulge = 1, n = 49) {
+  empty <- data.frame(x = numeric(0), y = numeric(0), group = character(0), text = character(0), linetype = character(0))
+  if (nrow(rect) == 0) return(empty)
+  half <- function(x1, y1, x2, y2, towardX, towardY, group, text, linetype) {
+    mx <- (x1 + x2) / 2; my <- (y1 + y2) / 2
+    ux <- (x2 - x1) / 2; uy <- (y2 - y1) / 2                  # half chord
+    len <- sqrt(ux^2 + uy^2)
+    if (len == 0) return(empty)
+    vx <- -uy / len; vy <- ux / len                             # unit normal
+    if ((towardX - mx) * vx + (towardY - my) * vy < 0) { vx <- -vx; vy <- -vy }
+    t <- seq(0, pi, length.out = n)
+    data.frame(x = mx - ux * cos(t) + bulge * len * vx * sin(t),
+               y = my - uy * cos(t) + bulge * len * vy * sin(t),
+               group = group, text = text, linetype = linetype)
+  }
   paths <- lapply(seq_len(nrow(rect)), function(i) {
-    r  <- rect[i, ]
-    cx <- (r$xmin + r$xmax) / 2; cy <- (r$ymin + r$ymax) / 2
-    radius <- sqrt((r$ax - cx)^2 + (r$ay - cy)^2)
-    ta <- atan2(r$ay - cy, r$ax - cx)
-    tb <- atan2(r$by - cy, r$bx - cx)
-    sweep <- (tb - ta) %% (2 * pi)
-    # Counterclockwise or clockwise, whichever passes higher.
-    if (sin(ta + sweep / 2) < sin(ta - (2 * pi - sweep) / 2)) sweep <- sweep - 2 * pi
-    t  <- ta + seq(0, sweep, length.out = n)
-    px <- cx + radius * cos(t); py <- cy + radius * sin(t)
-    if (bulge != 1) {
-      mx <- (r$ax + r$bx) / 2; my <- (r$ay + r$by) / 2
-      ux <- r$bx - r$ax; uy <- r$by - r$ay; len <- sqrt(ux^2 + uy^2)
-      ux <- ux / len; uy <- uy / len
-      along  <- (px - mx) * ux + (py - my) * uy
-      across <- (px - mx) * -uy + (py - my) * ux
-      px <- mx + along * ux - bulge * across * uy
-      py <- my + along * uy + bulge * across * ux
-    }
-    data.frame(x = px, y = py, group = i, text = r$text, linetype = r$linetype)
+    r <- rect[i, ]
+    s <- sign(r$by - r$ay) * sign(r$bx - r$ax)                 # slope of the flanks
+    if (s == 0) s <- 1
+    c <- ((r$ay - s * r$ax) + (r$by - s * r$bx)) / 2           # y = s * x + c
+    rbind(half(r$ax, s * r$ax + c, r$bx, s * r$bx + c, r$bx, r$ay,
+               paste0(i, "t"), r$ttext, r$linetype),
+          half((r$ay - c) / s, r$ay, (r$by - c) / s, r$by, r$ax, r$by,
+               paste0(i, "q"), r$qtext, r$linetype))
   })
   do.call(rbind, paths)
 }

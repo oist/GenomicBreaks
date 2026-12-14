@@ -57,15 +57,22 @@ each iteration of \code{\link[=iterateSVs]{iterateSVs()}}.}
 \item{above}{Draw the rectangles over the alignments (default) or under
 them.  The dots are always drawn over them.}
 
-\item{shape}{Draw each inversion as a rectangle (\code{"box"}), or as an arc
-(\code{"arc"}) between its two breakpoints, on the circle that passes
-through the four corners of its rectangle, on the upper side.  An
-arc is a single line, so that nested inversions make nested arcs,
-and overlapping ones make crossing arcs.  Regions without two
-breakpoints have no arc.}
+\item{shape}{Draw each inversion as a rectangle (\code{"box"}), or as two arcs
+(\code{"arc"}), one for each genome, on each side of the diagonal of its
+flanks.  The \emph{target} arc joins the target breakpoints (X1 to X2) and
+bulges towards the corner of the box at (X2, Y1); the \emph{query} arc
+joins the query breakpoints (Y1 to Y2) and bulges towards the corner
+at (X1, Y2).  Their ends are the projections of X1, X2, Y1 and Y2 on
+the diagonal of the flanks: the two arcs meet at the breakpoints when
+the inversion has the same length on both genomes, and their ends are
+shifted along the diagonal when it does not.  Nested inversions give
+nested pairs of arcs, and overlapping ones crossing pairs.  Regions
+without two breakpoints get no arcs.}
 
-\item{bulge}{For arcs, their distance from the straight line between the
-two breakpoints, relative to the circle (1).}
+\item{bulge}{Height of each arc relative to half its length: 1 (default)
+draws half circles, so that an inversion of the same length on both
+genomes is a circle around its inverted alignments; smaller values
+flatten the arcs.}
 }
 \value{
 The plot with one or two more layers.  Their data have a column
