@@ -1,4 +1,4 @@
-# GenomicBreaks 0.26.0
+# GenomicBreaks (development version)
 
  * Prototype (to be reviewed): `makeOxfordPlots()` uses `theme_bw()`, and
    `col` accepts any metadata column of the object.  New
@@ -8,149 +8,72 @@
    which gives the type of the structural variant that contains each
    alignment, to colour the translocated alignments.
 
- * New `findSVs()` function (experimental), which finds structural variants
-   by matching patterns and reports them as ranges instead of flags: a
-   `GBreaks` object with one range per structural variant, covering its
-   rearranged ranges on both genomes, on the strand of these ranges, as in
-   any `GBreaks` object (for an inversion, the strand opposite to its
-   flanks).  Each
-   structural variant is an inversion or a transposition (`type` `Inv` or
-   `Tra`), and has a short name made of the kind of pattern in which it was
-   found and of the pattern of the rearranged ranges (`Inv a`, `Dbl b c A`,
-   `Tra A`...), and the regions where its breakpoints can be on each genome
-   (`tbreaks` and `qbreaks`, of width zero when two ranges are adjacent).
-   Twin, double and triple inversions (`Twi`, `Dbl` and `Tpl` patterns) are
-   resolved into their two or three inversions: each is one structural
-   variant of type `Inv`, named after the pattern, with its own breakpoint
-   regions and, on each genome, the range between them.  The inversions of
-   one pattern share their `index`, the rearranged ranges of the pattern,
-   and each of them has two breakpoint regions on each genome, unless two
-   inversions share a breakpoint (`Twi a b` and 8 of the `Tpl` patterns).
-   Of two exchanged ranges, either of which can be
-   seen as moved over the other, the smaller one is reported; two exchanged
-   neighbours of the same size are one structural variant (`Tra B A`).  A
-   moved range that is larger than the ranges between its two places is not
-   reported.  A
-   moved range seen at two places whose flanks are on opposite strands is
-   named `Tra Aa`: it has the orientation of its flanks at one place only.
-   `removeSVs()` removes the rearranged
-   ranges of the structural variants and coalesces the rest (given the
-   structural variants of `iterateSVs()`, it removes the ranges that lie
-   within them on the _target_ genome, for instance to plot an alignment
-   without its unexplained structural variants), and
-   `iterateSVs()` repeats both steps until none is found, which reveals the
-   structural variants that contain others.  The `score` of a structural
-   variant is its width on the _target_ genome.  The new vignette _Finding
-   structural variants_ explains the approach.
- * `iterateSVs()` can iterate at several `scales`: before the iterations of
-   each scale, the ranges that remain and are narrower than the scale on
-   either genome are dropped, unless they are alone on their sequence on
-   both genomes (they then keep no ranges apart), and the rest is coalesced.
-   Short alignments that match no pattern otherwise keep larger ranges apart
-   and hide the structural variants that they form.  The `scale` column gives
-   the scale at which each structural variant was found.  Each dropped range is reported
-   as an _unexplained_ structural variant (type and name `Unx`, `iteration`
-   0), with the ranges and the strand of the dropped range, and with the
-   regions between it and its neighbours on each genome as breakpoint
-   regions; `Unx` is the third level of the `type` column.  The default
-   scales, 0, 250, 500, 1000, 2000, 4000 and 8000 bases, are experimental;
-   `scales = 0` drops nothing.
- * `findSVs()`, `iterateSVs()` and `findWindows()` warn when ranges overlap
-   on either genome: their patterns are those of a one-to-one alignment, and
-   two ranges that overlap, as in a one-to-many or many-to-one alignment,
-   are not seen as neighbours.
+# GenomicBreaks 1.0.0
+
+## New functions
+
+ * New `findSVs()` and `iterateSVs()` functions (experimental), which find
+   structural variants by matching patterns and reports them as a `GBreaks`
+   object.
  * New `zoomOn()` function, which subsets a `GBreaks` object to a region of
-   both genomes, such as a structural variant and its surroundings, and cuts
-   the alignments at the borders of the region, so that the plot functions
-   show the structural variant in the alignments in which it was found, or in
-   the original ones.  Several structural variants on one pair of sequences
-   are merged into one region with `range()`.  It warns when a sequence of
-   the region is not a sequence of the object on the same genome.
- * New `findWindows()` function (experimental), for a bottom-up look at the
-   patterns of an object: it reports every window of consecutive ranges that
-   starts and ends with colinear flanks, has no colinear neighbours and
-   contains no smaller window, whatever its pattern, as a `GBreaks` object
-   with the `pattern` of each window (`X a b c Y`), its `name` when the
-   pattern is in the list of `structuralVariantPatterns()`, and its
-   junctions on each genome.  Tabulating the patterns tells which ones recur
-   without being in the list.
+   both genomes, and leaves some flanking information for easier plotting.
  * New `breakpointsInInversions()` function (experimental), which counts, for
    each structural variant, its breakpoint regions that fall in another
-   inversion.  Summed over the inversions found by `iterateSVs()`, it tells
-   how often inversions are nested or overlap, whatever the patterns (`Twi`,
-   `Dbl`, `Tpl`) in which they were found.
- * New `structuralVariantPatterns()` function, which lists the 30 patterns
-   that `findSVs()` matches in windows of consecutive ranges.  26 of them are
-   patterns of three overlapping inversions (`Tpl`) on 4 or 5 central ranges,
-   enumerated by `data-raw/StructuralVariantPatterns.R` under the rule that a
-   transposition counts as one rearrangement, like an inversion.  Its
-   `inversions` column gives the central ranges that each inversion of a
-   pattern spans on the _target_ genome (`A-B` and `B-C` for the two
-   inversions of `Dbl b c A`); the same script computes them from the
-   shortest series of inversions that give the pattern.
- * **Breaking change:** the functions that flagged structural variants, and
+   inversion.
+ * New `structuralVariantPatterns()` function, which lists the patterns used by
+  `findSVs()
+ * New _monkey indices_: `wukong_index()`, `abu_index()`, `albert_index()`,
+   `marcel_index()`, `imo_index()`, `rafiki_index()`, `hanuman_index()`,
+   `jack_index()`, `able_index()`, `mizaru_index()`, `george_index()` and
+   `baker_index()`.  They are twelve summary statistics that were not designed
+   to represent a biological fact: they were retained from a screen of 5,420
+   mechanically assembled functions because their values are reproducible,
+   structured by phylogeny, different from those of shuffled alignments, and
+   not strongly correlated with the existing statistics nor with each other.
+   See `?monkey_indices`.
+ * New `orientQuerySeqLevels()` function, which tells which _query_ sequences
+   to reverse-complement so that their alignments follow the diagonal of a
+   pairwise plot.  It uses the covariance of the coordinates of the aligned
+   bases, so that, unlike the orientation of the majority of the aligned bases
+   (as in `last-dotplot --strands2=1`), it follows the flanks of inversions
+   that are longer than them.
+ * New `oxfordPlotToPlotly()` function, which converts the plots of
+   `makeOxfordPlots()` to interactive plots of the `plotly` package.
+ * New `keepLinked()` function, which removes the isolated alignments like the
+   `maf-linked` program of LAST.
+ * New `simulateRearrangements()` function, which simulates a pair of genomes
+   rearranged by random inversions and transpositions and records the events.
+   A set of 200 simulations is provided in
+   `inst/extdata/simulatedRearrangements.rds` for tests and benchmarks.
+
+## New vignettes
+   
+ * New vignette _Monkey indices_ (`vignette("MonkeyIndices")`), which defines
+   the monkey indices and reports how they were selected and how they behave
+   on the alignments of the screen.  The code of the screen is in
+   `inst/scripts/monkey_screen/`.
+ * New vignette "Oxford plots for exploration and for presentation", on
+   interactive plots, zooming, the removal of isolated alignments, the
+   simplification, and the choice of a graphics device for SVG and PDF files.
+   `svglite` is a suggested package.
+
+## Breaking changes
+
+ * The functions that flagged structural variants, and
    those that showed, filtered or removed the flagged ranges, are removed:
-   `flagInversions()`, `flagDoubleInversions()`, `flagTwinInversions()`,
-   `flagTranslocations()`, `flagAll()`, `showInversions()`,
-   `showTranslocations()`, `filterInversions()`, `filterDoubleInversions()`,
-   `filterTranslocations()`, `removeInversions()`, `removeDoubleInversions()`,
-   `removeTranslocations()`, `flipInversions()` and `leftInversionGaps()`.
-   `findSVs()` replaces the flag, show and filter functions: its `type` column
-   replaces the flags, its `index` column gives the positions of the
-   rearranged ranges in the object, and its `tbreaks` and `qbreaks` columns
-   replace `leftInversionGaps()`.  `removeSVs()` and `iterateSVs()` replace
-   the remove functions and `flipInversions()`.  The flags were on the first
-   range of each window (the left flank of an inversion, or the range before
-   a moved range), so that the widths of the flagged ranges were not those of
-   the structural variants; `findSVs()` reports the rearranged ranges.
- * **Breaking change:** `flagColinearAlignments()`, `filterColinearRegions()`
-   and `flagLongShort()` are removed.  `coalesce_contigs()` merges the runs of
-   colinear ranges, `bridgeRegions()` maps the unaligned regions between
-   colinear ranges, and `flagPairs()` flags the ranges that are colinear with
-   the next one (`Col`).  `flagLongShort()` transferred an annotation of
-   chromosome arms, which `findOverlaps()` does (see the vignette
-   _GenomicBreaks_); its labels were wrong when the ranges of the object
-   reached the arms in another order than that of the annotation.
- * `flagPairs()` classifies each pair of consecutive ranges by the name of
-   the window that it forms: `X Y` and `y x` are colinear (`Col`), `X y`,
-   `x Y`, `y X` and `Y x` are changes of strand (`Inv`), and `x y` and `Y X`
-   are flips (`Flp`).  The classes are the same as before, except when
-   _query_ ranges overlap.  It gains a `tol` argument, and a `details`
-   argument that adds the name of each window of two ranges (`pairsPattern`).
-   Empty objects and objects of one range have the five factor levels.
-   Applied to the object that remains after `iterateSVs()`
-   (`metadata(x)$remaining`), it classifies the junctions that no structural
-   variant explains.
- * **Breaking change:** the R Markdown templates _Count Features_ and
-   _Aggregate Results_ are removed: they were no longer used.  The pipeline
-   `plessy_nf_GenomicBreaks` has its own copy of the first one.
- * `inv2UCSCData()` finds the inversions with `findSVs()`, and displays the
-   inversions of one range (`Inv a`).
- * `bridgeRegions()` finds colinear ranges with the pattern matcher of
-   `findSVs()` (windows of two ranges that read `X Y` or `y x`), and computes
-   the bridge regions like the breakpoint regions of `findSVs()`, as the bases
-   between the two ranges of each colinear pair on each genome.  It ignores
-   the strand of the _query_ ranges, and a pair with a range on the `*`
-   strand is colinear when one reading of its strand makes it colinear: an
-   unstranded range followed in reverse order by a range on the plus strand,
-   or in the same order by a range on the minus strand, is no longer
-   colinear.  The results also differ when _query_ ranges overlap.  When
-   colinear ranges on the `*` strand, or ranges of the minus strand with
-   unstranded ranges among them, were in reverse order on the _query_ genome,
-   each bridge region was paired with the wrong region of the _query_ genome;
-   this is fixed.  An object without bridge region gives an empty object
-   with the same columns as the other results (`query` only).
- * `GOC()` ignores the strand of the _query_ ranges; with `debug = TRUE`, it
-   returns only the columns of its own computation.
- * `coalesce_contigs()` finds colinear ranges with the pattern matcher of
-   `findSVs()` (windows of two ranges that read `X Y` or `y x`), and merges
-   each run of colinear ranges with `range()` on both genomes.  The results
-   are the same, except where it failed: it ignores the strand of the _query_
-   ranges, with which it stopped with an error or did not merge colinear
-   ranges, and it keeps apart ranges that overlap without being colinear,
-   with which it stopped with an error (overlapping _target_ ranges) or gave
-   them the same merged _query_ range (overlapping _query_ ranges).  It is
-   1.6 to 2 times faster.
+   `flagInversions`, `flagDoubleInversions`, `flagTwinInversions`,
+   `flagTranslocations`, `flagAll`, `showInversions`, `showTranslocations`,
+   `filterInversions`, `filterDoubleInversions`, `filterTranslocations`,
+   `removeInversions`, `removeDoubleInversions`, `removeTranslocations`,
+   `flipInversions`, `leftInversionGaps`, `flagColinearAlignments`,
+   `filterColinearRegions` and `flagLongShort` are removed.
+ * The R Markdown templates _Count Features_ and _Aggregate Results_ are removed.
+ * `slidingWindow()` now returns a `GRangesList`, as it already did with
+    `cut = FALSE`, instead of a list of `GBreaks` objects.
+ * `makeOxfordPlots()` colours the alignments by strand by default.
+
+## Other
+   
  * `permutationVectorToGBreaks()` accepts named vectors.
  * `load_genomic_breaks()` warns when a GFF3 file has no row of the requested
    `type`, and names the types that the file has, instead of returning an
@@ -164,184 +87,22 @@
    (#70).  The functions that `GenomicBreaks` took from `GenomeInfoDb` are
    all defined in `Seqinfo`, which `GenomeInfoDb` re-exports only
    temporarily.
- * New _monkey indices_: `wukong_index()`, `abu_index()`, `albert_index()`,
-   `marcel_index()`, `imo_index()`, `rafiki_index()`, `hanuman_index()`,
-   `jack_index()`, `able_index()`, `mizaru_index()`, `george_index()` and
-   `baker_index()`.  They are twelve summary statistics that were not designed
-   to represent a biological fact: they were retained from a screen of 5,420
-   mechanically assembled functions because their values are reproducible,
-   structured by phylogeny, different from those of shuffled alignments, and
-   not strongly correlated with the existing statistics nor with each other.
-   See `?monkey_indices`.
- * New vignette _Monkey indices_ (`vignette("MonkeyIndices")`), which defines
-   the monkey indices and reports how they were selected and how they behave
-   on the alignments of the screen.  The code of the screen is in
-   `inst/scripts/monkey_screen/`.
  * `slidingWindow()` cuts the alignments of all windows in one call instead of
    one call per window (13 s to 0.2 s on the yeast example alignment).
- * **Breaking change:** `slidingWindow()` now returns a `GRangesList`, as it
-   already did with `cut = FALSE`, instead of a list of `GBreaks` objects.
- * Fix `slidingWindow()`, which did not cut the _query_ ranges of objects
-   loaded by `load_genomic_breaks()`: it read the orientation of the
-   alignments on the _query_ ranges instead of the _target_ ranges.
- * `slidingWindow()` accepts objects without a `score` column, and its example
-   runs on the lazy-loaded `exampleInversion` object.
- * Fix `dist2next()`, which stopped with an error on objects with fewer ranges
-   than `step`, including empty ones (#69).  Its `GBreaks` method sets its two
-   columns in one assignment (3.7 s to 1.2 s on 2.26 million ranges), and no
-   longer removes a `dist` column from the _query_ ranges.
- * Fix `orderQuerySeqLevels()` and `orderQuerySeqLevels_DF_GR()`, which used
-   the start of the _target_ ranges instead of their midpoint.
- * New `orientQuerySeqLevels()` function, which tells which _query_ sequences
-   to reverse-complement so that their alignments follow the diagonal of a
-   pairwise plot.  It uses the covariance of the coordinates of the aligned
-   bases, so that, unlike the orientation of the majority of the aligned bases
-   (as in `last-dotplot --strands2=1`), it follows the flanks of inversions
-   that are longer than them.
- * **Breaking change:** with `diag = TRUE` (the default), `makeOxfordPlots()`
-   also reverse-complements the _query_ sequences that `orientQuerySeqLevels()`
-   designates, unless there is only one, and follows their names with `(-)`
-   on the axis.  The other names are followed by an invisible text of the same
-   width, so that the names stay aligned.  The _query_ coordinates and the
-   strands in the data of the plot are those of the reverse complements.
  * `diag` in `makeOxfordPlots()` can also be a `GBreaks` object, such as the
    one from which the plotted object was extracted with `zoomOn()`: the
    _query_ sequences that are reverse-complemented in its plot are then
    reverse-complemented in the new plot too, so that the two can be compared.
- * **Breaking change:** `makeOxfordPlots()` colours the alignments by strand
-   by default (`col = "strand"`).
  * `makeOxfordPlots()` no longer uses `aes_string()` and the `size` aesthetic
    for lines, which `ggplot2` deprecated in versions 3.0.0 and 3.4.0, and
    therefore emits no deprecation warnings.  `GenomicBreaks` now requires
    `ggplot2` 3.4.0 or later.
- * New `oxfordPlotToPlotly()` function, which converts the plots of
-   `makeOxfordPlots()` to interactive plots of the `plotly` package, in which
-   one can zoom and pan, and read the coordinates of an alignment by pointing
-   at it.  `plotly::ggplotly()` alone loses the names of the sequences and the
-   lines between them, and, in vector graphics, does not draw the alignments
-   shorter than about one pixel: the new function restores the names and the
-   lines, and draws with WebGL by default.  When zooming in shows fewer than
-   two sequence names, the axes show positions instead (`chr1 12.5 Mb`),
-   computed by the web browser (`coordinates` argument).  `plotly` and
-   `htmlwidgets` are suggested packages.
- * The data of the plots of `makeOxfordPlots()` has a new `text` column, which
-   gives the coordinates of each alignment in the plotted object: the _target_
-   range with its strand, then the _query_ range.  It is mapped to a `text`
-   aesthetic, which static plots ignore and interactive plots display.
- * New `keepLinked()` function, which removes the isolated alignments: those
-   that are not in a group of alignments that are near each other on both
-   genomes.  In Oxford plots, these are the dots away from the diagonals.  It
-   is the method of the `maf-linked` program of LAST, with the same default
-   values, written from the documentation of that program and tested to keep
-   the same alignments.
  * `makeOxfordPlots()` gains a `resolution` argument, which simplifies the
    plot so that it looks the same as the complete one in an image of that
-   number of pixels: the alignments that are on the same diagonal and less
-   than one pixel apart are drawn as a single line.  This reduces the number
-   of lines, and therefore the size of the files in vector formats (SVG,
-   PDF), the memory used by the plot and the weight of interactive plots.
-   With it, the new `minPixels` argument removes the lines that remain
-   shorter than a number of pixels, such as the dots of the isolated
-   alignments.
+   number of pixels, but takes less memory or disk space.
  * In the plots of `makeOxfordPlots()`, the name of a reverse-complemented
    sequence and its `(-)` are now one text: in SVG files written by `svglite`,
    the space between them was lost.
- * New vignette "Oxford plots for exploration and for presentation", on
-   interactive plots, zooming, the removal of isolated alignments, the
-   simplification, and the choice of a graphics device for SVG and PDF files.
-   `svglite` is a suggested package.
-
-# GenomicBreaks 0.25.0
-
- * The handling of ranges on the `*` strand (unoriented objects, and mapped
-   regions such as the output of `bridgeRegions()`) is experimental: it may
-   change in later versions without being considered a breaking change.
-   Inversions are never flagged on such ranges, and functions that need
-   orientation, such as `permutationVector()`, stop with an error.
- * New `simulateRearrangements()` function, which simulates a pair of genomes
-   rearranged by random inversions and transpositions and records the events,
-   and new `permutationVectorToGBreaks()` function, the inverse of
-   `permutationVector()`.  A set of 200 simulations is provided in
-   `inst/extdata/simulatedRearrangements.rds` for tests and benchmarks.
- * **Breaking change:** `flagTranslocations()` now flags the two places where
-   a moved range is seen in the order of the _target_ genome: its payload
-   region (`tra` flag, as before) and its site, the pair of adjacent ranges
-   between which it is found on the _query_ genome (new `trs` flag, on the
-   first range of the pair).  The `both` argument and the `tra` flag on the
-   _query_ ranges are removed: they computed the site by swapping the genomes
-   and sorting again, which put the flag on the second range of the site when
-   it was on the minus strand, and on the wrong row when _target_ ranges were
-   duplicated.  `flagAll()` still uses only the `tra` flag.
- * The `tol` argument of `flagTranslocations()` is now implemented, with the
-   same meaning as in `flagInversions()`.
- * `coalesce_contigs()` now coalesces over _mapped regions_: in an object that
-   mixes oriented ranges and ranges on the `*` strand, such as the output of
-   `bridgeRegions()` added to the alignments, the oriented ranges are
-   coalesced and absorb the unstranded ranges that they contain on both
-   genomes (experimental).  Before, such objects were not coalesced at all,
-   and mapped regions of width zero on one genome caused an error.
- * `flagInversions()` no longer flags triplets that contain a range on the `*`
-   strand, such as a colinear `+ * +` triplet made by adding the output of
-   `bridgeRegions()` to an object: inversions can not be determined without
-   orientation.  `flagDoubleInversions()` and `flagTwinInversions()` already
-   required known strands; this is now documented.
- * `flagTranslocations()` now tests unstranded ranges in both directions,
-   instead of as plus-strand ranges, so that its result on unoriented
-   objects no longer depends on the orientation of the _query_ sequences.
-   As orientation is unknown, more ranges can be flagged as moved (see the
-   help page).  `flagAll()` gives precedence to colinearity on such ranges,
-   instead of failing (experimental).
- * `flagPairs()` no longer flags all pairs that involve a range on the `*`
-   strand as boundaries (`Bnd`): they are now `Col` when adjacent in an order
-   compatible with colinearity, `Scr` when not adjacent, and `NA` when
-   adjacent but undetermined (experimental).  The factor levels are
-   unchanged.
- * Ranges of width zero on one or both genomes, such as the mapped regions
-   that `bridgeRegions()` returns between adjacent alignments, broke the
-   adjacency tests of `flagColinearAlignments()`, `flagPairs()` and the
-   functions that flag structural variants: `GenomicRanges::precede()` and
-   `follow()` report a zero-width range as adjacent to itself.  The adjacency
-   tests now place such ranges between the bases that surround them.  Results
-   on objects without zero-width ranges are unchanged.
- * `permutationVector()`, and therefore `inversionDistance()` and
-   `breakpointGraphProperties()`, now stop with an error when a range is on
-   the `*` strand, instead of counting it as a plus-strand range.
- * `showTranslocations()`, `filterTranslocations()` and
-   `removeTranslocations()` now use both the `tra` and `trs` flags, so that
-   moves seen only at their site are no longer ignored.  A moved range seen
-   at both places is counted once.
- * **Breaking change:** `dist2next()` now returns the number of bases between
-   two ranges, as `GenomicRanges::distance()` does (`0` for adjacent or
-   overlapping ranges), instead of that number plus one.  The `tol` argument
-   of `coalesce_contigs()`, `flagColinearAlignments()` and `flagInversions()`
-   now bridges gaps of up to `tol` bases, as documented, instead of gaps
-   shorter than `tol`.  With a finite `tol`, results change where a gap is
-   exactly `tol` bases wide; for example `coalesce_contigs(gb, tol = 0)` now
-   merges adjacent colinear ranges.  Results with the default `tol = Inf`
-   are unchanged.
- * `flagDoubleInversions()` now requires the ranges before and after the
-   triplet to be colinear with it: on the plus strand for the `bcA` and `Cab`
-   patterns, and on the minus strand for `BAc` and `aCB`.  Previously, it also
-   flagged triplets that require three inversions, and triplets whose
-   neighbours map elsewhere in the _query_ genome.  The flag is now set on the
-   left flank, as in `flagInversions()` and `flagTwinInversions()`.  As a
-   consequence, `filterDoubleInversions()` now returns the central triplet
-   (it returned its last two ranges and the right flank), and
-   `removeDoubleInversions()` was adjusted to remove the same three ranges.
- * `flagDoubleInversions()` and `flagTwinInversions()` now require all the
-   ranges of a pattern to be on the same _target_ sequence, like
-   `flagInversions()` does.
- * `flagInversions()` and `flagPairs()` ignored the first range of the object
-   when testing whether two ranges are adjacent on the _query_ genome.  For
-   example, `flagPairs(exampleInversionGarg2019)` now returns `Scr` instead
-   of `Inv` for ranges 4 and 5, which are separated by range 1 on the _query_.
- * `filterTranslocations(remove = TRUE)` returned an empty object when no
-   translocation was flagged; it now returns all the ranges.
- * `leftInversionGaps()` now returns one gap per inversion, as a zero-width
-   range when the left flank and the central range are adjacent or overlap
-   (these inversions were dropped), with a new `flagIndex` metadata column
-   giving the position of the left flank.  A new `detect` argument allows
-   to reuse existing `inv` flags, for instance computed with a `tol` value.
 
 # GenomicBreaks 0.24.0
 
