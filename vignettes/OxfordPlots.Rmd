@@ -128,6 +128,8 @@ line.
 `oxfordPlotToPlotly()` converts a plot to an interactive one, with the
 _plotly_ package: drag the pointer to zoom on a region, double-click to
 come back, and point at an alignment to read its coordinates in the object.
+Once the view is too narrow to show the names of two sequences, the axes
+show positions in the sequences instead.
 
 ```{r interactive_plot, eval = online}
 makeOxfordPlots(gb, resolution = 2000) |> oxfordPlotToPlotly()

@@ -4,7 +4,7 @@
 \alias{oxfordPlotToPlotly}
 \title{Interactive Oxford plots}
 \usage{
-oxfordPlotToPlotly(p, webgl = TRUE, tooltip = "text", ...)
+oxfordPlotToPlotly(p, webgl = TRUE, tooltip = "text", coordinates = TRUE, ...)
 }
 \arguments{
 \item{p}{A plot made by \code{makeOxfordPlots()}.}
@@ -17,6 +17,10 @@ alignment, passed to \code{ggplotly()}.  The default, \code{text}, is the
 coordinates of the alignment.  \code{c("text", "colour")} adds the
 variable that gives the colour, and \code{all} also adds the coordinates
 in the plot.}
+
+\item{coordinates}{Show positions on the axes when zooming in shows the
+names of fewer than two sequences (\code{TRUE}, the default, if the
+\pkg{htmlwidgets} package is installed), or only the names (\code{FALSE}).}
 
 \item{...}{Other arguments passed to \code{ggplotly()}, such as \code{width} and
 \code{height}.}
@@ -43,6 +47,16 @@ grid lines of the plot, or not drawn when its theme has no grid.  An axis
 whose scale was replaced, for instance with \code{scale_x_continuous()} to show
 coordinates, is left as \code{ggplotly()} made it.
 
+When zooming in, the names of the sequences go out of view.  Therefore, by
+default (\code{coordinates = TRUE}), once fewer than two of them are in view the
+axes show positions instead, such as \verb{chr1 12.5 Mb}, at round values of the
+coordinates of the object from which the plot was made.  On a
+reverse-complemented \emph{query} sequence they are followed by \verb{(-)}, and
+decrease along the axis.  The names come back when zooming out.  These
+positions are computed by the web browser each time the view changes, with
+JavaScript added to the plot by \code{\link[htmlwidgets:onRender]{htmlwidgets::onRender()}}; they are not
+shown in static exports of the plot made without a web browser.
+
 The text displayed when the pointer is on an alignment gives its coordinates
 in the object from which the plot was made: the \emph{target} range with its
 strand, then the \emph{query} range.  These are not the coordinates of the plot,
@@ -54,8 +68,8 @@ opposite to the one of its text.
 
 \itemize{
 \item The name of a sequence is displayed only while the middle of the sequence
-is in view.  After zooming in further, point at an alignment to know where
-the view is.
+is in view.  With \code{coordinates = FALSE}, after zooming in further, point
+at an alignment to know where the view is.
 \item The text of an alignment is displayed when the pointer is near one of its
 two ends (20 pixels by default), and not along its line.
 \item With WebGL (\code{webgl = TRUE}), a web page can display only a few plots (4 to

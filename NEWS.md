@@ -212,7 +212,10 @@
    at it.  `plotly::ggplotly()` alone loses the names of the sequences and the
    lines between them, and, in vector graphics, does not draw the alignments
    shorter than about one pixel: the new function restores the names and the
-   lines, and draws with WebGL by default.  `plotly` is a suggested package.
+   lines, and draws with WebGL by default.  When zooming in shows fewer than
+   two sequence names, the axes show positions instead (`chr1 12.5 Mb`),
+   computed by the web browser (`coordinates` argument).  `plotly` and
+   `htmlwidgets` are suggested packages.
  * The data of the plots of `makeOxfordPlots()` has a new `text` column, which
    gives the coordinates of each alignment in the plotted object: the _target_
    range with its strand, then the _query_ range.  It is mapped to a `text`

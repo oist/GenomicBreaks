@@ -98,3 +98,32 @@ test_that("plotmathToText converts axis labels to the markup of plotly", {
   expect_identical(plotmathToText(labels),
                    c("chrA (-)", 'chrB<span style="visibility:hidden"> (-)</span>', "alpha[1]", "chrC"))
 })
+
+test_that("oxfordPlotToPlotly gives the browser what it needs to show positions when zooming in", {
+  skip_if_not_installed("plotly")
+  skip_if_not_installed("htmlwidgets")
+  gb <- permutationVectorToGBreaks(c(1, 2, 3, -8, 5, 6, 7, -4), qsplit = c(3, 5))
+  pl <- makeOxfordPlots(gb) |> oxfordPlotToPlotly()
+  expect_length(pl$jsHooks$render, 1)
+  axes <- pl$jsHooks$render[[1]]$data
+  expect_equal(as.numeric(axes$xaxis$bounds), c(0, 900))
+  expect_identical(as.character(axes$xaxis$name), "chrT1")
+  expect_identical(as.logical(axes$xaxis$flipped), FALSE)
+  expect_equal(as.numeric(axes$yaxis$bounds), c(0, 400, 1000))
+  expect_identical(as.character(axes$yaxis$name), c("chrQ1", "chrQ2"))
+  expect_identical(as.logical(axes$yaxis$flipped), c(FALSE, TRUE))
+  expect_identical(axes$yaxis$text, pl$x$layout$yaxis$ticktext)
+  # Single values stay arrays in JSON.
+  expect_match(as.character(htmlwidgets:::toJSON(axes)), '"name":\\["chrT1"\\]')
+  expect_true(pl$x$layout$yaxis$automargin)
+  # Without coordinates, nothing is added.
+  plain <- makeOxfordPlots(gb) |> oxfordPlotToPlotly(coordinates = FALSE)
+  expect_null(plain$jsHooks$render)
+  expect_error(oxfordPlotToPlotly(makeOxfordPlots(gb), coordinates = NA), "'coordinates'")
+})
+
+test_that("sequencesOnAxis reads the labels of makeOxfordPlots", {
+  expect_identical(sequencesOnAxis(c("a", "b")), list(name = c("a", "b"), flipped = c(FALSE, FALSE)))
+  labels <- expression(paste("chrQ1", phantom(" (-)")), "chrQ2 (-)")
+  expect_identical(sequencesOnAxis(labels), list(name = c("chrQ1", "chrQ2"), flipped = c(FALSE, TRUE)))
+})

@@ -44,6 +44,7 @@ Suggests:
   GenomicFeatures,
   gridExtra,
   Gviz,
+  htmlwidgets,
   knitr,
   plotly,
   plyranges,
