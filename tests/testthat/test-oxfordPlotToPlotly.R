@@ -18,7 +18,8 @@ test_that("oxfordPlotToPlotly restores the names of the sequences and the lines 
   ylines <- Filter(\(shape) shape$yref == "y", layout$shapes)
   expect_equal(vapply(xlines, \(shape) shape$x0, numeric(1)), c(0, 900))
   expect_equal(vapply(ylines, \(shape) shape$y0, numeric(1)), c(0, 400, 1000))
-  expect_length(layout$shapes, 5)
+  # Plus the frame of the panel (theme_bw()), in coordinates of the page.
+  expect_length(layout$shapes, 6)
   expect_false(layout$xaxis$showgrid)
   expect_false(layout$yaxis$showgrid)
 })
@@ -68,10 +69,10 @@ test_that("oxfordPlotToPlotly follows the modifications of the plot", {
   layout   <- oxfordPlotToPlotly(replaced)$x$layout
   expect_gt(length(layout$xaxis$tickvals), 1)
   expect_identical(as.character(layout$yaxis$ticktext), "chrB")
-  expect_identical(vapply(layout$shapes, \(shape) shape$yref, character(1)), c("y", "y"))
+  expect_identical(vapply(layout$shapes, \(shape) shape$yref, character(1)), c("paper", "y", "y"))
   # A theme without grid gives no lines between the sequences.
   layout <- oxfordPlotToPlotly(p + ggplot2::theme(panel.grid = ggplot2::element_blank()))$x$layout
-  expect_length(layout$shapes, 0)
+  expect_length(Filter(\(shape) shape$yref != "paper", layout$shapes), 0)
   expect_identical(as.character(layout$xaxis$ticktext), "chrA")
   # The lines have the colour of the grid, and are added to the other shapes.
   layout <- oxfordPlotToPlotly(p + ggplot2::theme_bw())$x$layout

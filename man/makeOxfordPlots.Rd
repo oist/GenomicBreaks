@@ -13,7 +13,7 @@ makeOxfordPlots(
   type = c("line", "point", "none"),
   size = 1,
   diag = TRUE,
-  col = c("strand", "seqnames", "score"),
+  col = "strand",
   resolution = NULL,
   minPixels = 0
 )
@@ -46,7 +46,8 @@ this one, even if it shows only one of them, so that the two plots
 can be compared.}
 
 \item{col}{Colour of the plotted dots or lines by \code{strand} (default),
-\code{seqnames} or \code{score}.}
+\code{seqnames}, \code{score}, or the name of any other metadata column of
+\code{gb}, such as one made with \code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}.}
 
 \item{resolution}{Simplify the plot so that it looks the same as the
 complete one in an image where the longest axis has this number of

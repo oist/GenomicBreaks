@@ -23,7 +23,8 @@
 #'        this one, even if it shows only one of them, so that the two plots
 #'        can be compared.
 #' @param col Colour of the plotted dots or lines by `strand` (default),
-#'        `seqnames` or `score`.
+#'        `seqnames`, `score`, or the name of any other metadata column of
+#'        `gb`, such as one made with [svTypeOfAlignments()].
 #' @param resolution Simplify the plot so that it looks the same as the
 #'        complete one in an image where the longest axis has this number of
 #'        pixels (see the section _Simplification_).  The default, `NULL`,
@@ -111,12 +112,14 @@
 makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
                              sp1ChrArms = NULL, sp2ChrArms = NULL,
                              type = c("line", "point", "none"), size = 1,
-                             diag = TRUE, col = c("strand", "seqnames", "score"),
+                             diag = TRUE, col = "strand",
                              resolution = NULL, minPixels = 0) {
 
   if (length(gb) == 0) return(ggplot())
 
-  col  <- match.arg(col)
+  if (! (is.character(col) && length(col) == 1 &&
+         col %in% c("strand", "seqnames", "score", setdiff(colnames(mcols(gb)), "query"))))
+    stop("'col' must be \"strand\", \"seqnames\", \"score\" or the name of a metadata column of 'gb'.")
   type <- match.arg(type)
   if (! (isTRUE(diag) || isFALSE(diag) || inherits(diag, "GBreaks")))
     stop("'diag' must be TRUE, FALSE or a GBreaks object.")
@@ -220,6 +223,7 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
                         seqnames = seqnames(gb),
                            score = score(gb),
                             text = text)
+  if (! col %in% colnames(data)) data[[col]] <- mcols(gb)[[col]]
 
   if (! is.null(resolution)) {
     # The plot is as long as the sequences of each genome put end to end.
@@ -244,6 +248,7 @@ makeOxfordPlots <- function (gb, sp1Name = "target", sp2Name = "query",
 
   ## add title of the plot
   p <- p + ggtitle(paste(sp1Name, "vs", sp2Name, "macrosynteny plot")) +
+    theme_bw() +
     theme(plot.title = element_text(hjust = 0.5))
 
   ## add x and y labels
@@ -368,6 +373,7 @@ simplifyOxfordData <- function(data, gb, original, by, pixel, minPixels = 0, poi
        seqnames = data$seqnames[first],
           score = data$score[first],
            text = data$text[first])
+  if (! by %in% colnames(simplified)) simplified[[by]] <- data[[by]][first]
 
   # Score and text of the lines that replace several alignments: the sum of
   # their scores, unless the score gives the colour, in which case it is the

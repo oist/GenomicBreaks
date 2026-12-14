@@ -1,5 +1,13 @@
 # GenomicBreaks 0.26.0
 
+ * Prototype (to be reviewed): `makeOxfordPlots()` uses `theme_bw()`, and
+   `col` accepts any metadata column of the object.  New
+   `highlightRegions()`, which draws rectangles over or under an Oxford plot,
+   for instance around the inversions found by `iterateSVs()`, dropping or
+   enlarging the ones too small to be seen; and `svTypeOfAlignments()`,
+   which gives the type of the structural variant that contains each
+   alignment, to colour the translocated alignments.
+
  * New `findSVs()` function (experimental), which finds structural variants
    by matching patterns and reports them as ranges instead of flags: a
    `GBreaks` object with one range per structural variant, covering its

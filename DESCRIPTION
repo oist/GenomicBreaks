@@ -93,6 +93,7 @@ Collate:
     'getSeq.R'
     'get_bps.R'
     'guessSeqLenghts.R'
+    'highlightRegions.R'
     'int_frag.R'
     'inv2UCSCData.R'
     'inversionDistance.R'
