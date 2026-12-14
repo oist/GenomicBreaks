@@ -17,7 +17,9 @@ highlightRegions(
   linetype = "solid",
   breakpoints = TRUE,
   pointSize = 1.5,
-  above = TRUE
+  above = TRUE,
+  shape = c("box", "arc"),
+  bulge = 1
 )
 }
 \arguments{
@@ -54,6 +56,16 @@ each iteration of \code{\link[=iterateSVs]{iterateSVs()}}.}
 
 \item{above}{Draw the rectangles over the alignments (default) or under
 them.  The dots are always drawn over them.}
+
+\item{shape}{Draw each inversion as a rectangle (\code{"box"}), or as an arc
+(\code{"arc"}) between its two breakpoints, on the circle that passes
+through the four corners of its rectangle, on the upper side.  An
+arc is a single line, so that nested inversions make nested arcs,
+and overlapping ones make crossing arcs.  Regions without two
+breakpoints have no arc.}
+
+\item{bulge}{For arcs, their distance from the straight line between the
+two breakpoints, relative to the circle (1).}
 }
 \value{
 The plot with one or two more layers.  Their data have a column

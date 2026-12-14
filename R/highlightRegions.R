@@ -43,6 +43,14 @@
 #' @param pointSize Size of the dots.
 #' @param above Draw the rectangles over the alignments (default) or under
 #'        them.  The dots are always drawn over them.
+#' @param shape Draw each inversion as a rectangle (`"box"`), or as an arc
+#'        (`"arc"`) between its two breakpoints, on the circle that passes
+#'        through the four corners of its rectangle, on the upper side.  An
+#'        arc is a single line, so that nested inversions make nested arcs,
+#'        and overlapping ones make crossing arcs.  Regions without two
+#'        breakpoints have no arc.
+#' @param bulge For arcs, their distance from the straight line between the
+#'        two breakpoints, relative to the circle (1).
 #'
 #' @return The plot with one or two more layers.  Their data have a column
 #' `text`, which [oxfordPlotToPlotly()] displays when pointing at a corner of
@@ -64,8 +72,11 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
                              alpha = 0.25, colour = "darkorange3",
                              linewidth = 0.4, linetype = "solid",
                              breakpoints = TRUE, pointSize = 1.5,
-                             above = TRUE) {
+                             above = TRUE, shape = c("box", "arc"),
+                             bulge = 1) {
   small <- match.arg(small)
+  shape <- match.arg(shape)
+  if (length(regions) == 0) return(p)
   x <- axisSequences(p, "x")
   y <- axisSequences(p, "y")
   if (is.null(x) || is.null(y))
@@ -116,24 +127,28 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
   # before it on the query genome, hence the bottom-left and top-right
   # corners.  On the + strand, the top-left and bottom-right ones.
   dots <- NULL
-  if (isTRUE(breakpoints) && hasBreaks) {
+  rect$ax <- rect$ay <- rect$bx <- rect$by <- NA_real_
+  if (hasBreaks) {
     inv   <- if (is.null(regions$type)) rep(TRUE, length(regions)) else regions$type == "Inv"
     minus <- as.character(strand(regions)) == "-"
-    corner <- function(tside, qside, use) {
-      tpos <- te[[tside]]; qpos <- qe[[qside]]
-      ok <- use & ! is.na(tpos) & ! is.na(qpos)
-      data.frame(
-        x = toPlot(x, seqnames(regions), tpos)[ok],
-        y = toPlot(y, seqnames(regions$query), qpos)[ok],
+    # Corner A has the breakpoint before the range on the target genome,
+    # corner B the one after it.
+    qA     <- ifelse(minus, qe$left,      qe$right)
+    qB     <- ifelse(minus, qe$right,     qe$left)
+    qAName <- ifelse(minus, qe$leftName,  qe$rightName)
+    qBName <- ifelse(minus, qe$rightName, qe$leftName)
+    use <- function(v) ifelse(inv, v, NA)
+    rect$ax <- use(toPlot(x, seqnames(regions), te$left))
+    rect$bx <- use(toPlot(x, seqnames(regions), te$right))
+    rect$ay <- use(toPlot(y, seqnames(regions$query), qA))
+    rect$by <- use(toPlot(y, seqnames(regions$query), qB))
+    if (isTRUE(breakpoints)) {
+      dots <- data.frame(
+        x = c(rect$ax, rect$bx), y = c(rect$ay, rect$by),
         text = paste0(rep_len(label, length(regions)), "breakpoint<br>",
-                      te[[paste0(tside, "Name")]], "<br>",
-                      qe[[paste0(qside, "Name")]])[ok])
+                      c(te$leftName, te$rightName), "<br>", c(qAName, qBName)))
+      dots <- dots[! is.na(dots$x) & ! is.na(dots$y), ]
     }
-    dots <- rbind(corner("left",  "left",  inv &   minus),
-                  corner("right", "right", inv &   minus),
-                  corner("left",  "right", inv & ! minus),
-                  corner("right", "left",  inv & ! minus))
-    dots <- dots[! is.na(dots$x) & ! is.na(dots$y), ]
   }
 
   # Rectangles out of the plot (sequences not shown) are dropped.
@@ -156,16 +171,26 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
   }
 
   # 'text' is an aesthetic for plotly only, hence the warnings suppressed.
-  aesthetics <- alist(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin,
-                      ymax = .data$ymax, text = .data$text)
-  constant <- list(colour = colour, linewidth = linewidth, alpha = alpha)
-  if (isColumn(fill)) aesthetics$fill <- quote(.data$fill) else constant$fill <- fill
-  if (isColumn(linetype)) aesthetics$linetype <- quote(.data$linetype) else constant$linetype <- linetype
-  mapping <- do.call(aes, aesthetics)
-  rectLayer <- suppressWarnings(do.call(geom_rect,
-    c(list(mapping = mapping, data = rect, inherit.aes = FALSE), constant)))
+  constant <- list(colour = colour, linewidth = linewidth)
+  if (isColumn(linetype)) linetypeAes <- quote(.data$linetype) else constant$linetype <- linetype
+  if (shape == "box") {
+    aesthetics <- alist(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin,
+                        ymax = .data$ymax, text = .data$text)
+    constant$alpha <- alpha
+    if (isColumn(fill)) aesthetics$fill <- quote(.data$fill) else constant$fill <- fill
+    if (isColumn(linetype)) aesthetics$linetype <- linetypeAes
+    shapeLayer <- suppressWarnings(do.call(geom_rect,
+      c(list(mapping = do.call(aes, aesthetics), data = rect, inherit.aes = FALSE), constant)))
+  } else {
+    arcs <- rect[! is.na(rect$ax) & ! is.na(rect$ay) & ! is.na(rect$bx) & ! is.na(rect$by), ]
+    arcs <- arcPaths(arcs, bulge)
+    aesthetics <- alist(x = .data$x, y = .data$y, group = .data$group, text = .data$text)
+    if (isColumn(linetype)) aesthetics$linetype <- linetypeAes
+    shapeLayer <- suppressWarnings(do.call(ggplot2::geom_path,
+      c(list(mapping = do.call(aes, aesthetics), data = arcs, inherit.aes = FALSE), constant)))
+  }
   n <- length(p$layers)
-  p <- p + rectLayer
+  p <- p + shapeLayer
   if (! above) p$layers <- p$layers[c(n + 1, seq_len(n))]
   if (! is.null(dots) && nrow(dots) > 0)
     p <- p + suppressWarnings(
@@ -247,4 +272,37 @@ breakpointEdges <- function(breaks, ranges) {
   list(left = mid[left], right = mid[right],
        leftName  = as.character(flat)[left],
        rightName = as.character(flat)[right])
+}
+
+# Arcs from corner A to corner B of each rectangle, on the circle that passes
+# through the four corners (centred on the rectangle), on the side of the
+# upper one of the two other corners.  `bulge` scales the distance of the arc
+# from the line between A and B: 1 is the circle, smaller values flatten it.
+
+arcPaths <- function(rect, bulge = 1, n = 65) {
+  if (nrow(rect) == 0)
+    return(data.frame(x = numeric(0), y = numeric(0), group = integer(0), text = character(0), linetype = character(0)))
+  paths <- lapply(seq_len(nrow(rect)), function(i) {
+    r  <- rect[i, ]
+    cx <- (r$xmin + r$xmax) / 2; cy <- (r$ymin + r$ymax) / 2
+    radius <- sqrt((r$ax - cx)^2 + (r$ay - cy)^2)
+    ta <- atan2(r$ay - cy, r$ax - cx)
+    tb <- atan2(r$by - cy, r$bx - cx)
+    sweep <- (tb - ta) %% (2 * pi)
+    # Counterclockwise or clockwise, whichever passes higher.
+    if (sin(ta + sweep / 2) < sin(ta - (2 * pi - sweep) / 2)) sweep <- sweep - 2 * pi
+    t  <- ta + seq(0, sweep, length.out = n)
+    px <- cx + radius * cos(t); py <- cy + radius * sin(t)
+    if (bulge != 1) {
+      mx <- (r$ax + r$bx) / 2; my <- (r$ay + r$by) / 2
+      ux <- r$bx - r$ax; uy <- r$by - r$ay; len <- sqrt(ux^2 + uy^2)
+      ux <- ux / len; uy <- uy / len
+      along  <- (px - mx) * ux + (py - my) * uy
+      across <- (px - mx) * -uy + (py - my) * ux
+      px <- mx + along * ux - bulge * across * uy
+      py <- my + along * uy + bulge * across * ux
+    }
+    data.frame(x = px, y = py, group = i, text = r$text, linetype = r$linetype)
+  })
+  do.call(rbind, paths)
 }
