@@ -17,7 +17,7 @@ makeOxfordPlots(
   type = c("line", "point", "none"),
   size = 1,
   diag = TRUE,
-  col = c("strand", "seqnames", "score"),
+  col = "strand",
   resolution = NULL,
   minPixels = 0
 )
@@ -69,8 +69,10 @@ makeOxfordPlots(
 
 - col:
 
-  Colour of the plotted dots or lines by `strand` (default), `seqnames`
-  or `score`.
+  Colour of the plotted dots or lines by `strand` (default), `seqnames`,
+  `score`, or (experimental) the name of any other metadata column of
+  `gb`, such as one made with
+  [`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md).
 
 - resolution:
 
@@ -135,11 +137,15 @@ neighbours instead of their length.
 ## See also
 
 Other plot functions:
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md),
 [`bp_heatmap()`](https://oist.github.io/GenomicBreaks/reference/bp_heatmap.md),
 [`bp_pair_analysis()`](https://oist.github.io/GenomicBreaks/reference/bp_pair_analysis.md),
 [`feature_coverage()`](https://oist.github.io/GenomicBreaks/reference/feature_coverage.md),
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
 [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md),
-[`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md)
+[`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md)
 
 ## Author
 

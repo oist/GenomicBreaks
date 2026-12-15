@@ -19,6 +19,9 @@ Functions to load data
 
 Graphical display of pairwise alignments
 
+- [`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md)
+  : Link neighbouring alignments in an Oxford plot
+
 - [`bp_heatmap()`](https://oist.github.io/GenomicBreaks/reference/bp_heatmap.md)
   : Breakpoint Associated Heatmaps
 
@@ -29,8 +32,14 @@ Graphical display of pairwise alignments
 - [`feature_coverage()`](https://oist.github.io/GenomicBreaks/reference/feature_coverage.md)
   : Feature coverage heatmap
 
+- [`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md)
+  : Highlight regions in an Oxford plot
+
 - [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
   : Make Oxford Plots
+
+- [`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md)
+  : Parallel plot of a pair of sequences, with their inversions
 
 - [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
   : Interactive Oxford plots
@@ -39,6 +48,9 @@ Graphical display of pairwise alignments
   :
 
   Plots a pair of chromosomes from a `GBreaks` object.
+
+- [`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md)
+  : Type of the structural variant containing each alignment
 
 ## Heatmap Functions
 

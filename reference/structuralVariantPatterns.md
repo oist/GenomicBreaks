@@ -108,7 +108,10 @@ Other Structural variants:
 [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
 [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md),
 [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md),
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
 [`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md),
 [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
 
 ## Author

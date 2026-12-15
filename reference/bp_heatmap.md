@@ -53,11 +53,15 @@ function.
 ## See also
 
 Other plot functions:
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md),
 [`bp_pair_analysis()`](https://oist.github.io/GenomicBreaks/reference/bp_pair_analysis.md),
 [`feature_coverage()`](https://oist.github.io/GenomicBreaks/reference/feature_coverage.md),
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
 [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md),
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
 [`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md),
-[`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md)
+[`plotApairOfChrs()`](https://oist.github.io/GenomicBreaks/reference/plotApairOfChrs.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md)
 
 Other heatmap functions:
 [`bp_pair_analysis()`](https://oist.github.io/GenomicBreaks/reference/bp_pair_analysis.md),

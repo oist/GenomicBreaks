@@ -810,7 +810,7 @@ sessionInfo()
     ## [8] base     
     ## 
     ## other attached packages:
-    ## [1] ggplot2_4.0.5        GenomicBreaks_1.0.0  GenomicRanges_1.64.0
+    ## [1] ggplot2_4.0.5        GenomicBreaks_1.1.0  GenomicRanges_1.64.0
     ## [4] Seqinfo_1.2.0        IRanges_2.46.0       S4Vectors_0.50.3    
     ## [7] BiocGenerics_0.58.1  generics_0.1.4      
     ## 

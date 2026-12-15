@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">GenomicBreaks</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>AGENTS.md — Orientation for GenomicBreaks</h1>
-      <small class="dont-index">Source: <a href="https://github.com/oist/GenomicBreaks/blob/1.0.0/AGENTS.md" class="external-link"><code>AGENTS.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/oist/GenomicBreaks/blob/main/AGENTS.md" class="external-link"><code>AGENTS.md</code></a></small>
     </div>
 
 <div id="agentsmd--orientation-for-genomicbreaks" class="section level1">
@@ -129,6 +129,8 @@
 <strong>Metadata columns</strong>: read and create them with <code>gb$name</code> and <code>gb$name &lt;- value</code>, rather than by manipulating the <code>mcols(gb)</code> DataFrame, unless this is cumbersome (for example, when the name of the column is in a variable). Do not write accessor helpers for them: when a column is required, test for it directly (<code>"name" %in% colnames(mcols(gb))</code>); when a missing column (<code>NULL</code>) leads to an acceptable result, no test is needed. Exception: the <code>score</code> column has Bioconductor accessors; use <code>score(gb)</code> and <code>score(gb) &lt;- value</code> when possible.</li>
 <li>
 <strong>Semantic versioning</strong> since 0.17.0; record every user-visible change in <code>NEWS.md</code>. Bump the <code>Version:</code> in <code>DESCRIPTION</code> only when the current version is already released, that is, tagged (<code>git tag --list</code>); otherwise add the change to the section of the current version at the top of <code>NEWS.md</code>.</li>
+<li>
+<strong>Experimental features</strong> are exempt from semantic versioning: breaking them needs only a minor release (policy stated in <code>README.md</code>, section <em>Versioning</em>). Mark a new function experimental with a <code>@note Experimental: ...</code> in its help page (wording as in <code><a href="reference/highlightRegions.html">highlightRegions()</a></code>) and “experimental” in its <code>NEWS.md</code> entry; mark an argument or behaviour with “(experimental)” in its <code>@param</code> or section. When the developer declares one stable, remove the mark and say so in <code>NEWS.md</code>. Ask the developer before marking a change to an existing stable function experimental: that does not make breaking it a minor change.</li>
 <li>Keep roxygen <code>@examples</code> runnable on the bundled example data — they are currently a primary form of verification.</li>
 </ul></div>
 <div class="section level2">
@@ -634,6 +636,17 @@
 <p><strong>To do, licence (asked by the user on 2026-12-12, not yet settled).</strong> Check the licence of the package before a release: <code>DESCRIPTION</code> declares <code>BSD_3_clause + file LICENSE</code>, but <code>LICENSE</code> is a placeholder (year 2020, holder “CW and CP, or maybe just OIST?”), <code>src/mcf_zstream.h</code> is GPLv3+ code from LAST, and <code><a href="reference/keepLinked.html">keepLinked()</a></code> reimplements <code>maf-linked</code> (GPLv3+) from its documentation (commit <code>d6d3cb5</code>, which can be reverted on its own). Questions to settle: whether the package as a whole becomes GPL-3-or-later (which would also allow porting LAST code directly), or stays BSD, in which case <code>src/mcf_zstream.h</code> needs replacing and <code><a href="reference/keepLinked.html">keepLinked()</a></code> a decision.</p>
 <p><strong>Orientation by covariance in LAST (2026-12-12).</strong> A patch for <code>last-dotplot</code> (<code>--strands1=2</code>, <code>--strands2=2</code>) ports the method of <code><a href="reference/orientQuerySeqLevels.html">orientQuerySeqLevels()</a></code>, over the gapless blocks instead of the whole alignments; not submitted upstream. It gave the same orientations as <code><a href="reference/orientQuerySeqLevels.html">orientQuerySeqLevels()</a></code> for 694 sequences (300 random objects and the fish alignment above). Limit shared by both: within a pair of sequences, an alignment far from the others weighs more than one near them, so a few scattered alignments can outweigh a cluster. On the test file <code>102.maf</code> of LAST (one read aligned to many chromosomes) 11 of 22 chromosomes changed orientation, chr19 among them, whose cluster of eight reverse-strand alignments is outweighed by three alignments 16 to 46 Mb away. Fine for one-to-one genome alignments; not for reads or repeats.</p>
 </div>
+<div class="section level3">
+<h3 id="showing-structural-variants-in-plots-2026-12-15">Showing structural variants in plots (2026-12-15)<a class="anchor" aria-label="anchor" href="#showing-structural-variants-in-plots-2026-12-15"></a></h3>
+<p>Branch <code>oxford_regions</code>, prototype to be reviewed. At the request of the user, its new functions (<code><a href="reference/highlightRegions.html">highlightRegions()</a></code>, <code><a href="reference/svTypeOfAlignments.html">svTypeOfAlignments()</a></code>, <code><a href="reference/addAdjacencies.html">addAdjacencies()</a></code>, <code><a href="reference/makeParallelPlot.html">makeParallelPlot()</a></code>) and the use of any metadata column in <code>col</code> of <code><a href="reference/makeOxfordPlots.html">makeOxfordPlots()</a></code> are marked experimental, so that breaking them does not change the major version number.</p>
+<ul><li>Decisions of the user: in Oxford plots, inversions are shown by their breakpoint dots (<code>highlightRegions(shape = "none")</code>) and the arrows of <code><a href="reference/addAdjacencies.html">addAdjacencies()</a></code>; in parallel plots (<code><a href="reference/makeParallelPlot.html">makeParallelPlot()</a></code>), by arcs between their breakpoints above the target bar and below the query bar. The rectangles (<code>shape = "box"</code>, default) and the two arcs per inversion (<code>shape = "arc"</code>) of <code><a href="reference/highlightRegions.html">highlightRegions()</a></code> remain available.</li>
+<li>Breakpoint dots are at the middle of the breakpoint regions, and the rectangles go to these middles, so that the dots are on their corners.</li>
+<li>
+<code><a href="reference/addAdjacencies.html">addAdjacencies()</a></code> can follow the target genome or the query genome.</li>
+<li>Idea for later: with the ancestral state from an outgroup, the arrows could follow the ancestral order of the blocks (for instance, follow the genome that kept it, or draw the ancestral adjacencies), so that the plot shows which genome was rearranged.</li>
+<li>Seen on a real alignment (M2F1 paternal against maternal haplotypes, PAR): a swap of two neighbours with one of them inverted (target A B, query B a; 517 kb and 261 kb) is left in <code>metadata(sv)$remaining</code> by <code><a href="reference/findSVs.html">iterateSVs()</a></code>; and a 4.9 Mb “translocation” on chr1 is called because of small alignments near the start of another chromosome. Both deserve a look.</li>
+<li>Cropping a plot simplified for the whole genome (<code>resolution</code>) keeps the tolerance of one pixel of the whole genome: in a crop, merged lines can be several pixels away from the alignments. A static zoom function should simplify for the window.</li>
+</ul></div>
 <div class="section level3">
 <h3 id="known-issues">Known issues<a class="anchor" aria-label="anchor" href="#known-issues"></a></h3>
 <p><strong>Positions depend on the row order.</strong> The <code>index</code> column of <code><a href="reference/findSVs.html">findSVs()</a></code> gives positions in the object that it was given. Any transformation of a <code>GBreaks</code> object (subsetting, <code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code>, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, <code><a href="reference/coalesce_contigs.html">coalesce_contigs()</a></code>, <code><a href="reference/reverse.html">reverse()</a></code>, <code><a href="reference/swap.html">swap()</a></code>) can invalidate them without warning. Recompute them after a transformation; <code><a href="reference/findSVs.html">removeSVs()</a></code> checks that <code>index</code> matches the object.</p>

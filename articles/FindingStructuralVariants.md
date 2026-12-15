@@ -249,6 +249,22 @@ rearranged blocks of the pattern, which
 [`removeSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md)
 removes together.
 
+In an Oxford plot,
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md)
+marks the breakpoints of each inversion with a dot, and
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md)
+links each block to the next one on the *query* genome (see *Showing
+structural variants in an Oxford plot* below):
+
+``` r
+
+makeOxfordPlots(exampleDoubleInversion1) |>
+  highlightRegions(dbl, shape = "none") |>
+  addAdjacencies(exampleDoubleInversion1)
+```
+
+![](FindingStructuralVariants_files/figure-html/doubleInversionArrows-1.png)
+
 ``` r
 
 dbl$tbreaks
@@ -832,6 +848,73 @@ sum(breakpointsInInversions(sv)[sv$type == "Inv"])
 ```
 
     ## [1] 2
+
+### Showing structural variants in an Oxford plot
+
+The functions of this section,
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md)
+and
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
+are experimental: they may change in a minor release of the package.
+
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md)
+marks structural variants on a plot made by
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md):
+by default, it draws a rectangle around each of them, and a dot at each
+breakpoint of each inversion, in the middle of its breakpoint regions.
+With `shape = "none"`, it draws only the dots.
+
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md)
+links each alignment to the next one on the *query* genome (or on the
+*target* genome, with `genome = "target"`): an arrow goes from where an
+alignment ends on that genome to where the next one starts. Between
+colinear neighbours, an arrow is a short step along the diagonal; at a
+breakpoint, it jumps to the next block. Following the arrows reads the
+order of the blocks on that genome.
+
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md)
+gives, for each alignment, the type of the narrowest structural variant
+that contains it. Here, it is used to draw the moved block in grey:
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+can colour the alignments by any of their metadata columns.
+
+``` r
+
+coloured <- gb
+coloured$colour <- ifelse(svTypeOfAlignments(gb, sv) %in% "Tra", "moved",
+                          as.character(strand(gb)))
+makeOxfordPlots(coloured, col = "colour") |>
+  highlightRegions(sv, shape = "none") |>
+  addAdjacencies(gb) +
+  ggplot2::scale_colour_manual(name = "alignment",
+                               values = c("+" = "#F8766D", "-" = "#00BFC4",
+                                          moved = "grey50"))
+```
+
+![](FindingStructuralVariants_files/figure-html/oxfordArrows-1.png)
+
+The arrows go from block 1 to the moved block 8, then to blocks 6 and 5,
+3 and 4, 2, and 7: the order of the blocks on the *query* genome. The
+dot of the left breakpoint of the second inversion is away from the
+arrows: on the *query* genome, its breakpoint region spans the moved
+block 8 (see above), and the dot is at the middle of that region, level
+with the middle of block 8.
+
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md)
+draws a pair of sequences as two bars, with a ribbon for each alignment.
+Given the structural variants, it draws each inversion as an arc between
+its breakpoints on each genome, above the *target* bar and below the
+*query* bar, and joins its breakpoints on the two genomes. Nested
+inversions give nested arcs, and overlapping inversions crossing arcs:
+
+``` r
+
+makeParallelPlot(gb, sv = sv)
+```
+
+![](FindingStructuralVariants_files/figure-html/parallelPlot-1.png)
 
 ### Iterating at several scales
 

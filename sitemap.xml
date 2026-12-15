@@ -28,6 +28,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/StructuralVariants.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/T92_distance.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/TN93_distance.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/addAdjacencies.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/align_scaf_plot_2.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/bp_count.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/bp_heatmap.html</loc></url>
@@ -61,6 +62,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/get_bps.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/gr2dna_seg.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/guessSeqLengths.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/highlightRegions.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/hurdles_count.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/index.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/int_frag.html</loc></url>
@@ -81,6 +83,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/longestMatchesInTarget.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/makeInversion.chr.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/matchPairs.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/mergeSeqLevels.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/monkey_indices.html</loc></url>
@@ -106,6 +109,7 @@
 <url><loc>https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/subsetByOverlaps.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/superhurdles_count.html</loc></url>
+<url><loc>https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/swap.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/synteny_index.html</loc></url>
 <url><loc>https://oist.github.io/GenomicBreaks/reference/tan_bp.html</loc></url>

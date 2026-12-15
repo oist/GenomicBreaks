@@ -72,11 +72,15 @@ Other genoPlotR functions:
 [`gr2dna_seg()`](https://oist.github.io/GenomicBreaks/reference/gr2dna_seg.md)
 
 Other plot functions:
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md),
 [`bp_heatmap()`](https://oist.github.io/GenomicBreaks/reference/bp_heatmap.md),
 [`bp_pair_analysis()`](https://oist.github.io/GenomicBreaks/reference/bp_pair_analysis.md),
 [`feature_coverage()`](https://oist.github.io/GenomicBreaks/reference/feature_coverage.md),
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
 [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md),
-[`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md)
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
+[`oxfordPlotToPlotly()`](https://oist.github.io/GenomicBreaks/reference/oxfordPlotToPlotly.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md)
 
 Other Structural variants:
 [`StructuralVariants`](https://oist.github.io/GenomicBreaks/reference/StructuralVariants.md),
@@ -84,7 +88,10 @@ Other Structural variants:
 [`findSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
 [`findWindows()`](https://oist.github.io/GenomicBreaks/reference/findWindows.md),
 [`flagPairs()`](https://oist.github.io/GenomicBreaks/reference/flagPairs.md),
+[`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
 [`structuralVariantPatterns()`](https://oist.github.io/GenomicBreaks/reference/structuralVariantPatterns.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md),
 [`zoomOn()`](https://oist.github.io/GenomicBreaks/reference/zoomOn.md)
 
 ## Author

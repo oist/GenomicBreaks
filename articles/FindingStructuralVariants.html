@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">GenomicBreaks</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,9 +69,9 @@
                         <h4 data-toc-skip class="author">Claude Opus 5.5
 (Anthropic), prompted by Charles Plessy</h4>
             
-            <h4 data-toc-skip class="date">14 December, 2026</h4>
+            <h4 data-toc-skip class="date">15 December, 2026</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/oist/GenomicBreaks/blob/1.0.0/vignettes/FindingStructuralVariants.Rmd" class="external-link"><code>vignettes/FindingStructuralVariants.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/oist/GenomicBreaks/blob/main/vignettes/FindingStructuralVariants.Rmd" class="external-link"><code>vignettes/FindingStructuralVariants.Rmd</code></a></small>
       <div class="d-none name"><code>FindingStructuralVariants.Rmd</code></div>
     </div>
 
@@ -330,7 +330,17 @@ with their flanks:</p>
 breakpoint regions. Both are named after the pattern, and both have the
 same <code>index</code>: the rearranged blocks of the pattern, which
 <code><a href="../reference/findSVs.html">removeSVs()</a></code> removes together.</p>
+<p>In an Oxford plot, <code><a href="../reference/highlightRegions.html">highlightRegions()</a></code> marks the
+breakpoints of each inversion with a dot, and
+<code><a href="../reference/addAdjacencies.html">addAdjacencies()</a></code> links each block to the next one on the
+<em>query</em> genome (see <em>Showing structural variants in an Oxford
+plot</em> below):</p>
 <div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/makeOxfordPlots.html">makeOxfordPlots</a></span><span class="op">(</span><span class="va">exampleDoubleInversion1</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/highlightRegions.html">highlightRegions</a></span><span class="op">(</span><span class="va">dbl</span>, shape <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/addAdjacencies.html">addAdjacencies</a></span><span class="op">(</span><span class="va">exampleDoubleInversion1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="FindingStructuralVariants_files/figure-html/doubleInversionArrows-1.png" class="r-plt" alt="" width="480"></p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dbl</span><span class="op">$</span><span class="va">tbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 2:</span></span>
 <span><span class="co">## [[1]]</span></span>
@@ -350,7 +360,7 @@ same <code>index</code>: the rearranged blocks of the pattern, which
 <span><span class="co">##   [2]     chrA   491-499      *</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dbl</span><span class="op">$</span><span class="va">qbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 2:</span></span>
 <span><span class="co">## [[1]]</span></span>
@@ -411,7 +421,7 @@ genome, between two blocks that are neighbours on the <em>target</em>
 genome. In <code>exampleTranslocation</code>, the moved block is alone
 on its <em>query</em> sequence (<code>chrC</code>), so that only its
 place on the <em>target</em> genome is seen:</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exampleTranslocation</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 3 ranges and 1 metadata column:</span></span>
 <span><span class="co">##       seqnames    ranges strand |        query</span></span>
@@ -421,10 +431,10 @@ place on the <em>target</em> genome is seen:</p>
 <span><span class="co">##   [3]     chrA   301-400      + | chrB:301-400</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">exampleTranslocation</span>, main <span class="op">=</span> <span class="st">"A transposition"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="FindingStructuralVariants_files/figure-html/translocation-1.png" class="r-plt" alt="" width="672"></p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exampleTranslocation</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -434,7 +444,7 @@ place on the <em>target</em> genome is seen:</p>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
 <p>Its name is <code>Tra A</code>, because it has the same orientation
 as its flanks; when it was inverted, its name is <code>Tra a</code>:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exampleTranslocation2</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -451,7 +461,7 @@ its flanks at one place (<code>A</code>), and the opposite orientation
 at the other (<code>a</code>). Such a transposition is named
 <code>Tra Aa</code>. Like any transposition, it is on the strand of the
 moved block:</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">opposite</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">opposite</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 5 ranges and 1 metadata column:</span></span>
@@ -464,10 +474,10 @@ moved block:</p>
 <span><span class="co">##   [5]    chrT1   500-589      + | chrQ1:500-589</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">opposite</span>, main <span class="op">=</span> <span class="st">"A transposition between places in opposite orientations"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="FindingStructuralVariants_files/figure-html/translocationOpposite-1.png" class="r-plt" alt="" width="672"></p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">opposite</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -487,7 +497,7 @@ oriented.</p>
 <code>X B A Y</code>. Either block can be seen as the one that moved.
 When they have the same size, the structural variant covers both, and is
 named <code>Tra B A</code>:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exchange</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">exchange</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 4 ranges and 1 metadata column:</span></span>
@@ -499,7 +509,7 @@ named <code>Tra B A</code>:</p>
 <span><span class="co">##   [4]    chrT1   400-489      + | chrQ1:400-489</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exchange</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -512,7 +522,7 @@ of a block is the sum of its widths on the two genomes. This is the
 usual case after coalescing, where the blocks over which a block moved
 have become one block. Below, the second block is 30 bases wide and the
 third one 90:</p>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">uneven</span> <span class="op">&lt;-</span> <span class="va">exchange</span></span>
 <span><span class="va">uneven</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/intra-range-methods.html" class="external-link">resize</a></span><span class="op">(</span><span class="va">uneven</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="fl">30</span><span class="op">)</span></span>
 <span><span class="va">uneven</span><span class="op">$</span><span class="va">query</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/intra-range-methods.html" class="external-link">resize</a></span><span class="op">(</span><span class="va">uneven</span><span class="op">$</span><span class="va">query</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="fl">30</span><span class="op">)</span></span>
@@ -526,7 +536,7 @@ third one 90:</p>
 <span><span class="co">##   [4]    chrT1   400-489      + | chrQ1:400-489</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">uneven</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -551,7 +561,7 @@ which are not aligned. The <code>tbreaks</code> and <code>qbreaks</code>
 columns hold these regions on the <em>target</em> and the <em>query</em>
 genomes, as <code>GRangesList</code> objects: one set of regions per
 structural variant, sorted along the genome.</p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exampleInversion</span><span class="op">)</span></span>
 <span><span class="va">sv</span><span class="op">$</span><span class="va">tbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 1:</span></span>
@@ -563,7 +573,7 @@ structural variant, sorted along the genome.</p>
 <span><span class="co">##   [2]     chrA   292-300      *</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv</span><span class="op">$</span><span class="va">qbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 1:</span></span>
 <span><span class="co">## [[1]]</span></span>
@@ -577,7 +587,7 @@ structural variant, sorted along the genome.</p>
 <p>Here, 19 and 9 bases separate <code>A</code> from its flanks on both
 genomes. The range of the regions goes from just after <code>X</code> to
 just before <code>Y</code>:</p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">sv</span><span class="op">$</span><span class="va">tbreaks</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 1:</span></span>
 <span><span class="co">## [[1]]</span></span>
@@ -594,7 +604,7 @@ less than its start: <code>chrA:201-200</code> is the junction between
 the bases 200 and 201. For example, the moved block of
 <code>exampleTranslocation</code> is adjacent to its flanks on the
 <em>target</em> genome:</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exampleTranslocation</span><span class="op">)</span></span>
 <span><span class="va">sv</span><span class="op">$</span><span class="va">tbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 1:</span></span>
@@ -606,7 +616,7 @@ the bases 200 and 201. For example, the moved block of
 <span><span class="co">##   [2]     chrA   301-300      *</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">width</span><span class="op">(</span><span class="va">sv</span><span class="op">$</span><span class="va">tbreaks</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## IntegerList of length 1</span></span>
 <span><span class="co">## [[1]] 0 0</span></span></code></pre>
@@ -616,7 +626,7 @@ breakpoints can be: a region of a few bases is compatible with one
 breakpoint of both inversions, and a wide one with two breakpoints that
 are close to each other. The shared regions are those that two
 inversions of twins both list:</p>
-<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">twin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">2</span>, <span class="op">-</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">twin</span><span class="op">[</span>, <span class="st">"name"</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 2 ranges and 1 metadata column:</span></span>
@@ -626,7 +636,7 @@ inversions of twins both list:</p>
 <span><span class="co">##   [2]    chrT1   300-389      - |     Twi a b</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">twin</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">twin</span><span class="op">$</span><span class="va">name</span>, <span class="st">"Twi"</span><span class="op">)</span><span class="op">]</span><span class="op">$</span><span class="va">tbreaks</span><span class="op">)</span></span>
 <span><span class="va">shared</span>  <span class="op">&lt;-</span> <span class="va">regions</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">regions</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">shared</span></span></code></pre></div>
@@ -636,7 +646,7 @@ inversions of twins both list:</p>
 <span><span class="co">##   [1]    chrT1   290-299      *</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">width</span><span class="op">(</span><span class="va">shared</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 10</span></span></code></pre>
 <p>The same lines with <code>qbreaks</code> give the shared regions on
@@ -645,7 +655,7 @@ the <em>query</em> genome, and they work on the result of
 <p>The regions of all structural variants can be gathered in one
 <code>GRanges</code> object, for instance to compare them with a gene
 annotation:</p>
-<div class="sourceCode" id="cb71"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">exchange</span><span class="op">)</span><span class="op">$</span><span class="va">tbreaks</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRanges object with 3 ranges and 0 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand</span></span>
@@ -665,14 +675,14 @@ which contains them, was inverted. Last, block 8 was moved next to block
 1. <code><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks()</a></code> makes a
 <code>GBreaks</code> object from the position of each block on the
 <em>query</em> genome, negative on the minus strand.</p>
-<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">query</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">8</span>, <span class="op">-</span><span class="fl">6</span>, <span class="op">-</span><span class="fl">5</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="op">-</span><span class="fl">2</span>, <span class="fl">7</span>, <span class="fl">9</span>, <span class="fl">10</span><span class="op">)</span>     <span class="co"># The blocks in query order</span></span>
 <span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">v</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">query</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign</a></span><span class="op">(</span><span class="va">query</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">query</span><span class="op">)</span>  <span class="co"># The query position of each block</span></span>
 <span><span class="va">gb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">gb</span>, main <span class="op">=</span> <span class="st">"Ten blocks after three rearrangements"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="FindingStructuralVariants_files/figure-html/tenBlocks-1.png" class="r-plt" alt="" width="672"></p>
-<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -685,7 +695,7 @@ neighbours: they are in the same order and orientation on both genomes.
 As two blocks, they do not form the pattern of an inversion of one block
 with blocks 2 and 5. Once they are merged with
 <code><a href="../reference/coalesce_contigs.html">coalesce_contigs()</a></code>, the inversion is found:</p>
-<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb77"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="fu"><a href="../reference/coalesce_contigs.html">coalesce_contigs</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 2 ranges and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -703,7 +713,7 @@ only once the first inversion is removed, and blocks 7, 9 and 10 only
 once the moved block 8 is removed. <code><a href="../reference/findSVs.html">removeSVs()</a></code> removes the
 rearranged blocks of the structural variants and coalesces the blocks
 that become colinear, which reveals it:</p>
-<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">coalesced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/coalesce_contigs.html">coalesce_contigs</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span>
 <span><span class="va">removed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">removeSVs</a></span><span class="op">(</span><span class="va">coalesced</span>, <span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">coalesced</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">removed</span></span></code></pre></div>
@@ -715,10 +725,10 @@ that become colinear, which reveals it:</p>
 <span><span class="co">##   [3]    chrT1  700-1089      + | chrQ1:800-1089       390</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb81"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span><span class="va">removed</span>, main <span class="op">=</span> <span class="st">"After removing two structural variants"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="FindingStructuralVariants_files/figure-html/remove-1.png" class="r-plt" alt="" width="672"></p>
-<div class="sourceCode" id="cb81"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb82"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">removed</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -729,7 +739,7 @@ that become colinear, which reveals it:</p>
 <p><code><a href="../reference/findSVs.html">iterateSVs()</a></code> coalesces its input, then finds and removes
 structural variants until none is found. It returns the structural
 variants of all iterations, and keeps what remains in its metadata:</p>
-<div class="sourceCode" id="cb83"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb84"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">iterateSVs</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span></span>
 <span><span class="va">sv</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 3 ranges and 8 metadata columns:</span></span>
@@ -750,7 +760,7 @@ variants of all iterations, and keeps what remains in its metadata:</p>
 <span><span class="co">##   [3]         0</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb85"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb86"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">metadata</span><span class="op">(</span><span class="va">sv</span><span class="op">)</span><span class="op">$</span><span class="va">remaining</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |          query     score</span></span>
@@ -774,12 +784,62 @@ variant, its breakpoint regions that fall in another inversion. Here,
 both breakpoints of the first inversion fall in the second one. Summed
 over the inversions, the count tells how often inversions are nested or
 overlap, whatever the patterns in which they were found:</p>
-<div class="sourceCode" id="cb87"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb88"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/breakpointsInInversions.html">breakpointsInInversions</a></span><span class="op">(</span><span class="va">sv</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 2 0 0</span></span></code></pre>
-<div class="sourceCode" id="cb89"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb90"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/breakpointsInInversions.html">breakpointsInInversions</a></span><span class="op">(</span><span class="va">sv</span><span class="op">)</span><span class="op">[</span><span class="va">sv</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"Inv"</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 2</span></span></code></pre>
+</div>
+<div class="section level3">
+<h3 id="showing-structural-variants-in-an-oxford-plot">Showing structural variants in an Oxford plot<a class="anchor" aria-label="anchor" href="#showing-structural-variants-in-an-oxford-plot"></a>
+</h3>
+<p>The functions of this section, <code><a href="../reference/highlightRegions.html">highlightRegions()</a></code>,
+<code><a href="../reference/addAdjacencies.html">addAdjacencies()</a></code>, <code><a href="../reference/svTypeOfAlignments.html">svTypeOfAlignments()</a></code> and
+<code><a href="../reference/makeParallelPlot.html">makeParallelPlot()</a></code>, are experimental: they may change in a
+minor release of the package.</p>
+<p><code><a href="../reference/highlightRegions.html">highlightRegions()</a></code> marks structural variants on a plot
+made by <code><a href="../reference/makeOxfordPlots.html">makeOxfordPlots()</a></code>: by default, it draws a rectangle
+around each of them, and a dot at each breakpoint of each inversion, in
+the middle of its breakpoint regions. With <code>shape = "none"</code>,
+it draws only the dots.</p>
+<p><code><a href="../reference/addAdjacencies.html">addAdjacencies()</a></code> links each alignment to the next one on
+the <em>query</em> genome (or on the <em>target</em> genome, with
+<code>genome = "target"</code>): an arrow goes from where an alignment
+ends on that genome to where the next one starts. Between colinear
+neighbours, an arrow is a short step along the diagonal; at a
+breakpoint, it jumps to the next block. Following the arrows reads the
+order of the blocks on that genome.</p>
+<p><code><a href="../reference/svTypeOfAlignments.html">svTypeOfAlignments()</a></code> gives, for each alignment, the type
+of the narrowest structural variant that contains it. Here, it is used
+to draw the moved block in grey: <code><a href="../reference/makeOxfordPlots.html">makeOxfordPlots()</a></code> can
+colour the alignments by any of their metadata columns.</p>
+<div class="sourceCode" id="cb92"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">coloured</span> <span class="op">&lt;-</span> <span class="va">gb</span></span>
+<span><span class="va">coloured</span><span class="op">$</span><span class="va">colour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="../reference/svTypeOfAlignments.html">svTypeOfAlignments</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">sv</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="st">"Tra"</span>, <span class="st">"moved"</span>,</span>
+<span>                          <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="fu">strand</span><span class="op">(</span><span class="va">gb</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/makeOxfordPlots.html">makeOxfordPlots</a></span><span class="op">(</span><span class="va">coloured</span>, col <span class="op">=</span> <span class="st">"colour"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/highlightRegions.html">highlightRegions</a></span><span class="op">(</span><span class="va">sv</span>, shape <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/addAdjacencies.html">addAdjacencies</a></span><span class="op">(</span><span class="va">gb</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"alignment"</span>,</span>
+<span>                               values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"+"</span> <span class="op">=</span> <span class="st">"#F8766D"</span>, <span class="st">"-"</span> <span class="op">=</span> <span class="st">"#00BFC4"</span>,</span>
+<span>                                          moved <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="FindingStructuralVariants_files/figure-html/oxfordArrows-1.png" class="r-plt" alt="" width="576"></p>
+<p>The arrows go from block 1 to the moved block 8, then to blocks 6 and
+5, 3 and 4, 2, and 7: the order of the blocks on the <em>query</em>
+genome. The dot of the left breakpoint of the second inversion is away
+from the arrows: on the <em>query</em> genome, its breakpoint region
+spans the moved block 8 (see above), and the dot is at the middle of
+that region, level with the middle of block 8.</p>
+<p><code><a href="../reference/makeParallelPlot.html">makeParallelPlot()</a></code> draws a pair of sequences as two
+bars, with a ribbon for each alignment. Given the structural variants,
+it draws each inversion as an arc between its breakpoints on each
+genome, above the <em>target</em> bar and below the <em>query</em> bar,
+and joins its breakpoints on the two genomes. Nested inversions give
+nested arcs, and overlapping inversions crossing arcs:</p>
+<div class="sourceCode" id="cb93"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/makeParallelPlot.html">makeParallelPlot</a></span><span class="op">(</span><span class="va">gb</span>, sv <span class="op">=</span> <span class="va">sv</span><span class="op">)</span></span></code></pre></div>
+<p><img src="FindingStructuralVariants_files/figure-html/parallelPlot-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="iterating-at-several-scales">Iterating at several scales<a class="anchor" aria-label="anchor" href="#iterating-at-several-scales"></a>
@@ -790,7 +850,7 @@ then can not be coalesced, and the structural variants that they form
 with their neighbours are not found. In the object below, an inversion
 is in two blocks (2 and 5), with two short alignments to other sequences
 between them:</p>
-<div class="sourceCode" id="cb91"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb94"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hidden</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="op">-</span><span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span>, qsplit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">hidden</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>       <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/intra-range-methods.html" class="external-link">resize</a></span><span class="op">(</span><span class="va">hidden</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="va">hidden</span><span class="op">$</span><span class="va">query</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/intra-range-methods.html" class="external-link">resize</a></span><span class="op">(</span><span class="va">hidden</span><span class="op">$</span><span class="va">query</span><span class="op">[</span><span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="fl">20</span><span class="op">)</span></span>
@@ -806,7 +866,7 @@ between them:</p>
 <span><span class="co">##   [6]    chrT1   600-689      + | chrQ1:400-489</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb93"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb96"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">iterateSVs</a></span><span class="op">(</span><span class="va">hidden</span>, scales <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 0 ranges and 2 metadata columns:</span></span>
 <span><span class="co">##    seqnames    ranges strand |     type        name</span></span>
@@ -819,7 +879,7 @@ ranges that remain and are narrower than the scale on either genome, and
 coalesces the rest. The ranges are dropped only once the patterns have
 failed to explain them, so that the structural variants narrower than a
 scale are still found, at the lower scales:</p>
-<div class="sourceCode" id="cb95"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb98"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sv2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">iterateSVs</a></span><span class="op">(</span><span class="va">hidden</span>, scales <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sv2</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 3 ranges and 8 metadata columns:</span></span>
@@ -850,7 +910,7 @@ dropped, and the <code>iteration</code> 0, as ranges are dropped before
 the first iteration of a scale. Its breakpoint regions are the bases
 between the dropped range and its neighbours on each genome, at the time
 when it was dropped:</p>
-<div class="sourceCode" id="cb97"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb100"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unexplained</span> <span class="op">&lt;-</span> <span class="va">sv2</span><span class="op">[</span><span class="va">sv2</span><span class="op">$</span><span class="va">type</span> <span class="op">==</span> <span class="st">"Unx"</span><span class="op">]</span></span>
 <span><span class="va">unexplained</span><span class="op">$</span><span class="va">tbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 2:</span></span>
@@ -871,7 +931,7 @@ when it was dropped:</p>
 <span><span class="co">##   [2]    chrT1   420-499      *</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb99"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb102"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unexplained</span><span class="op">$</span><span class="va">qbreaks</span></span></code></pre></div>
 <pre><code><span><span class="co">## GRangesList object of length 2:</span></span>
 <span><span class="co">## [[1]]</span></span>
@@ -913,7 +973,7 @@ structural variant explains, and <code><a href="../reference/flagPairs.html">fla
 these junctions. In the object below, blocks 3 and 5 are inverted. Block
 5 is the last one: an inversion at the end of a sequence has only one
 flank, and matches no pattern.</p>
-<div class="sourceCode" id="cb101"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb104"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ends</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="op">-</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="op">-</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sv3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findSVs.html">iterateSVs</a></span><span class="op">(</span><span class="va">ends</span>, scales <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="va">sv3</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
@@ -923,7 +983,7 @@ flank, and matches no pattern.</p>
 <span><span class="co">##   [1]    chrT1   300-389      - |      Inv       Inv a</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb103"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb106"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/flagPairs.html">flagPairs</a></span><span class="op">(</span><span class="fu">metadata</span><span class="op">(</span><span class="va">sv3</span><span class="op">)</span><span class="op">$</span><span class="va">remaining</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 2 ranges and 3 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |         query     score    pairs</span></span>
@@ -953,7 +1013,7 @@ flanks, and its <code>name</code> column the name of the pattern in the
 list, if any. The object below holds two inversions, two exchanged
 neighbours, and three neighbouring inversions, which have no pattern in
 the list:</p>
-<div class="sourceCode" id="cb105"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb108"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">several</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutationVectorToGBreaks.html">permutationVectorToGBreaks</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">4</span>, <span class="fl">6</span>, <span class="op">-</span><span class="fl">7</span>, <span class="fl">8</span>, <span class="op">-</span><span class="fl">9</span>, <span class="op">-</span><span class="fl">10</span>, <span class="op">-</span><span class="fl">11</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">windows</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/findWindows.html">findWindows</a></span><span class="op">(</span><span class="va">several</span><span class="op">)</span></span>
 <span><span class="va">windows</span></span></code></pre></div>
@@ -978,12 +1038,12 @@ the list:</p>
 <span><span class="co">##   [4] chrQ1:890-899,chrQ1:990-999,chrQ1:1090-1099,...      9-11</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb107"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb110"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">windows</span><span class="op">$</span><span class="va">pattern</span><span class="op">)</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## </span></span>
 <span><span class="co">##     X a Y X a b c Y   X B A Y </span></span>
 <span><span class="co">##         2         1         1</span></span></code></pre>
-<div class="sourceCode" id="cb109"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb112"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/findSVs.html">findSVs</a></span><span class="op">(</span><span class="va">several</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"type"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 3 ranges and 2 metadata columns:</span></span>
 <span><span class="co">##       seqnames    ranges strand |     type        name</span></span>
@@ -1017,7 +1077,7 @@ variant. The blocks that cross the borders of the region are cut there.
 Given several structural variants on one pair of sequences,
 <code><a href="../reference/zoomOn.html">zoomOn()</a></code> shows the region that spans them. The widest
 structural variant is the one with the highest <code>score</code>:</p>
-<div class="sourceCode" id="cb111"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb114"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">widest</span> <span class="op">&lt;-</span> <span class="va">sv</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="fu">score</span><span class="op">(</span><span class="va">sv</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">widest</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 1 range and 8 metadata columns:</span></span>
@@ -1032,7 +1092,7 @@ structural variant is the one with the highest <code>score</code>:</p>
 <span><span class="co">##   [1]         0</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb113"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb116"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/zoomOn.html">zoomOn</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">widest</span>, expand <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## GBreaks object with 9 ranges and 1 metadata column:</span></span>
 <span><span class="co">##       seqnames    ranges strand |         query</span></span>
@@ -1048,7 +1108,7 @@ structural variant is the one with the highest <code>score</code>:</p>
 <span><span class="co">##   [9]    chrT1   900-934      + | chrQ1:900-934</span></span>
 <span><span class="co">##   -------</span></span>
 <span><span class="co">##   seqinfo: 1 sequence from an unspecified genome</span></span></code></pre>
-<div class="sourceCode" id="cb115"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb118"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/zoomOn.html">zoomOn</a></span><span class="op">(</span><span class="va">gb</span>, <span class="va">widest</span>, expand <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/plotApairOfChrs.html">plotApairOfChrs</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"The second inversion, in the original object"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="FindingStructuralVariants_files/figure-html/zoom-1.png" class="r-plt" alt="" width="672"></p>

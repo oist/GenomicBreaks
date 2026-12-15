@@ -1,5 +1,29 @@
 # Changelog
 
+## GenomicBreaks 1.1.0
+
+- [`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+  uses
+  [`theme_bw()`](https://ggplot2.tidyverse.org/reference/ggtheme.html),
+  and `col` accepts any metadata column of the object (experimental).
+- New experimental functions, which may change in a minor release (see
+  *Versioning* in the README):
+  [`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
+  which draws rectangles over or under an Oxford plot, for instance
+  around the inversions found by
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md),
+  dropping or enlarging the ones too small to be seen; and
+  [`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md),
+  which gives the type of the structural variant that contains each
+  alignment, to colour the translocated alignments. New
+  [`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md),
+  which links with arrows the ends of alignments that are neighbours on
+  a genome; the vignette *Finding structural variants* uses it with the
+  breakpoint dots of `highlightRegions(shape = "none")`. New
+  [`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
+  a parallel plot drawn with `ggplot2`, which shows the inversions as
+  arcs between their breakpoints.
+
 ## GenomicBreaks 1.0.0
 
 ### New functions

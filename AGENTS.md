@@ -153,6 +153,17 @@ GitHub Actions currently only builds/deploys the pkgdown site
   current version is already released, that is, tagged
   (`git tag --list`); otherwise add the change to the section of the
   current version at the top of `NEWS.md`.
+- **Experimental features** are exempt from semantic versioning:
+  breaking them needs only a minor release (policy stated in
+  `README.md`, section *Versioning*). Mark a new function experimental
+  with a `@note Experimental: ...` in its help page (wording as in
+  [`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md))
+  and “experimental” in its `NEWS.md` entry; mark an argument or
+  behaviour with “(experimental)” in its `@param` or section. When the
+  developer declares one stable, remove the mark and say so in
+  `NEWS.md`. Ask the developer before marking a change to an existing
+  stable function experimental: that does not make breaking it a minor
+  change.
 - Keep roxygen `@examples` runnable on the bundled example data — they
   are currently a primary form of verification.
 
@@ -2114,6 +2125,48 @@ aligned to many chromosomes) 11 of 22 chromosomes changed orientation,
 chr19 among them, whose cluster of eight reverse-strand alignments is
 outweighed by three alignments 16 to 46 Mb away. Fine for one-to-one
 genome alignments; not for reads or repeats.
+
+### Showing structural variants in plots (2026-12-15)
+
+Branch `oxford_regions`, prototype to be reviewed. At the request of the
+user, its new functions
+([`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md),
+[`svTypeOfAlignments()`](https://oist.github.io/GenomicBreaks/reference/svTypeOfAlignments.md),
+[`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md),
+[`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md))
+and the use of any metadata column in `col` of
+[`makeOxfordPlots()`](https://oist.github.io/GenomicBreaks/reference/makeOxfordPlots.md)
+are marked experimental, so that breaking them does not change the major
+version number.
+
+- Decisions of the user: in Oxford plots, inversions are shown by their
+  breakpoint dots (`highlightRegions(shape = "none")`) and the arrows of
+  [`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md);
+  in parallel plots
+  ([`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md)),
+  by arcs between their breakpoints above the target bar and below the
+  query bar. The rectangles (`shape = "box"`, default) and the two arcs
+  per inversion (`shape = "arc"`) of
+  [`highlightRegions()`](https://oist.github.io/GenomicBreaks/reference/highlightRegions.md)
+  remain available.
+- Breakpoint dots are at the middle of the breakpoint regions, and the
+  rectangles go to these middles, so that the dots are on their corners.
+- [`addAdjacencies()`](https://oist.github.io/GenomicBreaks/reference/addAdjacencies.md)
+  can follow the target genome or the query genome.
+- Idea for later: with the ancestral state from an outgroup, the arrows
+  could follow the ancestral order of the blocks (for instance, follow
+  the genome that kept it, or draw the ancestral adjacencies), so that
+  the plot shows which genome was rearranged.
+- Seen on a real alignment (M2F1 paternal against maternal haplotypes,
+  PAR): a swap of two neighbours with one of them inverted (target A B,
+  query B a; 517 kb and 261 kb) is left in `metadata(sv)$remaining` by
+  [`iterateSVs()`](https://oist.github.io/GenomicBreaks/reference/findSVs.md);
+  and a 4.9 Mb “translocation” on chr1 is called because of small
+  alignments near the start of another chromosome. Both deserve a look.
+- Cropping a plot simplified for the whole genome (`resolution`) keeps
+  the tolerance of one pixel of the whole genome: in a crop, merged
+  lines can be several pixels away from the alignments. A static zoom
+  function should simplify for the window.
 
 ### Known issues
 

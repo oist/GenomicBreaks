@@ -17,6 +17,14 @@ files produced by *nf-core*’s [pairwise genome alignment
 pipeline](https://nf-co.re/pairgenomealign/), but should be capable to
 import output of other pipelines as well.
 
+## Versioning
+
+*GenomicBreaks* follows [semantic versioning](https://semver.org/): a
+change that breaks existing code increases the major version number.
+Functions, arguments and behaviours marked *experimental*, in their help
+page or in `NEWS.md`, are exempt: they may change or be removed in a
+minor release.
+
 ## Installation
 
 ### Install the package.
