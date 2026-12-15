@@ -22,7 +22,8 @@
 #' * two connectors, each joining a breakpoint on the target genome to the
 #'   same breakpoint on the query genome, which frame the crossed ribbons of
 #'   the inversion;
-#' * dots at the breakpoints on both bars, and a label on the largest arcs.
+#' * dots at the breakpoints on both bars, and over the largest arcs a label
+#'   with the length of the inversion on the _target_ genome.
 #'
 #' @param gb A [`GBreaks`] object.
 #' @param chrT A sequence of the _target_ genome.  Defaults to the first one.
@@ -148,7 +149,7 @@ makeParallelPlot <- function(gb, chrT = NULL, chrQ = NULL, sv = NULL,
   size <- ifelse(width(inv) >= 1e4, sprintf("%.0f kb", width(inv) / 1e3),
           ifelse(width(inv) >= 1e3, sprintf("%.1f kb", width(inv) / 1e3),
                  sprintf("%d bp", width(inv))))
-  label <- if (is.null(inv$name)) size else sprintf("%s (%s)", inv$name, size)
+  label <- size
   key   <- factor(seq_len(n))
   iteration <- if (is.null(inv$iteration)) rep(1L, n) else inv$iteration
 
@@ -169,6 +170,7 @@ makeParallelPlot <- function(gb, chrT = NULL, chrQ = NULL, sv = NULL,
   dots <- data.frame(inv = rep(key, 4), x = c(tx(tA), tx(tB), qx(qA), qx(qB)),
                      y = rep(c(1, 1, 0, 0), each = n))
   labels <- data.frame(inv = key, x = (tx(tA) + tx(tB)) / 2, y = 1 + h + 0.03, label = label)
+  labels <- labels[h > 0.12 * arcHeight, ]
   path <- function(d) geom_path(data = d, linewidth = 0.6,
                                 aes(.data$x, .data$y, group = .data$inv, colour = .data$inv,
                                     linetype = factor(.data$iteration)))
@@ -178,8 +180,10 @@ makeParallelPlot <- function(gb, chrT = NULL, chrQ = NULL, sv = NULL,
                      colour = .data$inv, linetype = factor(.data$iteration))) +
     path(arcsT) + path(arcsQ) +
     geom_point(data = dots, aes(.data$x, .data$y, colour = .data$inv), size = 1.6) +
-    geom_text(data = labels[h > 0.12 * arcHeight, ], size = 2.6, vjust = 0,
+    geom_text(data = labels, size = 2.6, vjust = 0,
               aes(.data$x, .data$y, label = .data$label, colour = .data$inv)) +
+    # Room for the text of the labels, which the limits of the plot ignore.
+    geom_blank(data = labels, aes(.data$x, .data$y + 0.07)) +
     scale_colour_manual(values = stats::setNames(colours, levels(key)), guide = "none") +
     scale_linetype_discrete(name = "iteration")
 }

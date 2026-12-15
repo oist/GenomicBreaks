@@ -60,7 +60,8 @@ arcs;
 \item two connectors, each joining a breakpoint on the target genome to the
 same breakpoint on the query genome, which frame the crossed ribbons of
 the inversion;
-\item dots at the breakpoints on both bars, and a label on the largest arcs.
+\item dots at the breakpoints on both bars, and over the largest arcs a label
+with the length of the inversion on the \emph{target} genome.
 }
 }
 \note{

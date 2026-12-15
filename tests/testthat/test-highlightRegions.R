@@ -96,6 +96,9 @@ test_that("makeParallelPlot draws a pair of sequences and its inversions", {
   expect_identical(length(unique(polygons$group)), length(exampleClownInversion))
   paths <- built[[which(vapply(p$layers, \(l) inherits(l$geom, "GeomPath"), logical(1)))[1]]]
   expect_length(unique(paths$group), sum(sv$type == "Inv"))
+  # The labels give the length of the inversions, not their pattern name.
+  texts <- built[[which(vapply(p$layers, \(l) inherits(l$geom, "GeomText") && ! is.null(l$mapping$label), logical(1)))]]
+  expect_true(all(grepl("^[0-9.]+ (bp|kb)$", texts$label)))
   # Without structural variants, only the ribbons.
   q <- makeParallelPlot(exampleInversion)
   expect_false(any(vapply(q$layers, \(l) inherits(l$geom, "GeomPath"), logical(1))))
