@@ -1,4 +1,4 @@
-# GenomicBreaks (development version)
+# GenomicBreaks 1.1.0
 
  * `makeOxfordPlots()` uses `theme_bw()`, and `col` accepts any metadata
    column of the object (experimental).
