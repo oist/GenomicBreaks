@@ -65,6 +65,7 @@ Other plot functions:
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
 \code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}}
 
 Other Structural variants:
@@ -73,6 +74,7 @@ Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
 \code{\link[=zoomOn]{zoomOn()}}
 }

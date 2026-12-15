@@ -106,6 +106,7 @@ Collate:
     'longestMatchesInTarget.R'
     'makeInversions.R'
     'makeOxfordPlots.R'
+    'makeParallelPlot.R'
     'matchPairs.R'
     'mergeSeqLevels.R'
     'monkey_indices.R'

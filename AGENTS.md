@@ -1784,6 +1784,33 @@ orientation, chr19 among them, whose cluster of eight reverse-strand
 alignments is outweighed by three alignments 16 to 46 Mb away.  Fine for
 one-to-one genome alignments; not for reads or repeats.
 
+### Showing structural variants in plots (2026-12-15)
+
+Branch `oxford_regions`, prototype to be reviewed.
+
+- Decisions of the user: in Oxford plots, inversions are shown by their
+  breakpoint dots (`highlightRegions(shape = "none")`) and the arrows of
+  `addAdjacencies()`; in parallel plots (`makeParallelPlot()`), by arcs
+  between their breakpoints above the target bar and below the query bar.
+  The rectangles (`shape = "box"`, default) and the two arcs per inversion
+  (`shape = "arc"`) of `highlightRegions()` remain available.
+- Breakpoint dots are at the middle of the breakpoint regions, and the
+  rectangles go to these middles, so that the dots are on their corners.
+- `addAdjacencies()` can follow the target genome or the query genome.
+- Idea for later: with the ancestral state from an outgroup, the arrows could
+  follow the ancestral order of the blocks (for instance, follow the genome
+  that kept it, or draw the ancestral adjacencies), so that the plot shows
+  which genome was rearranged.
+- Seen on a real alignment (M2F1 paternal against maternal haplotypes, PAR):
+  a swap of two neighbours with one of them inverted (target A B, query B a;
+  517 kb and 261 kb) is left in `metadata(sv)$remaining` by `iterateSVs()`;
+  and a 4.9 Mb "translocation" on chr1 is called because of small alignments
+  near the start of another chromosome.  Both deserve a look.
+- Cropping a plot simplified for the whole genome (`resolution`) keeps the
+  tolerance of one pixel of the whole genome: in a crop, merged lines can be
+  several pixels away from the alignments.  A static zoom function should
+  simplify for the window.
+
 ### Known issues
 
 **Positions depend on the row order.**  The `index` column of `findSVs()`

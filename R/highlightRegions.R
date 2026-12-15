@@ -348,9 +348,9 @@ lensPaths <- function(rect, bulge = 1, n = 49) {
 #'        one from which `p` was made, or a part of it.
 #' @param genome Link the neighbours on the `"query"` genome, the `"target"`
 #'        genome, or `"both"`.
-#' @param style Draw the links as arcs (`"arc"`), which bulge away from the
-#'        diagonal of their pair of sequences, or as straight arrows that show
-#'        the direction of the genome (`"arrow"`).
+#' @param style Draw the links as straight arrows that show the direction of
+#'        the genome (`"arrow"`, default), or as arcs (`"arc"`) that bulge
+#'        away from the diagonal of their pair of sequences.
 #' @param minLength Links shorter than this, in bases (the units of the plot),
 #'        are not drawn.
 #' @param curvature Curvature of the arcs (see [ggplot2::geom_curve()]); its
@@ -369,13 +369,17 @@ lensPaths <- function(rect, bulge = 1, n = 49) {
 #' v[abs(query)] <- sign(query) * seq_along(query)
 #' gb <- permutationVectorToGBreaks(v)
 #' makeOxfordPlots(gb) |> addAdjacencies(gb)
-#' makeOxfordPlots(gb) |> addAdjacencies(gb, style = "arrow")
+#' makeOxfordPlots(gb) |> addAdjacencies(gb, genome = "target")
+#' # With the breakpoints of the inversions
+#' makeOxfordPlots(gb) |>
+#'   highlightRegions(iterateSVs(gb), shape = "none") |>
+#'   addAdjacencies(gb)
 #'
 #' @importFrom ggplot2 geom_segment geom_curve aes
 #' @export
 
 addAdjacencies <- function(p, gb, genome = c("query", "target", "both"),
-                           style = c("arc", "arrow"), minLength = 0,
+                           style = c("arrow", "arc"), minLength = 0,
                            curvature = 0.5,
                            colour = c(query = "purple3", target = "grey35"),
                            linewidth = 0.4) {

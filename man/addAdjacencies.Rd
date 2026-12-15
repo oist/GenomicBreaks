@@ -8,7 +8,7 @@ addAdjacencies(
   p,
   gb,
   genome = c("query", "target", "both"),
-  style = c("arc", "arrow"),
+  style = c("arrow", "arc"),
   minLength = 0,
   curvature = 0.5,
   colour = c(query = "purple3", target = "grey35"),
@@ -24,9 +24,9 @@ one from which \code{p} was made, or a part of it.}
 \item{genome}{Link the neighbours on the \code{"query"} genome, the \code{"target"}
 genome, or \code{"both"}.}
 
-\item{style}{Draw the links as arcs (\code{"arc"}), which bulge away from the
-diagonal of their pair of sequences, or as straight arrows that show
-the direction of the genome (\code{"arrow"}).}
+\item{style}{Draw the links as straight arrows that show the direction of
+the genome (\code{"arrow"}, default), or as arcs (\code{"arc"}) that bulge
+away from the diagonal of their pair of sequences.}
 
 \item{minLength}{Links shorter than this, in bases (the units of the plot),
 are not drawn.}
@@ -69,7 +69,11 @@ v <- integer(10)
 v[abs(query)] <- sign(query) * seq_along(query)
 gb <- permutationVectorToGBreaks(v)
 makeOxfordPlots(gb) |> addAdjacencies(gb)
-makeOxfordPlots(gb) |> addAdjacencies(gb, style = "arrow")
+makeOxfordPlots(gb) |> addAdjacencies(gb, genome = "target")
+# With the breakpoints of the inversions
+makeOxfordPlots(gb) |>
+  highlightRegions(iterateSVs(gb), shape = "none") |>
+  addAdjacencies(gb)
 
 }
 \author{

@@ -392,6 +392,7 @@ Other Structural variants:
 \code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
 \code{\link[=zoomOn]{zoomOn()}}
