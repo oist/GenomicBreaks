@@ -13,6 +13,9 @@
    breakpoint dots of `highlightRegions(shape = "none")`.  New
    `makeParallelPlot()`, a parallel plot drawn with `ggplot2`, which shows the
    inversions as arcs between their breakpoints.
+ * The vignette _Oxford plots for exploration and for presentation_ explains
+   how to save an interactive plot with `htmlwidgets::saveWidget()`, and its
+   table of contents on the website lists all the subsections.
 
 # GenomicBreaks 1.0.0
 

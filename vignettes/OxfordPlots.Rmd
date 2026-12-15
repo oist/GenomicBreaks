@@ -25,6 +25,14 @@ library("GenomicBreaks") |> suppressPackageStartupMessages()
 library("ggplot2")
 ```
 
+```{css toc, echo = FALSE}
+/* On the website of the package, the table of contents lists the subsections
+   of every section, and not only those of the section being read. */
+#toc > .nav .nav {
+  display: flex !important;
+}
+```
+
 An Oxford plot draws each alignment between two genomes as a line: its
 position along the horizontal axis is its position in the _target_ genome,
 and its position along the vertical axis is its position in the _query_
@@ -153,6 +161,21 @@ smaller objects such as the regions extracted in the next section.
 In the interactive plot, the ends of the lines are not round: the isolated
 alignments, which are dots in the plot above, are faint until one zooms on
 them.
+
+`htmlwidgets::saveWidget()` saves an interactive plot as a web page, to open
+in a web browser or to share:
+
+```{r save_widget, eval = FALSE}
+p <- makeOxfordPlots(gb, resolution = 2000) |> oxfordPlotToPlotly()
+htmlwidgets::saveWidget(p, "oxford.html", title = "Oxford plot")
+```
+
+By default (`selfcontained = TRUE`), the page includes the JavaScript
+libraries that display it: it is a single file, which opens without network
+access.  This needs _pandoc_, which comes with RStudio.  For the plot above,
+the file is about 4 MB, mostly the libraries.  With `selfcontained = FALSE`,
+the libraries are written in a folder beside the page (`libdir`, by default
+`oxford_files` here), which has to be kept with it.
 
 ## Looking closer
 
