@@ -8,7 +8,8 @@
    which gives the type of the structural variant that contains each
    alignment, to colour the translocated alignments.  The vignette _Finding
    structural variants_ shows inversions drawn as arcs
-   (`highlightRegions(shape = "arc")`).
+   (`highlightRegions(shape = "arc")`).  New `addAdjacencies()`, which links
+   the ends of alignments that are neighbours on a genome, as arcs or arrows.
 
 # GenomicBreaks 1.0.0
 

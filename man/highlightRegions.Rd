@@ -18,7 +18,7 @@ highlightRegions(
   breakpoints = TRUE,
   pointSize = 1.5,
   above = TRUE,
-  shape = c("box", "arc"),
+  shape = c("box", "arc", "none"),
   bulge = 1
 )
 }
@@ -67,7 +67,9 @@ the diagonal of the flanks: the two arcs meet at the breakpoints when
 the inversion has the same length on both genomes, and their ends are
 shifted along the diagonal when it does not.  Nested inversions give
 nested pairs of arcs, and overlapping ones crossing pairs.  Regions
-without two breakpoints get no arcs.}
+without two breakpoints get no arcs.
+With \code{shape = "none"}, only the breakpoint dots are drawn, for
+instance to show inversions with \code{\link[=addAdjacencies]{addAdjacencies()}}.}
 
 \item{bulge}{Height of each arc relative to half its length: 1 (default)
 draws half circles, so that an inversion of the same length on both

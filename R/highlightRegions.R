@@ -54,6 +54,8 @@
 #'        shifted along the diagonal when it does not.  Nested inversions give
 #'        nested pairs of arcs, and overlapping ones crossing pairs.  Regions
 #'        without two breakpoints get no arcs.
+#'        With `shape = "none"`, only the breakpoint dots are drawn, for
+#'        instance to show inversions with [addAdjacencies()].
 #' @param bulge Height of each arc relative to half its length: 1 (default)
 #'        draws half circles, so that an inversion of the same length on both
 #'        genomes is a circle around its inverted alignments; smaller values
@@ -79,7 +81,7 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
                              alpha = 0.25, colour = "darkorange3",
                              linewidth = 0.4, linetype = "solid",
                              breakpoints = TRUE, pointSize = 1.5,
-                             above = TRUE, shape = c("box", "arc"),
+                             above = TRUE, shape = c("box", "arc", "none"),
                              bulge = 1) {
   small <- match.arg(small)
   shape <- match.arg(shape)
@@ -198,9 +200,11 @@ highlightRegions <- function(p, regions, resolution = 1000, minPixels = 1,
     shapeLayer <- suppressWarnings(do.call(ggplot2::geom_path,
       c(list(mapping = do.call(aes, aesthetics), data = arcs, inherit.aes = FALSE), constant)))
   }
-  n <- length(p$layers)
-  p <- p + shapeLayer
-  if (! above) p$layers <- p$layers[c(n + 1, seq_len(n))]
+  if (shape != "none") {
+    n <- length(p$layers)
+    p <- p + shapeLayer
+    if (! above) p$layers <- p$layers[c(n + 1, seq_len(n))]
+  }
   if (! is.null(dots) && nrow(dots) > 0)
     p <- p + suppressWarnings(
       geom_point(data = dots, inherit.aes = FALSE, shape = 21, size = pointSize,
@@ -316,4 +320,147 @@ lensPaths <- function(rect, bulge = 1, n = 49) {
                paste0(i, "q"), r$qtext, r$linetype))
   })
   do.call(rbind, paths)
+}
+
+#' Link neighbouring alignments in an Oxford plot
+#'
+#' Adds to a plot made by [makeOxfordPlots()] a link between the ends of each
+#' pair of alignments that follow each other on a sequence of one genome.
+#'
+#' On the _query_ genome, a link goes from the point where an alignment ends
+#' on that genome to the point where the next one starts.  The two points are
+#' at almost the same height, so that the links are nearly horizontal and
+#' trace the query genome through the plot.  On the _target_ genome, the links
+#' are nearly vertical.  Between colinear neighbours, a link is a short step
+#' along the diagonal; at a breakpoint, it jumps to the next block.  An
+#' inversion between colinear flanks gives two links, from the end of one
+#' flank to the far end of the inversion, and from its other end to the other
+#' flank.
+#'
+#' The links are drawn from the alignments as given, so that coalescing or
+#' removing alignments first (for instance with [coalesce_contigs()],
+#' [keepLinked()] or [removeSVs()]) changes which ones are neighbours.  In a
+#' plot of many alignments, `minLength` hides the steps between colinear
+#' neighbours.
+#'
+#' @param p A plot made by [makeOxfordPlots()].
+#' @param gb The [`GBreaks`] object whose neighbours are linked, usually the
+#'        one from which `p` was made, or a part of it.
+#' @param genome Link the neighbours on the `"query"` genome, the `"target"`
+#'        genome, or `"both"`.
+#' @param style Draw the links as arcs (`"arc"`), which bulge away from the
+#'        diagonal of their pair of sequences, or as straight arrows that show
+#'        the direction of the genome (`"arrow"`).
+#' @param minLength Links shorter than this, in bases (the units of the plot),
+#'        are not drawn.
+#' @param curvature Curvature of the arcs (see [ggplot2::geom_curve()]); its
+#'        sign is chosen for each link.
+#' @param colour Colours of the links of each genome, as a vector named
+#'        `query` and `target`.
+#' @param linewidth Width of the links.
+#'
+#' @return The plot with one or more layers of links.
+#'
+#' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
+#'
+#' @examples
+#' query <- c(1, 8, -6, -5, 3, 4, -2, 7, 9, 10)  # blocks in query order
+#' v <- integer(10)
+#' v[abs(query)] <- sign(query) * seq_along(query)
+#' gb <- permutationVectorToGBreaks(v)
+#' makeOxfordPlots(gb) |> addAdjacencies(gb)
+#' makeOxfordPlots(gb) |> addAdjacencies(gb, style = "arrow")
+#'
+#' @importFrom ggplot2 geom_segment geom_curve aes
+#' @export
+
+addAdjacencies <- function(p, gb, genome = c("query", "target", "both"),
+                           style = c("arc", "arrow"), minLength = 0,
+                           curvature = 0.5,
+                           colour = c(query = "purple3", target = "grey35"),
+                           linewidth = 0.4) {
+  genome <- match.arg(genome)
+  style  <- match.arg(style)
+  x <- axisSequences(p, "x")
+  y <- axisSequences(p, "y")
+  if (is.null(x) || is.null(y))
+    stop("'p' must be a plot made by makeOxfordPlots() with sequence names on both axes.")
+  if (length(gb) < 2) return(p)
+  toPlot <- function(axis, seqnames, pos) {
+    i <- match(as.character(seqnames), axis$name)
+    axis$start[i] + ifelse(axis$flipped[i], axis$length[i] - pos + 1, pos)
+  }
+  plus <- as.character(strand(gb)) == "+"
+  # Plot coordinates of the start and end of each alignment on the target
+  # genome; on the query genome, an alignment on the - strand starts at its
+  # target end.
+  tStart <- data.frame(x = toPlot(x, seqnames(gb), start(gb)),
+                       y = toPlot(y, seqnames(gb$query), ifelse(plus, start(gb$query), end(gb$query))))
+  tEnd   <- data.frame(x = toPlot(x, seqnames(gb), end(gb)),
+                       y = toPlot(y, seqnames(gb$query), ifelse(plus, end(gb$query), start(gb$query))))
+  qStart <- data.frame(x = ifelse(plus, tStart$x, tEnd$x), y = ifelse(plus, tStart$y, tEnd$y))
+  qEnd   <- data.frame(x = ifelse(plus, tEnd$x, tStart$x), y = ifelse(plus, tEnd$y, tStart$y))
+
+  # Diagonal of each pair of sequences, y = s * x + c: s is the sign of the
+  # covariance of the middles of the alignments, and c the median of
+  # y - s * x, weighted by width.
+  pair <- paste(seqnames(gb), seqnames(gb$query))
+  mx <- (tStart$x + tEnd$x) / 2; my <- (tStart$y + tEnd$y) / 2; w <- as.numeric(width(gb))
+  diagonals <- lapply(split(seq_along(gb), pair), function(i) {
+    s <- 1
+    if (length(i) > 1) {
+      covariance <- stats::cov.wt(cbind(mx[i], my[i]), wt = w[i] / sum(w[i]))$cov[1, 2]
+      if (! is.na(covariance) && covariance < 0) s <- -1
+    }
+    r <- my[i] - s * mx[i]
+    o <- order(r)
+    c(s = s, c = r[o][which(cumsum(w[i][o]) >= sum(w[i]) / 2)[1]])
+  })
+
+  links <- function(order, seqs, from, to, which) {
+    one <- head(order, -1); two <- tail(order, -1)
+    same <- as.character(seqs[one]) == as.character(seqs[two])
+    one <- one[same]; two <- two[same]
+    data.frame(x = from$x[one], y = from$y[one], xend = to$x[two], yend = to$y[two],
+               pair = pair[one], genome = rep(which, length(one)))
+  }
+  out <- NULL
+  if (genome %in% c("target", "both"))
+    out <- rbind(out, links(order(as.integer(seqnames(gb)), start(gb)),
+                            seqnames(gb), tEnd, tStart, "target"))
+  if (genome %in% c("query", "both"))
+    out <- rbind(out, links(order(as.integer(seqnames(gb$query)), start(gb$query)),
+                            seqnames(gb$query), qEnd, qStart, "query"))
+  out <- out[! is.na(out$x) & ! is.na(out$xend) &
+             sqrt((out$xend - out$x)^2 + (out$yend - out$y)^2) >= minLength, ]
+  if (nrow(out) == 0) return(p)
+
+  mapping <- aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend)
+  linetypes <- c(query = "solid", target = "22")
+  if (style == "arrow") {
+    for (g in unique(out$genome))
+      p <- p + geom_segment(data = out[out$genome == g, ], mapping = mapping,
+                            inherit.aes = FALSE, colour = colour[[g]],
+                            linetype = linetypes[[g]], linewidth = linewidth,
+                            arrow = grid::arrow(length = grid::unit(1.5, "mm"), type = "closed"))
+    return(p)
+  }
+  # Arcs: bulge away from the diagonal of the pair of sequences.  The left
+  # of the direction of travel is (-dy, dx); geom_curve() bends to the left
+  # with a negative curvature.
+  s <- vapply(diagonals[out$pair], `[[`, numeric(1), "s")
+  intercept <- vapply(diagonals[out$pair], `[[`, numeric(1), "c")
+  side <- sign((out$y + out$yend) / 2 - (s * (out$x + out$xend) / 2 + intercept))
+  side[side == 0] <- 1
+  left <- (-(out$yend - out$y)) * (-s * side) + (out$xend - out$x) * side > 0
+  for (g in unique(out$genome))
+    for (bend in c(TRUE, FALSE)) {
+      d <- out[out$genome == g & left == bend, ]
+      if (nrow(d) == 0) next
+      p <- p + geom_curve(data = d, mapping = mapping, inherit.aes = FALSE,
+                          curvature = if (bend) -abs(curvature) else abs(curvature),
+                          colour = colour[[g]], linetype = linetypes[[g]],
+                          linewidth = linewidth)
+    }
+  p
 }
