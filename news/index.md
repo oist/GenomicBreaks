@@ -23,6 +23,10 @@
   [`makeParallelPlot()`](https://oist.github.io/GenomicBreaks/reference/makeParallelPlot.md),
   a parallel plot drawn with `ggplot2`, which shows the inversions as
   arcs between their breakpoints.
+- The vignette *Oxford plots for exploration and for presentation*
+  explains how to save an interactive plot with
+  [`htmlwidgets::saveWidget()`](https://rdrr.io/pkg/htmlwidgets/man/saveWidget.html),
+  and its table of contents on the website lists all the subsections.
 
 ## GenomicBreaks 1.0.0
 

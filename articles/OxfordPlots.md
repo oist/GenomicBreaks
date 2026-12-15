@@ -156,6 +156,24 @@ In the interactive plot, the ends of the lines are not round: the
 isolated alignments, which are dots in the plot above, are faint until
 one zooms on them.
 
+[`htmlwidgets::saveWidget()`](https://rdrr.io/pkg/htmlwidgets/man/saveWidget.html)
+saves an interactive plot as a web page, to open in a web browser or to
+share:
+
+``` r
+
+p <- makeOxfordPlots(gb, resolution = 2000) |> oxfordPlotToPlotly()
+htmlwidgets::saveWidget(p, "oxford.html", title = "Oxford plot")
+```
+
+By default (`selfcontained = TRUE`), the page includes the JavaScript
+libraries that display it: it is a single file, which opens without
+network access. This needs *pandoc*, which comes with RStudio. For the
+plot above, the file is about 4 MB, mostly the libraries. With
+`selfcontained = FALSE`, the libraries are written in a folder beside
+the page (`libdir`, by default `oxford_files` here), which has to be
+kept with it.
+
 ### Looking closer
 
 Zooming in an interactive plot shows a region, but does not give an
