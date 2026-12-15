@@ -133,6 +133,15 @@ GitHub Actions currently only builds/deploys the pkgdown site
   version is already released, that is, tagged (`git tag --list`); otherwise
   add the change to the section of the current version at the top of
   `NEWS.md`.
+- **Experimental features** are exempt from semantic versioning: breaking
+  them needs only a minor release (policy stated in `README.md`, section
+  _Versioning_).  Mark a new function experimental with a `@note
+  Experimental: ...` in its help page (wording as in `highlightRegions()`)
+  and "experimental" in its `NEWS.md` entry; mark an argument or behaviour
+  with "(experimental)" in its `@param` or section.  When the developer
+  declares one stable, remove the mark and say so in `NEWS.md`.  Ask the
+  developer before marking a change to an existing stable function
+  experimental: that does not make breaking it a minor change.
 - Keep roxygen `@examples` runnable on the bundled example data — they are
   currently a primary form of verification.
 
@@ -1786,7 +1795,11 @@ one-to-one genome alignments; not for reads or repeats.
 
 ### Showing structural variants in plots (2026-12-15)
 
-Branch `oxford_regions`, prototype to be reviewed.
+Branch `oxford_regions`, prototype to be reviewed.  At the request of the
+user, its new functions (`highlightRegions()`, `svTypeOfAlignments()`,
+`addAdjacencies()`, `makeParallelPlot()`) and the use of any metadata column
+in `col` of `makeOxfordPlots()` are marked experimental, so that breaking them
+does not change the major version number.
 
 - Decisions of the user: in Oxford plots, inversions are shown by their
   breakpoint dots (`highlightRegions(shape = "none")`) and the arrows of

@@ -23,8 +23,9 @@
 #'        this one, even if it shows only one of them, so that the two plots
 #'        can be compared.
 #' @param col Colour of the plotted dots or lines by `strand` (default),
-#'        `seqnames`, `score`, or the name of any other metadata column of
-#'        `gb`, such as one made with [svTypeOfAlignments()].
+#'        `seqnames`, `score`, or (experimental) the name of any other
+#'        metadata column of `gb`, such as one made with
+#'        [svTypeOfAlignments()].
 #' @param resolution Simplify the plot so that it looks the same as the
 #'        complete one in an image where the longest axis has this number of
 #'        pixels (see the section _Simplification_).  The default, `NULL`,

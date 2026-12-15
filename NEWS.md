@@ -1,8 +1,9 @@
 # GenomicBreaks (development version)
 
- * Prototype (to be reviewed): `makeOxfordPlots()` uses `theme_bw()`, and
-   `col` accepts any metadata column of the object.  New
-   `highlightRegions()`, which draws rectangles over or under an Oxford plot,
+ * `makeOxfordPlots()` uses `theme_bw()`, and `col` accepts any metadata
+   column of the object (experimental).
+ * New experimental functions, which may change in a minor release (see
+   _Versioning_ in the README): `highlightRegions()`, which draws rectangles over or under an Oxford plot,
    for instance around the inversions found by `iterateSVs()`, dropping or
    enlarging the ones too small to be seen; and `svTypeOfAlignments()`,
    which gives the type of the structural variant that contains each

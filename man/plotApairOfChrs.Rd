@@ -61,12 +61,15 @@ Other genoPlotR functions:
 \code{\link[=gr2dna_seg]{gr2dna_seg()}}
 
 Other plot functions:
+\code{\link[=addAdjacencies]{addAdjacencies()}},
 \code{\link[=bp_heatmap]{bp_heatmap()}},
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
 \code{\link[=makeParallelPlot]{makeParallelPlot()}},
-\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}}
+\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}
 
 Other Structural variants:
 \code{\link{StructuralVariants}},
@@ -74,8 +77,10 @@ Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}},
 \code{\link[=zoomOn]{zoomOn()}}
 }
 \author{

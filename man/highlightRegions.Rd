@@ -103,6 +103,11 @@ inside the range, is not used.  Unlike the rectangles, the dots keep the
 same size whatever the scale of the plot, so that inversions too small to
 be seen as rectangles are still shown.
 }
+\note{
+Experimental: the name, the arguments and the result of this
+function may change in a minor release of the package, without a change
+of its major version number.
+}
 \examples{
 sv <- iterateSVs(exampleClownInversion)
 makeOxfordPlots(exampleClownInversion) |> highlightRegions(sv)
@@ -110,6 +115,32 @@ makeOxfordPlots(exampleClownInversion) |>
   highlightRegions(sv, linetype = "iteration")
 
 }
+\seealso{
+Other plot functions:
+\code{\link[=addAdjacencies]{addAdjacencies()}},
+\code{\link[=bp_heatmap]{bp_heatmap()}},
+\code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
+\code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
+\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}
+
+Other Structural variants:
+\code{\link{StructuralVariants}},
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
+\code{\link[=findSVs]{findSVs()}},
+\code{\link[=findWindows]{findWindows()}},
+\code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}},
+\code{\link[=zoomOn]{zoomOn()}}
+}
 \author{
 Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 }
+\concept{Structural variants}
+\concept{plot functions}

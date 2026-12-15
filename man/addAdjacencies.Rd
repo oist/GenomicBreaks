@@ -63,6 +63,11 @@ removing alignments first (for instance with \code{\link[=coalesce_contigs]{coal
 plot of many alignments, \code{minLength} hides the steps between colinear
 neighbours.
 }
+\note{
+Experimental: the name, the arguments and the result of this
+function may change in a minor release of the package, without a change
+of its major version number.
+}
 \examples{
 query <- c(1, 8, -6, -5, 3, 4, -2, 7, 9, 10)  # blocks in query order
 v <- integer(10)
@@ -76,6 +81,19 @@ makeOxfordPlots(gb) |>
   addAdjacencies(gb)
 
 }
+\seealso{
+Other plot functions:
+\code{\link[=bp_heatmap]{bp_heatmap()}},
+\code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
+\code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
+\code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
+\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}
+}
 \author{
 Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 }
+\concept{plot functions}

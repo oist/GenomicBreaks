@@ -385,6 +385,10 @@ sum(breakpointsInInversions(sv)[sv$type == "Inv"])
 
 ## Showing structural variants in an Oxford plot
 
+The functions of this section, `highlightRegions()`, `addAdjacencies()`,
+`svTypeOfAlignments()` and `makeParallelPlot()`, are experimental: they may
+change in a minor release of the package.
+
 `highlightRegions()` marks structural variants on a plot made by
 `makeOxfordPlots()`: by default, it draws a rectangle around each of them, and
 a dot at each breakpoint of each inversion, in the middle of its breakpoint

@@ -99,8 +99,10 @@ Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}},
 \code{\link[=zoomOn]{zoomOn()}}
 }
 \author{

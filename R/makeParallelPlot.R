@@ -38,6 +38,10 @@
 #'
 #' @return A `ggplot2` object.
 #'
+#' @note Experimental: the name, the arguments and the result of this
+#' function may change in a minor release of the package, without a change
+#' of its major version number.
+#'
 #' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 #'
 #' @examples

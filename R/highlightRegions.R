@@ -65,6 +65,13 @@
 #' `text`, which [oxfordPlotToPlotly()] displays when pointing at a corner of
 #' a rectangle or at a dot.
 #'
+#' @note Experimental: the name, the arguments and the result of this
+#' function may change in a minor release of the package, without a change
+#' of its major version number.
+#'
+#' @family plot functions
+#' @family Structural variants
+#'
 #' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 #'
 #' @examples
@@ -242,6 +249,13 @@ axisSequences <- function(p, aesthetic) {
 #' narrowest structural variant whose _target_ and _query_ ranges both
 #' contain the alignment, or `NA`.
 #'
+#' @note Experimental: the name, the arguments and the result of this
+#' function may change in a minor release of the package, without a change
+#' of its major version number.
+#'
+#' @family plot functions
+#' @family Structural variants
+#'
 #' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 #' @export
 
@@ -360,6 +374,12 @@ lensPaths <- function(rect, bulge = 1, n = 49) {
 #' @param linewidth Width of the links.
 #'
 #' @return The plot with one or more layers of links.
+#'
+#' @note Experimental: the name, the arguments and the result of this
+#' function may change in a minor release of the package, without a change
+#' of its major version number.
+#'
+#' @family plot functions
 #'
 #' @author Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 #'

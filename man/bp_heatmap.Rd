@@ -41,12 +41,15 @@ bp_heatmap(gb, 200, 'GC', dir = "left") |>
 }
 \seealso{
 Other plot functions:
+\code{\link[=addAdjacencies]{addAdjacencies()}},
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
 \code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}
 
 Other heatmap functions:
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},

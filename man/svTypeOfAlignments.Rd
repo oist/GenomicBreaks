@@ -19,6 +19,37 @@ contain the alignment, or \code{NA}.
 \description{
 Type of the structural variant containing each alignment
 }
+\note{
+Experimental: the name, the arguments and the result of this
+function may change in a minor release of the package, without a change
+of its major version number.
+}
+\seealso{
+Other plot functions:
+\code{\link[=addAdjacencies]{addAdjacencies()}},
+\code{\link[=bp_heatmap]{bp_heatmap()}},
+\code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
+\code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
+\code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
+\code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+
+Other Structural variants:
+\code{\link{StructuralVariants}},
+\code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
+\code{\link[=findSVs]{findSVs()}},
+\code{\link[=findWindows]{findWindows()}},
+\code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
+\code{\link[=makeParallelPlot]{makeParallelPlot()}},
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=zoomOn]{zoomOn()}}
+}
 \author{
 Claude Opus 5.5 (Anthropic), prompted by Charles Plessy
 }
+\concept{Structural variants}
+\concept{plot functions}

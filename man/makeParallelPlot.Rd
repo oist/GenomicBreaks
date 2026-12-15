@@ -63,6 +63,11 @@ the inversion;
 \item dots at the breakpoints on both bars, and a label on the largest arcs.
 }
 }
+\note{
+Experimental: the name, the arguments and the result of this
+function may change in a minor release of the package, without a change
+of its major version number.
+}
 \examples{
 makeParallelPlot(exampleClownInversion, sv = iterateSVs(exampleClownInversion))
 makeParallelPlot(exampleInversion)
@@ -70,12 +75,15 @@ makeParallelPlot(exampleInversion)
 }
 \seealso{
 Other plot functions:
+\code{\link[=addAdjacencies]{addAdjacencies()}},
 \code{\link[=bp_heatmap]{bp_heatmap()}},
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
 \code{\link[=oxfordPlotToPlotly]{oxfordPlotToPlotly()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}
 
 Other Structural variants:
 \code{\link{StructuralVariants}},
@@ -83,8 +91,10 @@ Other Structural variants:
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
 \code{\link[=flagPairs]{flagPairs()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}},
 \code{\link[=zoomOn]{zoomOn()}}
 }
 \author{

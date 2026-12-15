@@ -100,12 +100,15 @@ oxfordPlotToPlotly(p, webgl = FALSE)
 }
 \seealso{
 Other plot functions:
+\code{\link[=addAdjacencies]{addAdjacencies()}},
 \code{\link[=bp_heatmap]{bp_heatmap()}},
 \code{\link[=bp_pair_analysis]{bp_pair_analysis()}},
 \code{\link[=feature_coverage]{feature_coverage()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeOxfordPlots]{makeOxfordPlots()}},
 \code{\link[=makeParallelPlot]{makeParallelPlot()}},
-\code{\link[=plotApairOfChrs]{plotApairOfChrs()}}
+\code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}}
 }
 \author{
 Claude Fable 5.2 (Anthropic), prompted by Charles Plessy

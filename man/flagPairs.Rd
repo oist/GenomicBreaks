@@ -107,9 +107,11 @@ Other Structural variants:
 \code{\link[=breakpointsInInversions]{breakpointsInInversions()}},
 \code{\link[=findSVs]{findSVs()}},
 \code{\link[=findWindows]{findWindows()}},
+\code{\link[=highlightRegions]{highlightRegions()}},
 \code{\link[=makeParallelPlot]{makeParallelPlot()}},
 \code{\link[=plotApairOfChrs]{plotApairOfChrs()}},
 \code{\link[=structuralVariantPatterns]{structuralVariantPatterns()}},
+\code{\link[=svTypeOfAlignments]{svTypeOfAlignments()}},
 \code{\link[=zoomOn]{zoomOn()}}
 }
 \concept{Colinearity functions}
