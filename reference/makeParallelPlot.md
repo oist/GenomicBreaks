@@ -86,7 +86,8 @@ are drawn in grey, and each inversion is drawn in its own colour as:
   same breakpoint on the query genome, which frame the crossed ribbons
   of the inversion;
 
-- dots at the breakpoints on both bars, and a label on the largest arcs.
+- dots at the breakpoints on both bars, and over the largest arcs a
+  label with the length of the inversion on the *target* genome.
 
 ## Note
 
